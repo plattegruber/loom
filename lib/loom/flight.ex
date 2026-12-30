@@ -30,44 +30,70 @@ defmodule Loom.Flight do
       transport: :tls_tunnel,
       types: %{
         "skiff" => %{
-          version: 1,
+          version: 2,
           binding: :spawn_if_missing,
-          fields: [{"visit", :string, :elixir}],
+          fields: [{"visit", :string, :elixir}, {"meter", :double, :unreal_while_granted}],
           events: %{"docked" => args, "lane_clear" => args}
         }
       }
     ]
 
-    services = [{ActorSync, opts}, {__MODULE__, []}]
+    services = [
+      %{id: ActorSync, start: {__MODULE__, :open_sync, [opts]}, type: :supervisor},
+      {__MODULE__, []}
+    ]
+
     if System.get_env("FLY_MACHINE_ID"), do: services ++ [Loom.FlightPort], else: services
+  end
+
+  def open_sync(opts) do
+    steps = %{{"skiff", 1} => {:defaults, %{"meter" => 0.0}}}
+
+    # Load the schema atoms before decoding an existing store in safe mode.
+    Code.ensure_loaded!(ActorSync.World)
+    file = opts[:store]
+
+    if File.exists?(file) do
+      d = load(file)
+
+      if Enum.any?(d.entities, fn {_, e} -> e["schema"] == 1 end) do
+        File.cp!(file, file <> ".before-meter")
+        # A terminated v1 process may have left outstanding leases. Recover using
+        # the v1 contract alone before the offline migration. No clients accepted.
+        if map_size(Map.get(d, :grants, %{})) > 0 do
+          v1 = %{opts[:types]["skiff"] | version: 1, fields: [{"visit", :string, :elixir}]}
+          old = Keyword.merge(opts, types: %{"skiff" => v1}, port: 0)
+          {:ok, pid} = ActorSync.World.start_link(old)
+          GenServer.stop(pid)
+        end
+
+        {:ok, _} = ActorSync.migrate(opts, steps)
+        {:ok, _} = ActorSync.migrate(opts, steps, :commit)
+      end
+    end
+
+    ActorSync.start_link(opts)
   end
 
   def hold(world) do
     ships =
       Enum.map(world.skiffs, fn
-        %{phase: p} = s when p in [:approaching, :departing] -> %{s | due_at: nil}
+        %{phase: p} = s when p in [:approaching, :departing, :on_route] -> %{s | due_at: nil}
         s -> s
       end)
 
     %{world | skiffs: ships}
   end
 
-  # Stop after every logical deadline. An overdue approach can never dock by elapsed time.
-  def advance(world, now) do
-    world = hold(world)
-
-    case Argosy.next_deadline(world) do
-      t when is_integer(t) and t <= now -> Argosy.advance(world, t) |> advance(now)
-      _ -> world
-    end
-  end
+  def advance(world, now), do: Loom.Propellant.advance(world, now)
 
   def id(n), do: "skiff-" <> String.pad_leading(to_string(n), 2, "0")
   def visit(s), do: Enum.join([s.id, s.phase, s.hangar_id || 0, s.requested_at || 0], "/")
 
   defp fields(s, w),
     do: %{
-      "visit" => Enum.join([visit(s), w.tank.fuel_kg, s.fuel_kg, s.due_at || 0, w.batch], "/")
+      "visit" =>
+        Enum.join([visit(s), w.tank.fuel_kg, s.fuel_kg, s.due_at || 0, w.batch, s.burned_g], "/")
     }
 
   def settle(w, tag, event, now) do
@@ -76,10 +102,28 @@ defmodule Loom.Flight do
       when is_integer(h) and
              ((event == "docked" and phase == :approaching) or
                 (event == "lane_clear" and phase == :departing)) ->
-        list =
-          Enum.map(w.skiffs, fn x -> if x.id == ship.id, do: %{ship | due_at: now}, else: x end)
+        if event == "docked" do
+          {:ok, Loom.Propellant.contact(w, ship, now)}
+        else
+          away = %{
+            ship
+            | phase: :on_route,
+              last_bay: h,
+              hangar_id: nil,
+              requested_at: nil,
+              due_at: nil
+          }
 
-        {:ok, Argosy.advance(%{w | skiffs: list}, now) |> hold()}
+          next =
+            %{w | departures: w.departures + 1, at: now}
+            |> Argosy.replace(away)
+            |> Argosy.transmit(ship.id, "Skiff #{ship.id}", "Clear of H#{h}. Resuming mail run.")
+            |> Argosy.assign_hangars()
+            |> hold()
+            |> advance(now)
+
+          {:ok, next}
+        end
 
       _ ->
         :hold
@@ -127,11 +171,11 @@ defmodule Loom.Flight do
      %{
        "entity_id" => key,
        "type" => "skiff",
-       "schema" => 1,
+       "schema" => 2,
        "group" => key,
        "rev" => 0,
        "binding" => "spawn_if_missing",
-       "fields" => fields(s, w),
+       "fields" => Map.put(fields(s, w), "meter", s.burned_g / 1000),
        "motion" => motion
      }}
   end
@@ -168,6 +212,7 @@ defmodule Loom.Flight do
     m = e["motion"]
     [x, y, z] = m["p"]
     [vx, vy, vz] = m["v"]
+    :ok = GenServer.call(Watch, {:meters, meters(d.entities)})
     ship = Enum.find(Watch.read().skiffs, &(id(&1.id) == key))
     {sx, sy, sign} = seat(ship.hangar_id || 1)
     out = (x - sx) * sign
@@ -189,6 +234,12 @@ defmodule Loom.Flight do
 
   # Never call back into the sync server from the watch. On restart the durable
   # watch wins, including the gap between a saved transfer and a lost receipt.
+  defp meters(entities) do
+    Map.new(entities, fn {"skiff-" <> n, e} ->
+      {String.to_integer(n), Loom.Propellant.grams(e["fields"]["meter"])}
+    end)
+  end
+
   def start_link(_), do: GenServer.start_link(__MODULE__, nil)
   @impl GenServer
   def init(_),
@@ -200,10 +251,11 @@ defmodule Loom.Flight do
 
   @impl GenServer
   def handle_info(:publish, last) do
+    :ok = GenServer.call(Watch, {:meters, meters(ActorSync.status(Loom.Sync).entities)})
     w = Watch.read()
     now = Map.new(w.skiffs, fn s -> {id(s.id), fields(s, w)} end)
     for {key, val} <- now, last[key] != val, do: :ok = ActorSync.put_fields(Loom.Sync, key, val)
-    Process.send_after(self(), :publish, 200)
+    Process.send_after(self(), :publish, 500)
     {:noreply, now}
   end
 end

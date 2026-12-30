@@ -1,4 +1,13 @@
-// This is a local receiver. Neither the audio toggle nor the viewer controls the watch.
+// A low-propellant test changes the shared watch. Confirm before LiveView pushes it.
+document.addEventListener("click", event => {
+  const test = event.target.closest('button[phx-click="test_low"]')
+  if (test && !window.confirm(test.dataset.confirm)) {
+    event.preventDefault()
+    event.stopImmediatePropagation()
+  }
+}, true)
+
+// Local audio stays separate from the watch.
 const Radio = {
   mounted() {
     this.button = this.el.querySelector("#sound")

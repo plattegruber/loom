@@ -75,7 +75,11 @@ defmodule Loom.Argosy do
   @spec receive_batch(t(), pos_integer(), pos_integer() | :to_capacity, integer()) ::
           {:ok, t()} | {:error, :unexpected_batch | :invalid_quantity | :tank_full}
   def receive_batch(world, number, amount, at) do
-    space_kg = world.tank.capacity_kg - world.tank.fuel_kg
+    space_kg =
+      Loom.Propellant.kg(
+        Loom.Propellant.grams(world.tank.capacity_kg) - Loom.Propellant.grams(world.tank.fuel_kg)
+      )
+
     kg = if amount == :to_capacity, do: space_kg, else: amount
 
     cond do
@@ -85,14 +89,20 @@ defmodule Loom.Argosy do
       amount == :to_capacity and space_kg == 0 ->
         {:error, :tank_full}
 
-      not is_integer(kg) or kg <= 0 ->
+      (not is_integer(kg) and amount != :to_capacity) or kg <= 0 ->
         {:error, :invalid_quantity}
 
       kg > space_kg ->
         {:error, :tank_full}
 
       true ->
-        tank = %{world.tank | fuel_kg: world.tank.fuel_kg + kg}
+        tank = %{
+          world.tank
+          | fuel_kg:
+              Loom.Propellant.kg(
+                Loom.Propellant.grams(world.tank.fuel_kg) + Loom.Propellant.grams(kg)
+              )
+        }
 
         updated =
           %{world | tank: tank, batch: number, at: max(world.at, at)}
@@ -116,7 +126,11 @@ defmodule Loom.Argosy do
   end
 
   defp arrive(%{phase: :approaching} = skiff, world) do
-    docked = %{skiff | phase: :fueling, due_at: world.at + div(Skiff.required_kg(skiff), 2)}
+    docked = %{
+      skiff
+      | phase: :fueling,
+        due_at: world.at + max(1, ceil(Skiff.required_kg(skiff) / 2))
+    }
 
     world
     |> replace(docked)
@@ -147,7 +161,7 @@ defmodule Loom.Argosy do
     |> transmit(skiff.id, "Skiff #{skiff.id}", "Clear of H#{skiff.hangar_id}. Resuming mail run.")
   end
 
-  defp assign_hangars(world) do
+  def assign_hangars(world) do
     world = %{world | gauge: Tank.read_gauge(world.tank, world.at)}
     world.skiffs |> BerthRegister.queue() |> Enum.reduce_while(world, &clear_request/2)
   end
@@ -183,14 +197,14 @@ defmodule Loom.Argosy do
     end)
   end
 
-  defp replace(world, skiff) do
+  def replace(world, skiff) do
     %{
       world
       | skiffs: Enum.map(world.skiffs, fn old -> if old.id == skiff.id, do: skiff, else: old end)
     }
   end
 
-  defp transmit(world, id, from, text) do
+  def transmit(world, id, from, text) do
     message = %{at: world.at, skiff_id: id, from: from, text: text}
     %{world | radio: [message | Enum.take(world.radio, 59)]}
   end

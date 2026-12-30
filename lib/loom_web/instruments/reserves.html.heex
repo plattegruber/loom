@@ -1,6 +1,6 @@
 <section class="reserves panel" aria-label="Quay totals">
   <% full = @world.gauge.fuel_kg == @world.tank.capacity_kg %>
-  <% percent = div(100 * @world.gauge.fuel_kg, @world.tank.capacity_kg) %>
+  <% percent = trunc(100 * @world.gauge.fuel_kg / @world.tank.capacity_kg) %>
   <div class="gauge">
     <div class="metric">
       <.icon name="fuel" />Propellant <span>{@world.tank.id}</span>

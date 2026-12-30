@@ -13,7 +13,14 @@ defmodule Loom.BerthRegister do
           {:ok, 1..6} | {:error, :occupied | :insufficient_fuel}
   def clearance(skiffs, request, gauge_kg) do
     occupied = MapSet.new(skiffs, & &1.hangar_id)
-    free = Enum.find(1..6, &(not MapSet.member?(occupied, &1)))
+
+    lanes =
+      case request.last_bay do
+        nil -> 1..6
+        h -> Enum.sort_by(1..6, fn n -> {div(n - 1, 3) != div(h - 1, 3), abs(n - h)} end)
+      end
+
+    free = Enum.find(lanes, &(not MapSet.member?(occupied, &1)))
 
     cond do
       is_nil(free) -> {:error, :occupied}

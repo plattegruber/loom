@@ -26,7 +26,11 @@ defmodule Loom.Forecast do
 
     {samples, _} =
       Enum.map_reduce(0..@seconds, world, fn offset, previous ->
-        step = Argosy.advance(previous, start + offset)
+        step =
+          if System.get_env("LOOM_FLIGHT_KEY"),
+            do: Loom.Flight.advance(previous, start + offset),
+            else: Argosy.advance(previous, start + offset)
+
         {sample(step), step}
       end)
 

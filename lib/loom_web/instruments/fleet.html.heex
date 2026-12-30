@@ -37,7 +37,13 @@
       </div>
     <% is_nil(@ship.due_at) -> %>
       <div>
-        <div class="metric">{next_event(@ship.phase)}</div><strong>Awaiting flight report</strong>
+        <%= if @ship.phase==:on_route do %>
+          <div class="metric">Current goal</div><strong>Mail run</strong>
+        <% else %>
+          <div class="metric">{next_event(@ship.phase)}</div><strong>{if @ship.phase == :fueling,
+            do: "Awaiting supply",
+            else: "Awaiting flight report"}</strong>
+        <% end %>
       </div>
     <% true -> %>
       <div>
@@ -46,6 +52,51 @@
         )} UTC</strong>
       </div>
   <% end %>
+</section>
+<section :if={@flight} class="panel propellant" aria-label="Propellant and mass">
+  <header>
+    <h2>Propellant <span>LH₂ / LOX</span></h2>
+    <button
+      type="button"
+      class="back"
+      phx-click="test_low"
+      phx-value-id={@ship.id}
+      disabled={@flight == 0 or @ship.phase != :on_route or @ship.fuel_kg <= 5}
+      data-confirm={"Set Skiff #{pad(@ship.id)} to 5 kg? This changes the live ship and requests refueling."}
+    >Test · Set to 5 kg</button>
+  </header>
+  <div
+    class="fuel-strip"
+    role="meter"
+    aria-label="Propellant remaining"
+    aria-valuemin="0"
+    aria-valuemax="200"
+    aria-valuenow={@ship.fuel_kg}
+  >
+    <div
+      class={if @ship.fuel_kg <= Loom.Propellant.low(), do: "low"}
+      style={"width:#{@ship.fuel_kg/2}%"}
+    >
+    </div>
+  </div>
+  <div class="fuel-caption"><span>{number(@ship.fuel_kg)} kg · {round(@ship.fuel_kg / 2)}%</span>
+    <span>{number(Loom.Propellant.dry_mass() + @ship.fuel_kg)} kg total mass</span></div>
+  <p>
+    <%= cond do %>
+      <% @ship.phase == :fueling -> %>
+        Connected to H{pad(@ship.hangar_id)} · {if @ship.due_at,
+          do: "Pumping #{Loom.Propellant.rate()} kg/s",
+          else: "Pump paused"} · {number(@ship.loaded_g / 1000)} kg received
+      <% @ship.phase == :waiting -> %>
+        Refuel requested · Waiting for clearance
+      <% @ship.phase == :approaching -> %>
+        Refuel requested · Approaching H{pad(@ship.hangar_id)}
+      <% @ship.phase == :departing -> %>
+        Clearing H{pad(@ship.hangar_id)} · Testing resumes on the mail run
+      <% true -> %>
+        Returns at {Loom.Propellant.low()} kg · Argosy supplies {Loom.Propellant.rate()} kg/s per berth
+    <% end %>
+  </p>
 </section>
 <section class="roster panel">
   <h2><.icon name="ship" /> Mail fleet <span>{length(@skiffs)} vessels</span></h2>
@@ -58,7 +109,7 @@
     <strong>Skiff {pad(ship.id)}</strong>
     <span class="state"><i></i>{phase(ship.phase)}</span>
     <span class="mono">{if ship.hangar_id, do: "H#{pad(ship.hangar_id)}", else: "—"}</span>
-    <span>{ship.fuel_kg} kg</span>
+    <span>{number(ship.fuel_kg)} kg</span>
     <.icon name="arrow" />
   </.link>
 </section>

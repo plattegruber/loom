@@ -54,6 +54,19 @@ defmodule Loom.Watch do
     end
   end
 
+  def handle_call({:meters, readings}, _from, %{physical: true} = state) do
+    t = state.clock.()
+    w = state.world |> Loom.Propellant.meter(readings, t) |> Loom.Flight.advance(t)
+    {:reply, :ok, commit(state, w)}
+  end
+
+  def handle_call({:test_low, id}, _from, %{physical: true} = state) do
+    case Loom.Propellant.test_low(state.world, id, state.clock.()) do
+      {:ok, w} -> {:reply, :ok, commit(state, w)}
+      :hold -> {:reply, :hold, state}
+    end
+  end
+
   def handle_call({:flight, tag, name}, _from, %{physical: true} = state) do
     state = advance(state)
 

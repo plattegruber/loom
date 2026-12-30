@@ -2,6 +2,18 @@
 
 Eight mail Skiffs call Argosy at once. Six get clearance. Follow **Skiff 07** in Mission Control to see its request, holding instruction and clearance when the first lane opens.
 
+## Live flight mode
+
+With LOOM_FLIGHT_KEY set, this same watch runs ActorSync for the eight Skiffs. Deploy one writer on the persistent volume. The first v2 startup saves the old flight store next to the ledger, recovers any old leases under the previous schema and migrates the cumulative propellant meters. Keep the key private. The Unreal launcher on the authorized workstation connects through Fly's private network. No public TCP listener is required.
+
+The UE count is the number of active physics grants. A ship needs a matching docking or lane-clear report and a recent pose before a visit advances. An interrupted ship waits at its last checkpoint. Confirmed pumps can continue without a renderer. Forecast projects these transfers and assumes no future thrust or physical arrivals.
+
+On Fleet, select an on-route ship and confirm **Test · Set to 5 kg** to trigger a request. This shared sandbox control is available while Unreal is connected. It removes simulated fuel from the chosen ship only. The live gauge, tank and reservations stay in kilograms. New mail legs request a berth at or below 90 kg, favoring the last bay and its side when available. A latched request lasts through release. Even a dry Skiff can maneuver under the emergency rule.
+
+Each Skiff carries 200 kg of combined liquid hydrogen and oxygen and has a dry mass of 10,800 kg. JetSelect reports actual mass flow at the configured effective exhaust speed of 4,200 m/s. The watch reads each ship's cumulative meter twice a second, accounts to the gram, and ignores repeats. Each connected pump transfers up to 2 kg per second until full. A dry tank pauses that berth. This first model treats propellant as one inventory with a fixed mixture and a fixed centre of mass.
+
+Without LOOM_FLIGHT_KEY the original timer demonstration below is still available. Its fixed route burns and one-shot transfers are isolated from live flight.
+
 ## Run locally
 
 Tested with Elixir 1.18.4 and Erlang/OTP 27.3.4.6. Clone this repository, enter its root and run the following commands. Allow Mix to install Hex and Rebar if prompted.

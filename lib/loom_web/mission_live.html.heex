@@ -26,6 +26,7 @@
           <.queue queue={@queue} hold={@hold} now={@now} />
         <% :fleet -> %>
           <.fleet
+            flight={@flight}
             skiffs={@world.skiffs}
             channel={@selected}
             ship={Enum.find(@world.skiffs, &(&1.id == @hull))}

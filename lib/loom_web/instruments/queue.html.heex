@@ -2,8 +2,8 @@
   <h2><.icon name="clock" /> Holding queue <span>{pad(length(@queue))} waiting</span></h2>
   <p class={if @hold == "Awaiting refinery supply", do: "warn"}>{@hold}</p>
   <.link :for={{skiff, index} <- Enum.with_index(@queue, 1)} patch={"/fleet/#{skiff.id}"}>
-    <span class="mono">{pad(index)}</span><strong>Skiff {pad(skiff.id)}</strong><span>{Skiff.required_kg(
-      skiff
+    <span class="mono">{pad(index)}</span><strong>Skiff {pad(skiff.id)}</strong><span>{number(
+      Skiff.required_kg(skiff)
     )} kg</span>
     <span>{max(0, @now - skiff.requested_at)}s</span><.icon name="arrow" />
   </.link>

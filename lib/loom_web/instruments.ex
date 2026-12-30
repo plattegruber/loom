@@ -8,6 +8,12 @@ defmodule LoomWeb.Instruments do
   @spec utc(integer()) :: String.t()
   def utc(at), do: at |> DateTime.from_unix!() |> Calendar.strftime("%H:%M:%S")
   defp pad(id), do: String.pad_leading(to_string(id), 2, "0")
+
+  defp number(kg) when is_float(kg) do
+    [whole | part] = String.split(Loom.Propellant.label(kg), ".")
+    Enum.join([number(String.to_integer(whole)) | part], ".")
+  end
+
   defp number(kg), do: Regex.replace(~r/\B(?=(\d{3})+(?!\d))/, to_string(kg), ",")
   defp phase(:on_route), do: "On route"
   defp phase(:waiting), do: "Holding"

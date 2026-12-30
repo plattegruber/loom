@@ -26,7 +26,15 @@ defmodule Loom.Snapshot do
 
     skiffs =
       Enum.map(world.skiffs, fn item ->
-        skiff = restore!(Skiff, item)
+        skiff =
+          restore!(
+            Skiff,
+            Map.merge(
+              %{"last_bay" => nil, "burned_g" => 0, "loaded_g" => 0, "pump_at" => nil},
+              item
+            )
+          )
+
         %{skiff | phase: phase!(skiff.phase)}
       end)
 

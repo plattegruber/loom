@@ -58,6 +58,18 @@ defmodule LoomWeb.MissionLive do
     {:noreply, observe(socket)}
   end
 
+  def handle_event(
+        "test_low",
+        %{"id" => value},
+        %{assigns: %{live_action: :fleet, hull: id, flight: active}} = socket
+      )
+      when is_integer(active) and active > 0 do
+    if value == to_string(id), do: GenServer.call(Watch, {:test_low, id})
+    {:noreply, observe(socket)}
+  end
+
+  def handle_event("test_low", _, socket), do: {:noreply, socket}
+
   def handle_event("frame", %{"index" => index}, socket) do
     frame = Enum.find(0..(length(@stills) - 1), socket.assigns.frame, &(to_string(&1) == index))
     {:noreply, assign(socket, frame: frame)}
