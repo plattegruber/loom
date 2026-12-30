@@ -16,6 +16,8 @@ Start here when a change crosses Loom, ActorSync, Unreal or a flight library. Th
 | Who proves contact or clearance? | Unreal while it holds physics authority | A fresh physical report is evidence. Loom checks the visit and commits the outcome once. |
 | Who owns fuel, parcel custody and lasting receipts? | Loom | Unreal reports motion and cumulative burn. Loom settles the debit and pumps against assigned stock. |
 | How does control move between processes? | ActorSync | Carries grants, checkpoints and reports. The protocol does not decide that a job succeeded. |
+| When does a distant Dredger need an actor? | Loom’s fleet schedule | Proximity and operational commitments govern local activity. Rendering detail follows visibility. |
+| Where do the catch and beam costs go? | Argosy in Loom | Record ice, finished propellant and beam energy separately. The pilot meters its own thrust. |
 | Can a camera change an outcome? | No | The Director and flight map observe. Explicit operator commands are separate, named actions. |
 
 ## Accepted decisions
@@ -45,6 +47,20 @@ After physical lock, disable the small jets. Only the attached main engines are 
 **Accepted 2026-12-30 · Fuel.** Low fuel creates a service request. A dry ship retains maneuvering authority so it can still reach safety and a pump. A diversion preserves the order and the same physical parcel. Fuel and payload contribute to mass. The simulation records cumulative measured burn, and a repeated reading cannot charge the ship twice.
 
 A dry courier can still fly, but an empty refinery cannot supply fuel it does not have. The Skiff’s current thresholds and tank size belong to its own model. Revisit the dry-flight concession when recovery or towing exists. [Fuel rules](../lib/loom/propellant.ex) · [Postal custody](../test/post_test.exs)
+
+### 004 · Near vessels, distant expeditions
+
+**Direction accepted 2026-12-30 · Step 6A.** Argosy and the eight Skiffs are nine vessels. The first local Dredger makes ten. A station, an observed contact and a granted flight body are distinct counts. Argosy persists in Loom today, with a local vessel and pilot in Unreal. [The initial ActorSync bindings](../lib/loom/flight.ex) cover Skiffs.
+
+The distant fleet may number in the tens of thousands. Use aggregate expeditions and scheduled returns. Activate individual actors near Loom and retire them after a confirmed outbound handoff. Distant ships need no dedicated processes or full meshes. Set returning fuel once between 10% and 20% of each vessel’s capacity. Vary catch size between safe gripping limits. Preserve the sampled state through reconnects. A camera cannot summon a ship, alter traffic or reroll a catch.
+
+**Consequences.** Keep only meaningful individual commitments in the distant fleet. A named boat may retain its identity without ticking. Revisit if long-distance interactions require exact trajectories. The proposed operating boundary, counts and tests are in [6A](plans/6a-dredger.md).
+
+### 005 · Dredgers deliver cargo and use two sources of impulse
+
+**Accepted 2026-12-30 · Step 6A.** The dedicated intake at Argosy’s stern receives ice. A delivery starts a separate raw lot. Argosy processes it for several days and recovers only a fraction. The Dredger can refuel and leave before that work finishes. Separate intake clearance, service berth and refinery capacity.
+
+Individual pilots use JetSelect for engine thrust. Beam pressure on deployed mirrors contributes separately to momentum. Record propellant efficiency per vessel and beam use separately. Preserve the incoming and outgoing encounters as the priority views. [Asset direction](https://loom.voyage/asset-diary/dredger/#components) · [Processing boundary](plans/6a-dredger.md#what-passes-to-6b). Exact yields and energy ratings remain open.
 
 ## Maintaining this record
 

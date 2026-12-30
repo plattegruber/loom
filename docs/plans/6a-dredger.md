@@ -1,64 +1,49 @@
-# 6A · Bring one Dredger home
+# 6A · One return out of thousands
 
-**Proposed 2026-12-30** · [Decisions](../decisions.md) · [Roadmap](https://loom.voyage/roadmap/) · [Dredger](https://loom.voyage/wiki/dredger/) · [Argosy](https://loom.voyage/wiki/argosy/)
+[Decision log](../decisions.md) · [Ice asset brief](ice.md) · [Dredger](https://loom.voyage/wiki/dredger/) · [Argosy](https://loom.voyage/wiki/argosy/)
 
-Dredger 07 has been away for years. Its first radio call reaches Argosy while a mail Skiff occupies the only berth we have checked for the tug. Can 07 deliver its catch, wait its turn for fuel and depart for another voyage without a cut in the simulation?
+**The opening shot.** Stay near Loom. The first thing to resolve against the stars is a white crescent, then the paired braking jets beside it, then a battered orange tug. On departure let the hull disappear before a ripple of sunlight crosses five kilometres of silver. Keep both shots possible without a special flight script.
 
-The viewer stays near Loom. The first shot is a speck resolving into a tug with a load. The last is a glint of sail beyond the traffic lanes. The most important shot holds both the braking tug and the coasting ice in frame.
+## Counting ships
 
-## Existing work to keep
+Argosy, eight Skiffs and Dredger 07 are ten vessels in this encounter. The Step 5 display of 8/8 counts Skiff physics grants. Argosy already has durable station state in Loom and a local Unreal vessel and pilot. It is absent from the Skiff-only ActorSync registry. Give the fixed station a stable identity and station binding without requesting a mobile physics grant. Separate vessel count, active physics grants, detached cargo and estimated expeditions in Mission Control. Use distinct keys for Skiff 07 and Dredger 07.
 
-The Argosy 66 replay in Perijove’s `FleetFuel.cpp` drives the tug and ice from one clock. `Dredger.cpp` and `Argosy66.cpp` supply the rig, cargo, cap and service arm. Keep the replay as a visual reference. In the live watch, drive these movements from confirmed events and measured poses. Reuse the art before commissioning new geometry.
+## 6A.1 · The distant fleet
 
-The connected watch currently assumes eight Skiffs in places including the motion meter, map and pilot. Introduce a distinct Dredger type. Exercise mixed-type snapshots before allowing the ninth vessel onto the production watch. Dredger 07 and Skiff 07 must remain independently selectable.
+**First deliverable.** One aggregate fleet, one nearby encounter, one stern reservation. Block the intake while a loaded 07 comes in. Watch the pilot brake to a safe hold under JetSelect. Restart Unreal under braking. Confirm identity, catch, fuel, position and velocity. Do this before a first release.
 
-## Four playable milestones
+- A fleet service in Loom owns counts by expedition stage, a seeded arrival schedule and the next sequence number. Advance cohorts by time and departures. No tick, actor or orbital integration per absent hull. Use a compact exception record for a named returning veteran, an outstanding beam booking or an unresolved commitment.
+- Generate a unique visit from fleet seed and sequence. Atomically persist its identifier, hull, arrival fuel drawn once between 10% and 20% of its own capacity, condition, catch or empty outcome and entry trajectory. Sample once per visit. Loading a snapshot, losing a grant or swapping cameras cannot reroll any field. Preserve the hull’s efficiency calibration across named visits.
+- Promote in a station-relative approach region far enough out to cover detection, preload and a conservative loaded stopping distance. Loom starts the local actor. ActorSync binds the pilot and body when safe. If Unreal is absent keep the reservation and pending entry. A distant glint or surveillance return can precede a full rig. Rendering detail is camera dependent. Existence is independent of any viewer.
+- On departure use a farther exit threshold and an outward dwell to prevent repeated crossing. Before retiring, require closed custody, clear lanes, settled meters, checkpoint and acknowledgement of the handoff back to the expedition schedule. Preserve any continuing beam interval in that schedule. Release the grant, binding and local actor idempotently. Never retire an occupied, inbound or disputed ship.
+- Scale test with 20,000 away and about four local as an example, not a cap. Verify bounded process count and no distant per-ship updates. Force two arrivals, missed acknowledgements, clock catch-up, a camera teleport and an exit-boundary reversal. Keep the eight couriers working. Compare entry state across restarts. Avoid generating a burst of ships inside the quay after downtime.
 
-### 6A.1 · The inbound call
+## 6A.2 · The last correction
 
-Give one persistent Dredger a voyage and one catch with stable identities. Start the first rehearsal at the edge of local traffic with a loaded return. Let Loom grant the approach or send the tug to a named holding point. Show the reason, current owner, next stop and predicted arrival in Mission Control. Fly the last approach through the Dredger pilot and JetSelect with the mass of both tug and ice.
+A seeded draw selects a [new irregular catch](ice.md) within measured grip, plume, visibility and intake limits. Vary silhouette, mass, composition and size. Preserve the generated load throughout its life. Measure volume and mass distribution on the closed proxy. The ten-metre clearance gauge is an upper bound. A uniform scale of the old rock cannot guarantee that the shoes meet both shoulders.
 
-**First review.** Watch 07 brake to a hold with the grapple closed. Restart Unreal under braking. Confirm the same load, pose, velocity, meter and intake claim. Deny an unsafe inbound trajectory and show why the pilot is waiting. All eight Skiffs continue to use the quay.
+Reserve the **dedicated Dredger intake at Argosy’s stern** independently of the six service hangars. Require a clear swept volume for the fragment and a feasible braking and escape path for the empty tug. If either fails, keep the fingers shut and hold. Stage both small and large catches, including one at the low end of arrival fuel. The dry-flight concession remains in force.
 
-### 6A.2 · Let go
+The old FleetFuel.cpp replay suggests a 48.33 m coast to the lip at 3 m/s and a twelve-second stop for the tug. Use those figures as comparison shots. Check actual centre, offset, rotation, thrust limits and clearance in station coordinates. The fragment and tug share the same local velocity at the instant of release, including rotation at the grip. Remove the load from the tug’s mass and inertia when the shoes withdraw. The free catch coasts. Only the tug brakes.
 
-Reserve the intake separately from the six fuel bays. Require a clear bore, enough clearance for the entire moving catch, an achievable braking and escape path for the empty tug, and a fresh grant. Keep the jaws closed if the checks fail.
+Commit one raw-ice receipt after the entire catch clears the intake. Do not free the reserved approach until the tug is clear. Interrupt before release, in free flight and after acceptance with a lost reply. Recover one catch or receipt, never both, and never mint fuel on delivery.
 
-The replay gives us a useful first comparison. Its release and lip references are 985.00 m and 936.67 m along the station axis. At 3 m/s the centre crosses after about 16.1 seconds. The tug stops in roughly 12 seconds over 18 m. Verify the mesh origin, actual grip offset, bore radius and braking authority before treating those numbers as flight limits. Do not copy the replay’s timer into the pilot.
+## 6A.3 · A customer in the queue
 
-Transfer the same catch from attached to free flight when the shoes clear. Inherit the release pose and velocity, including any motion at the grip from rotation. Apply the lower mass and inertia to the tug. With no applied force the catch coasts. Require its trailing surface to clear the intake plane inside the safe opening before Argosy records one raw-ice receipt. Keep the intake reserved until the tug and cargo are clear.
+The empty tug requests service through Argosy’s existing register while the plant works. Check the S03 carriage at live H03 first. Keep a Skiff already occupying the lane. Verify the folded envelope, cap, wrist and door sweep before enabling more berths. Pump against existing stock only. A slow refinery cannot evict the tug or free a lane by timeout. Close the coupling, retract the arm, clear the lane, then route out to the sail corridor. Repeat with the berth free, occupied and short of stock.
 
-**Review.** Interrupt before release, in the gap and after acceptance with a lost reply. Recover the same catch exactly once. No second rock, invisible tug on the ice or direct increase in usable fuel. Watch the same approach wide and from the lip.
+**Propulsion per hull.** Give each vessel measured dry mass, propellant capacity, current fuel and calibrated mass flow per engine family. Meter achieved thrust over time using its effective exhaust velocity. Mass includes cargo only while held. Keep measured local burn separate from estimated fuel consumed before entry. Do not silently apply the Skiff’s exhaust velocity or a single mileage multiplier to every tug.
 
-### 6A.3 · A customer at its own refinery
+## 6A.4 · The beam and the next return
 
-After delivery, request fuel through Argosy’s existing register. Initially restrict this hull to S03, displayed as H03 in the live watch, pending a fit check in the shared station frame. Measure the folded tug, port and carriage travel. Keep the authored stop. The arm travels to the cap. A Skiff already in the lane keeps it. Use the same holding and clearance rules as the Skiffs and keep unrelated compatible lanes working.
+Loom schedules a projector bank, line of sight and energy budget. The individual pilot clears the deployment sweep, turns broadside and confirms an open, aligned sail. Show real blanking and retargeting of the assigned optics. Apply light pressure as an external force in Unreal. For an ideal normal mirror the upper bound is twice intercepted power divided by light speed. Model incidence, intercepted fraction, pointing, reflectivity and exposure limits before choosing production values. The beam can accelerate an outbound tug or brake an inbound one. It cannot pull a receding ship back.
 
-Validate the door, hatch, wrist and connection before pumping. Consume existing stock at the configured rate. Test the loaded-to-empty mass change, fuel meter and bay release separately. The pilot retracts the cap after the coupling withdraws and departs under thrust. Deploy the sail only when the entire opening sweep is clear. Turn its broad face toward the beam. Keep the tug visible until it crosses the outbound boundary.
+JetSelect allocates any commanded jets, including trim. The beam consumes station energy and projector time. Coasting and beam impulse alone incur zero onboard propellant. Compare an identical voyage with a full window, delayed window and no beam. Log onboard kilograms, beam energy, beam impulse, elapsed time, received ice and yield separately. Compare hull efficiency at matched load and maneuver. Keep empty returns visible.
 
-**Review.** Run with H03 free and occupied. The resulting flights must differ without changing a schedule. Show who is blocking 07 and why. Repeat during transfer and before lane clearance.
+After exit, advance the expedition statistically. A far beam booking can reserve time and energy without a distant physics body. Run a second visit through a shortened test clock for distant time only. Verify the first visit remains closed. Return frequency should emerge from cohort size and trip durations.
 
-### 6A.4 · A second voyage
+## What passes to 6B
 
-Loom records the outbound crossing, voyage and future return opportunity. For distant operations, use a coarse persistent expedition with a finite target, time and outcome. A catch can come home empty. A loaded return consumes a distinct target once. The far voyage does not need rendered physics. A pending return waits for Unreal to accept a safe entry state. No ship appears inside the intake during downtime.
+A raw lot records catch ID, measured mass, recoverable fraction, plant efficiency, acceptance time and processing state. Argosy takes several simulation days to process it, independently of its Dredger. Limit the plant by throughput and concurrent capacity. A queue may delay the next lot. Persist start and finish, residual material, recoverable mass and remaining output. Never credit before completion. Make settlement retry-safe through a restart, including an outage that spans completion.
 
-**Review.** Exercise a second return using a shortened test clock for distant travel only. Restart both processes separately. Repeat with an empty return and a busy intake. No duplicate grants, voyage, receipt or fuel credit. Let the public watch run on its own clock.
-
-## State and handoff
-
-| Record | Minimum lasting facts |
-| --- | --- |
-| Dredger | Hull ID, current voyage, directive, dry mass, propellant, cumulative burn, catch ID if held |
-| Voyage | ID, hull, outbound crossing, target, return opportunity, outcome and phase |
-| Catch | ID, source voyage, measured mass, shape envelope, current custody and last free-flight checkpoint |
-| Intake | Reservation, assigned voyage, clearance state, reason for a hold |
-| Ice receipt | Catch ID as unique key, accepted mass, station and acceptance time |
-
-Loom commits custody changes once against the expected prior state. Unreal supplies the physical evidence while granted. Persist release and free motion together so recovery never has to guess which body holds the ice. If the evidence is incomplete, protect the approach and reconcile before resuming. Load older watches with the existing eight Skiffs and inventory intact. Seed 07 once through an explicit rollout action.
-
-## Scope and open decisions
-
-- **6A ends with raw ice.** Step 6B converts accepted mass into finite propellant batches. Step 6C adds other service customers. Step 6D tests the effect of a late catch. The first rehearsal needs enough pre-existing propellant for the return trip.
-- **First engineering measurements** are the catch’s actual mass and envelope, the tug’s dry mass, fuel capacity, loaded and empty thrust margins and the S03 fit. The field guide’s eight-metre mass example and ten-metre visual catch describe different cases.
-- **First balance decision** is how often Loom sees a return. Keep individual voyages long. Stagger ships already away when expanding the fleet. A compressed test clock can demonstrate the loop without making a single Dredger return every ninety minutes in the live universe.
-- **Separate work** includes FlightWeave adoption for DT-01s, simulated laser propulsion over astronomical distances, physical extraction in deep space, and the wider economy.
+For a proposed balance test only, 100 t at 60% recoverable content and 75% recovery gives 45 t after three days. At Step 5’s initial 48 t in a 60 t tank, only 12 t fits. Keep the other 33 t pending. Conserve input mass across product and residue. The existing batch API rejects overfill, so transfer in uniquely identified portions as capacity becomes available. Throughput, voyage cadence, optical power and hull calibrations remain tuning decisions.
