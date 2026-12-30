@@ -6,6 +6,7 @@ window.RouteChart = {
     const ctx = canvas.getContext("2d"), buttons = root.querySelectorAll("[data-view]")
     const amber = "#ffc581", mint = "#7fe1d2", ice = "#a3cee6"
     let mode = "orbit", yaw = 1.16, pitch = .84, zoom = 1
+    let press, markers = []
     let drag, scene, id, trail, stamp, target, frame, narrow, moving = [], arrived = 0
     const clamp = (n,l,h) => Math.min(h, Math.max(l,n))
     let timer
@@ -57,13 +58,20 @@ window.RouteChart = {
     }
     canvas.onpointerdown = e => {
       if (!e.isPrimary) return
-      drag = e
+      press = drag = e
       canvas.setPointerCapture(e.pointerId)
     }
     canvas.onpointermove = e => {
       if (!drag || drag.pointerId !== e.pointerId) return
       rotate((e.clientX-drag.clientX)*.008, (e.clientY-drag.clientY)*.008)
       drag = e
+    }
+    canvas.onpointerup = e => {
+      if(press?.pointerId!==e.pointerId || Math.hypot(e.clientX-press.clientX,e.clientY-press.clientY)>5)return
+      const bounds=canvas.getBoundingClientRect()
+      const rank=markers.map(([key,x,y])=>[Math.hypot(e.clientX-bounds.left-x,e.clientY-bounds.top-y),key]).sort((a,b)=>a[0]-b[0])
+      if(rank.length && rank[0][0]<17 && rank[0][1]!==id)
+        root.closest(".deck").querySelector('.choose a[href="/map/'+rank[0][1]+'"]')?.click()
     }
     canvas.onlostpointercapture = () => { drag = null }
     canvas.onwheel = e => {
@@ -189,6 +197,13 @@ window.RouteChart = {
       })
       // The dashed polyline explains intent. Lane corners are schematic.
       // Only measured positions enter the solid trail.
+      let segment=[]
+      for (const [t,sample] of trail){
+        const point=t===stamp && sample ? target.p : sample
+        if(point)segment.push(project(point))
+        else {if(segment.length>1)glow(segment,mint);segment=[]}
+      }
+      if(segment.length>1)glow(segment,mint)
       if(target.live){
         const [x,y,z]=target.p, bay=scene.bays[target.bay-1]
         const route=[target.p]
@@ -208,22 +223,36 @@ window.RouteChart = {
           route.push([lane,racks.A[1],26])
         }
         if(target.phase!=="waiting" && target.phase!=="approaching"){
-          if(!target.cargo)route.push(racks.A)
-          route.push(racks.B)
+          route.push(racks[target.stop])
+          // The second leg can double back exactly over the first. Offset
+          // its faint dots in screen space rather than moving either stop.
+          if(!target.cargo){
+            const [a,b]=[racks.A,racks.B].map(project)
+            const theta=Math.atan2(b[1]-a[1],b[0]-a[0])
+            const off=([x,y])=>[x-5*Math.sin(theta),y+5*Math.cos(theta)]
+            path([a,off(a),off(b),b],"#fbc173ad",1.5,null,[2,4])
+          }
         }
-        path(route.map(project),amber,1.9,null,[6,5])
+        const plan=route.map(project)
+        path(plan,amber,2.3,null,[6,5])
+        // Use one arrow on the next visible segment for direction of travel.
+        for(let i=1;i<plan.length;i++){
+          const [x,y]=plan[i-1], dx=plan[i][0]-x, dy=plan[i][1]-y
+          if(Math.hypot(dx,dy)<34)continue
+          ctx.save()
+          ctx.translate(x+dx*.6,y+dy*.6)
+          ctx.rotate(Math.atan2(dy,dx))
+          path([[5,0],[-5,-4],[-3,0],[-5,4]],"#151a1e",1,amber)
+          ctx.restore()
+          break
+        }
       }
-      let segment=[]
-      for (const [t,sample] of trail){
-        const point=t===stamp && sample ? target.p : sample
-        if(point)segment.push(project(point))
-        else {if(segment.length>1)glow(segment,mint);segment=[]}
-      }
-      if(segment.length>1)glow(segment,mint)
+      markers=[]
       const pad=n=>String(n).padStart(2,"0")
       for(const ship of [...scene.ships].sort((a,b)=>Number(a.id===id)-Number(b.id===id))){
         if(!ship.p)continue
         const [x,y]=project(ship.p), chosen=ship.id===id
+        markers.push([ship.id,x,y])
         const color=!ship.live?"#9aa4ad":chosen?"#ffcf8c":"#d4edf6"
         const [qx,qy,qz,qw]=ship.q
         const front=[1-2*(qy*qy+qz*qz),2*(qx*qy+qw*qz),2*(qx*qz-qw*qy)]

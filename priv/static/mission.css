@@ -339,4 +339,4 @@ article:first-child p { color:var(--text) }
 .coords {border-top:1px solid var(--edge);font-family:var(--mono);justify-content:space-between}
 .coords b {color:var(--text);font-weight:400}
 @media(max-width:840px) { nav {gap:10px} nav a {gap:5px} }
-@media(max-width:520px) { nav {gap:5px} nav a .icon {display:none} .orbital .key span:last-child{display:none} .views button{padding:0 10px}.coords{display:grid;grid-template-columns:1fr 1fr} }
+@media(max-width:520px) { nav {gap:5px} nav a .icon {display:none} .orbital .key span:last-child{width:100%;font-size:11px} .views button{padding:0 10px}.coords{display:grid;grid-template-columns:1fr 1fr} }
