@@ -22,7 +22,7 @@ defmodule Loom.Snapshot do
   end
 
   defp decode!(%{"version" => 1, "world" => data}) do
-    world = restore!(Argosy, data)
+    world = restore!(Argosy, Map.merge(%{"post_a" => %{}, "post_b" => %{}}, data))
 
     skiffs =
       Enum.map(world.skiffs, fn item ->
@@ -30,12 +30,28 @@ defmodule Loom.Snapshot do
           restore!(
             Skiff,
             Map.merge(
-              %{"last_bay" => nil, "burned_g" => 0, "loaded_g" => 0, "pump_at" => nil},
+              %{
+                "last_bay" => nil,
+                "burned_g" => 0,
+                "loaded_g" => 0,
+                "pump_at" => nil,
+                "dry_mass_kg" => 10_800,
+                "directive" => nil,
+                "payload" => nil,
+                "deliveries" => 0,
+                "picked_at" => nil,
+                "delivered_at" => nil
+              },
               item
             )
           )
 
-        %{skiff | phase: phase!(skiff.phase)}
+        %{
+          skiff
+          | phase: phase!(skiff.phase),
+            directive: skiff.directive && restore!(Loom.Directive, skiff.directive),
+            payload: skiff.payload && restore!(Loom.Payload, skiff.payload)
+        }
       end)
 
     radio = Enum.map(world.radio, &fields!(&1, [:at, :from, :skiff_id, :text]))
@@ -45,11 +61,16 @@ defmodule Loom.Snapshot do
       | skiffs: skiffs,
         tank: restore!(Tank, world.tank),
         gauge: fields!(world.gauge, [:at, :fuel_kg]),
-        radio: radio
+        radio: radio,
+        post_a: trays(world.post_a),
+        post_b: trays(world.post_b)
     }
+    |> Loom.Post.dispatch()
   end
 
   defp decode!(_), do: raise(ArgumentError, "unsupported Loom snapshot format")
+
+  defp trays(data), do: Map.new(data, fn {key, p} -> {key, restore!(Loom.Payload, p)} end)
 
   defp phase!("on_route"), do: :on_route
   defp phase!("waiting"), do: :waiting

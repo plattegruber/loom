@@ -7,7 +7,6 @@ defmodule Loom.Propellant do
   @rate 2
   def rate, do: @rate
   def low, do: 90
-  def dry_mass, do: 10_800
 
   def kg(g) when rem(g, 1000) == 0, do: div(g, 1000)
   def kg(g), do: g / 1000

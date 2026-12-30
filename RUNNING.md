@@ -12,6 +12,16 @@ On Fleet, select an on-route ship and confirm **Test · Set to 5 kg** to trigger
 
 Each Skiff carries 200 kg of combined liquid hydrogen and oxygen and has a dry mass of 10,800 kg. JetSelect reports actual mass flow at the configured effective exhaust speed of 4,200 m/s. The watch reads each ship's cumulative meter twice a second, accounts to the gram, and ignores repeats. Each connected pump transfers up to 2 kg per second until full. A dry tank pauses that berth. This first model treats propellant as one inventory with a fixed mixture and a fixed centre of mass.
 
+### What is the courier carrying?
+
+Select a hull under Fleet. [The post desk](lib/loom/post.ex) issues one [directive](lib/loom/directive.ex) per courier. It names the job, [parcel](lib/loom/payload.ex), pickup A and destination B. The sealed parcel has an ID and mass. No contents or sender motive travel with the directive. The first repeatable workload cycles through 96, 72 and 144 kg including the canister. A courier has one slot. Its flying mass equals hull plus actual fuel plus the parcel when aboard.
+
+Each rack has a head for each of the eight hulls. **P** in Unreal looks down on A (amber) and B (blue). **1–8** follow a courier. Argosy only supplies fuel. A fuel stop interrupts the current leg and preserves the order, parcel and receipt count. Physical proof at the correct rack plus the matching active visit transfers custody in one saved watch update. The transfer animation can restart after loss of a grant. The desk never advances by elapsed time alone.
+
+A owns waiting parcels. Pickup moves one onto the courier. B accepts it once, retains its most recent parcel per lane and increments the cumulative receipt count. Older receipts roll off as B empties its trays. A dispatches the next order only after delivery. [Recovery and refusal tests](test/post_test.exs) exercise both ends. Pre-postal snapshots retain fuel, queue and flight records and start with one waiting job per courier.
+
+Use the matching postal Unreal build. In the existing ActorSync v2 visit field, after the original nine values the host publishes serial, loaded flag, home berth, parcel kg, dry kg, parcel ID, directive ID and active stop. The client replies with the four visit identity fields plus serial, loaded flag and home berth. Pickup and delivery are reported as collected and delivered. A stale visit cannot confirm a newer parcel.
+
 Without LOOM_FLIGHT_KEY the original timer demonstration below is still available. Its fixed route burns and one-shot transfers are isolated from live flight.
 
 ## Run locally

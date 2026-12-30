@@ -49,7 +49,11 @@
           patch={"/fleet/#{msg.skiff_id}"}
           title={"Inspect Skiff #{pad(msg.skiff_id)}"}
         >
-          {if msg.from == "Watch", do: "Argosy watch", else: "Skiff #{pad(msg.skiff_id)}"}
+          {case msg.from do
+            "Watch" -> "Argosy watch"
+            "Skiff " <> _ -> "Skiff #{pad(msg.skiff_id)}"
+            other -> other
+          end}
         </.link>
         <span :if={!msg.skiff_id}>{msg.from}</span>
         <time>{utc(msg.at)}</time>

@@ -1,6 +1,6 @@
 defmodule Loom.Flight do
   @moduledoc "Loom owns the berth ledger. The assigned Unreal body proves contact and clearance."
-  alias Loom.{Argosy, Watch}
+  alias Loom.{Argosy, Post, Watch}
   @behaviour ActorSync.Host
   use GenServer
 
@@ -33,7 +33,12 @@ defmodule Loom.Flight do
           version: 2,
           binding: :spawn_if_missing,
           fields: [{"visit", :string, :elixir}, {"meter", :double, :unreal_while_granted}],
-          events: %{"docked" => args, "lane_clear" => args}
+          events: %{
+            "docked" => args,
+            "lane_clear" => args,
+            "collected" => args,
+            "delivered" => args
+          }
         }
       }
     ]
@@ -88,16 +93,34 @@ defmodule Loom.Flight do
   def advance(world, now), do: Loom.Propellant.advance(world, now)
 
   def id(n), do: "skiff-" <> String.pad_leading(to_string(n), 2, "0")
-  def visit(s), do: Enum.join([s.id, s.phase, s.hangar_id || 0, s.requested_at || 0], "/")
+  # Keep the v2 transport fields and the original nine telemetry positions.
+  defp route(s), do: [s.id, s.phase, s.hangar_id || 0, s.requested_at || 0]
+  defp job(s), do: [Post.serial(s), if(Post.loaded?(s), do: 1, else: 0), Post.home(s)]
+  def visit(s), do: Enum.join(route(s) ++ job(s), "/")
 
   defp fields(s, w),
     do: %{
       "visit" =>
-        Enum.join([visit(s), w.tank.fuel_kg, s.fuel_kg, s.due_at || 0, w.batch, s.burned_g], "/")
+        Enum.join(
+          route(s) ++
+            [w.tank.fuel_kg, s.fuel_kg, s.due_at || 0, w.batch, s.burned_g] ++
+            job(s) ++
+            [
+              Post.parcel(w, s).mass_kg,
+              s.dry_mass_kg,
+              Post.label(s),
+              s.directive.id,
+              Post.stop(s)
+            ],
+          "/"
+        )
     }
 
   def settle(w, tag, event, now) do
     case Enum.find(w.skiffs, &(visit(&1) == tag)) do
+      %{phase: :on_route} = ship ->
+        Post.settle(w, ship, event, now)
+
       %{phase: phase, hangar_id: h} = ship
       when is_integer(h) and
              ((event == "docked" and phase == :approaching) or
@@ -117,7 +140,11 @@ defmodule Loom.Flight do
           next =
             %{w | departures: w.departures + 1, at: now}
             |> Argosy.replace(away)
-            |> Argosy.transmit(ship.id, "Skiff #{ship.id}", "Clear of H#{h}. Resuming mail run.")
+            |> Argosy.transmit(
+              ship.id,
+              "Skiff #{ship.id}",
+              "Clear of H#{h}. #{Post.label(away)} · #{Post.task(away)}."
+            )
             |> Argosy.assign_hangars()
             |> hold()
             |> advance(now)
@@ -221,10 +248,14 @@ defmodule Loom.Flight do
     inside = abs(out - 3.96) < 0.16 and vx * vx + vy * vy + vz * vz < 0.01
     outside = out - 5.6 > 48 and sign * vx >= 0
 
-    ok =
-      aligned and abs(y - sy + 3.38) < 0.16 and abs(z + 0.16) < 0.16 and d.grants[key].seq > 0 and
-        abs(at - m["at"]) <= 700 and tag == visit(ship) and
+    quay =
+      is_integer(ship.hangar_id) and aligned and abs(y - sy + 3.38) < 0.16 and
+        abs(z + 0.16) < 0.16 and
         ((name == "docked" and inside) or (name == "lane_clear" and outside))
+
+    ok =
+      d.grants[key].seq > 0 and abs(at - m["at"]) <= 700 and tag == visit(ship) and
+        (quay or Post.contact?(ship, name, m))
 
     result = if ok, do: GenServer.call(Watch, {:flight, tag, name}), else: :hold
     {d, to_string(result)}

@@ -74,6 +74,7 @@ defmodule LoomWeb.MissionLiveTest do
     assert html =~ "6 / 6 assigned"
     view |> element(".queue a", "Skiff 07") |> render_click()
     assert_patch(view, "/fleet/7")
+    assert has_element?(view, "img[src='/art/skiff-07.webp']")
     assert has_element?(view, ".ship-readings", "Queue position 1")
     assert has_element?(view, ".log", "Requesting 100 kg")
     assert has_element?(view, ".log", "hold outside the lanes")

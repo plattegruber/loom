@@ -11,6 +11,8 @@ defmodule Loom.Argosy do
     :at,
     :skiffs,
     :gauge,
+    post_a: %{},
+    post_b: %{},
     tank: %Tank{},
     radio: [],
     delivered_kg: 0,
@@ -41,6 +43,7 @@ defmodule Loom.Argosy do
     skiffs = for id <- 1..8, do: %Skiff{id: id, fuel_kg: 200, due_at: at}
 
     %__MODULE__{at: at, skiffs: skiffs, gauge: Tank.read_gauge(%Tank{}, at)}
+    |> Loom.Post.dispatch()
     |> advance(at)
   end
 

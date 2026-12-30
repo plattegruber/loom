@@ -1,0 +1,160 @@
+defmodule Loom.PostTest do
+  use ExUnit.Case
+  alias Loom.{Argosy, Flight, Post, Snapshot, Watch}
+  @moduletag :tmp_dir
+  defp one do
+    w = Argosy.new(10)
+
+    %{
+      w
+      | radio: [],
+        post_a: Map.take(w.post_a, ["P1-0001"]),
+        skiffs: [
+          %{
+            hd(w.skiffs)
+            | phase: :on_route,
+              requested_at: nil,
+              due_at: nil,
+              hangar_id: nil,
+              fuel_kg: 200
+          }
+        ]
+    }
+  end
+
+  test "only the assigned stopped hull at the correct end can transfer" do
+    s = hd(one().skiffs)
+    m = %{"p" => [-18, 343, 26], "v" => [0, 0, 0], "q" => [0, 0, 1, 0]}
+    assert Post.contact?(s, "collected", m)
+    refute Post.contact?(s, "delivered", m)
+    refute Post.contact?(s, "collected", %{m | "v" => [0, 0.2, 0]})
+    refute Post.contact?(s, "collected", %{m | "q" => [0, 0, 0, 1]})
+    refute Post.contact?(%{s | id: 2}, "collected", m)
+    refute Post.contact?(%{s | phase: :approaching}, "collected", m)
+
+    assert Post.contact?(%{s | picked_at: 3, payload: Post.parcel(one(), s)}, "delivered", %{
+             m
+             | "p" => [-164, 343, 26]
+           })
+  end
+
+  test "the same parcel survives a low-fuel diversion and restart, with one receipt", %{
+    tmp_dir: dir
+  } do
+    path = Path.join(dir, "post.json")
+    Snapshot.save!(path, one())
+    opts = [physical: true, path: path, automatic: false, clock: fn -> 100 end]
+    {:ok, p} = Watch.start_link(opts)
+    current = fn pid -> hd(Watch.read(pid).skiffs) end
+    pick = Flight.visit(current.(p))
+    assert :hold == GenServer.call(p, {:flight, pick, "delivered"})
+    assert :confirmed == GenServer.call(p, {:flight, pick, "collected"})
+    assert :hold == GenServer.call(p, {:flight, pick, "collected"})
+    assert Post.cargo_kg(current.(p)) == 96
+    assert :ok == GenServer.call(p, {:test_low, 1})
+    assert current.(p).phase == :approaching
+    assert :hold == GenServer.call(p, {:flight, Flight.visit(current.(p)), "delivered"})
+    assert :confirmed == GenServer.call(p, {:flight, Flight.visit(current.(p)), "docked"})
+    GenServer.stop(p)
+    {:ok, p} = Watch.start_link(Keyword.put(opts, :clock, fn -> 1000 end))
+    assert current.(p).phase == :departing
+    assert :confirmed == GenServer.call(p, {:flight, Flight.visit(current.(p)), "lane_clear"})
+    assert Post.stop(current.(p)) == "B"
+    assert current.(p).picked_at == 100
+    assert Post.label(current.(p)) == "P1-0001"
+    drop = Flight.visit(current.(p))
+    assert :confirmed == GenServer.call(p, {:flight, drop, "delivered"})
+    GenServer.stop(p)
+    {:ok, p} = Watch.start_link(Keyword.put(opts, :clock, fn -> 2000 end))
+    assert :hold == GenServer.call(p, {:flight, drop, "delivered"})
+    assert :hold == GenServer.call(p, {:flight, pick, "collected"})
+    assert current.(p).deliveries == 1
+    assert Post.label(current.(p)) == "P1-0002"
+    assert Post.stop(current.(p)) == "A"
+    assert Post.cargo_kg(current.(p)) == 0
+    GenServer.stop(p)
+  end
+
+  test "only one custodian, and the loaded mass follows the physical parcel" do
+    w = one()
+    s = hd(w.skiffs)
+
+    assert Map.keys(Map.from_struct(s.directive)) |> Enum.sort() == [
+             :destination,
+             :id,
+             :payload_id,
+             :pickup
+           ]
+
+    p = %{w.post_a[s.directive.payload_id] | mass_kg: 47}
+    w = %{w | post_a: %{p.id => p}}
+    assert Loom.Skiff.mass_kg(s) == 11_000
+    assert s.payload == nil
+    assert {:ok, a} = Flight.settle(w, Flight.visit(s), "collected", 12)
+    loaded = hd(a.skiffs)
+    assert loaded.payload == p
+    assert s.directive == loaded.directive
+    assert a.post_a == %{}
+    assert Loom.Skiff.mass_kg(loaded) == 11_047
+    assert {:ok, b} = Flight.settle(a, Flight.visit(loaded), "delivered", 15)
+    empty = hd(b.skiffs)
+    assert empty.payload == nil
+    assert b.post_b["1"] == p
+    assert b.post_a[empty.directive.payload_id].id != p.id
+    assert empty.directive.id != s.directive.id
+    assert Loom.Skiff.mass_kg(empty) == 11_000
+    assert :hold == Flight.settle(b, Flight.visit(loaded), "delivered", 16)
+  end
+
+  test "all eight lanes keep distinct parcels over repeated trips" do
+    w = Argosy.new(0)
+
+    ready = %{
+      w
+      | skiffs: Enum.map(w.skiffs, &%{&1 | phase: :on_route, hangar_id: nil, due_at: nil})
+    }
+
+    final =
+      Enum.reduce(1..8, ready, fn round, world ->
+        Enum.reduce(world.skiffs, world, fn s, acc ->
+          t = round * 20 + s.id
+          p = Post.parcel(acc, s)
+          {:ok, carrying} = Flight.settle(acc, Flight.visit(s), "collected", t)
+          courier = Enum.find(carrying.skiffs, &(&1.id == s.id))
+          assert Post.parcel(carrying, courier) == p
+          assert :hold == Flight.settle(carrying, Flight.visit(s), "collected", t)
+          {:ok, next} = Flight.settle(carrying, Flight.visit(courier), "delivered", t + 1)
+          assert next.post_b[to_string(s.id)] == p
+          next
+        end)
+      end)
+
+    assert Enum.all?(final.skiffs, &(&1.deliveries == 8 and &1.payload == nil))
+    assert map_size(final.post_a) == 8
+    assert map_size(final.post_b) == 8
+
+    assert Enum.uniq_by(Map.values(final.post_a) ++ Map.values(final.post_b), & &1.id) |> length() ==
+             16
+  end
+
+  test "an older fuel-only snapshot starts with empty hulls", %{tmp_dir: dir} do
+    path = Path.join(dir, "before.json")
+    Snapshot.save!(path, one())
+    before = Jason.decode!(File.read!(path))
+
+    old =
+      update_in(before, ["world", "skiffs"], fn rows ->
+        Enum.map(rows, &Map.drop(&1, ["deliveries", "picked_at", "delivered_at"]))
+      end)
+
+    old =
+      old
+      |> update_in(["world", "skiffs"], fn rows ->
+        Enum.map(rows, &Map.drop(&1, ["directive", "payload", "dry_mass_kg"]))
+      end)
+      |> update_in(["world"], &Map.drop(&1, ["post_a", "post_b"]))
+
+    File.write!(path, Jason.encode!(old))
+    assert Snapshot.load!(path, 20) == one()
+  end
+end

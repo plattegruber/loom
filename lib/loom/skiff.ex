@@ -12,7 +12,13 @@ defmodule Loom.Skiff do
     last_bay: nil,
     burned_g: 0,
     loaded_g: 0,
-    pump_at: nil
+    pump_at: nil,
+    dry_mass_kg: 10_800,
+    directive: nil,
+    payload: nil,
+    deliveries: 0,
+    picked_at: nil,
+    delivered_at: nil
   ]
 
   @type phase :: :on_route | :waiting | :approaching | :fueling | :departing
@@ -22,8 +28,17 @@ defmodule Loom.Skiff do
           due_at: integer() | nil,
           requested_at: integer() | nil,
           hangar_id: 1..6 | nil,
+          dry_mass_kg: pos_integer(),
+          payload: Loom.Payload.t() | nil,
+          directive: Loom.Directive.t() | nil,
+          deliveries: non_neg_integer(),
+          picked_at: integer() | nil,
+          delivered_at: integer() | nil,
           phase: phase()
         }
+
+  @spec mass_kg(t()) :: number()
+  def mass_kg(s), do: s.dry_mass_kg + s.fuel_kg + Loom.Post.cargo_kg(s)
 
   @doc "Kilograms required to fill this Skiff to its 200 kg capacity."
   @spec required_kg(t()) :: number()

@@ -28,6 +28,7 @@
           <.fleet
             flight={@flight}
             skiffs={@world.skiffs}
+            desk={@world}
             channel={@selected}
             ship={Enum.find(@world.skiffs, &(&1.id == @hull))}
             now={@now}
