@@ -89,6 +89,7 @@
     <% end %>
   </p>
   <div class="receipt">
+    <.link patch={"/map/#{@ship.id}"} class="maplink"><.icon name="map" /> View route</.link>
     <span>{number(@ship.deliveries)} delivered</span><span :if={
       @ship.delivered_at && @desk.post_b[to_string(@ship.id)]
     }>{Map.fetch!(@desk.post_b, to_string(@ship.id)).id} received · {utc(@ship.delivered_at)} UTC</span>

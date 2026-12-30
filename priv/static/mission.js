@@ -95,6 +95,6 @@ const Gallery = {
 const token = document.querySelector('meta[name="csrf-token"]').content
 const live = new window.LiveView.LiveSocket("/live", window.Phoenix.Socket, {
   params: {_csrf_token: token},
-  hooks: {Radio, Gallery}
+  hooks: {Radio, Gallery, RouteChart: window.RouteChart}
 })
 live.connect()

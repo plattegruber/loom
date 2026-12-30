@@ -19,6 +19,17 @@ defmodule LoomWeb.MissionLiveTest do
     %{clock: now}
   end
 
+  test "map is read-only and offers no fake flight when Unreal is offline" do
+    before = Loom.Watch.read()
+    {:ok, view, _} = live(build_conn(), "/map/1")
+    assert has_element?(view, "#flight-chart[data-id='1']")
+    assert has_element?(view, ".track-state", "Awaiting telemetry")
+    view |> element(".choose a[href='/map/8']") |> render_click()
+    assert has_element?(view, "#flight-chart[data-id='8']")
+    assert has_element?(view, ".navigator a[href='/fleet/8']")
+    assert Loom.Watch.read() == before
+  end
+
   test "readiness requires a responsive watch and leaves the world untouched" do
     before = Loom.Watch.read()
     assert response(get(build_conn(), "/healthz"), 200) == "ok"

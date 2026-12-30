@@ -33,6 +33,23 @@ defmodule LoomWeb.MissionLive do
           ship -> {:noreply, assign(socket, selected: ship.id, hull: ship.id, projection: nil)}
         end
 
+      :map ->
+        case find_ship(socket.assigns.world, params["id"]) do
+          nil ->
+            {:noreply, push_patch(socket, to: "/map/1")}
+
+          ship ->
+            {:noreply,
+             socket
+             |> assign(
+               selected: ship.id,
+               hull: ship.id,
+               projection: nil,
+               trail: Loom.Chart.track(ship.id)
+             )
+             |> observe()}
+        end
+
       :forecast ->
         {:noreply, project(socket)}
     end
@@ -107,10 +124,12 @@ defmodule LoomWeb.MissionLive do
   defp observe(socket) do
     world = Watch.read()
     queue = BerthRegister.queue(world.skiffs)
+    sync = Loom.Flight.status()
 
     assign(socket,
       world: world,
-      flight: Loom.Flight.linked(),
+      flight: Loom.Flight.linked(sync),
+      survey: if(socket.assigns.live_action == :map, do: Loom.Chart.snapshot(world, sync)),
       queue: queue,
       now: System.system_time(:second),
       lanes: Map.new(Enum.filter(world.skiffs, & &1.hangar_id), &{&1.hangar_id, &1}),

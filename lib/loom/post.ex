@@ -12,6 +12,7 @@ defmodule Loom.Post do
   def cargo_kg(%{payload: nil}), do: 0
   def cargo_kg(s), do: s.payload.mass_kg
   def parcel(w, s), do: s.payload || Map.fetch!(w.post_a, label(s))
+  def stop(%{directive: nil}), do: nil
   def stop(s), do: if(loaded?(s), do: s.directive.destination, else: s.directive.pickup)
 
   # The desk seeds one short, repeatable job per courier. Identity and mass are
@@ -35,7 +36,13 @@ defmodule Loom.Post do
   defp issue(_, w), do: w
 
   def home(s), do: s.last_bay || if(s.id <= 4, do: 1, else: 4)
-  def destination(s), do: {if(stop(s) == "B", do: -164, else: -18), 343 + 18 * (s.id - 1), 26}
+
+  def racks(id) do
+    y = 343 + 18 * (id - 1)
+    %{"A" => [-18, y, 26], "B" => [-164, y, 26]}
+  end
+
+  def destination(s), do: List.to_tuple(racks(s.id)[stop(s)])
   def task(s), do: if(loaded?(s), do: "Deliver at #{stop(s)}", else: "Collect at #{stop(s)}")
 
   def contact?(%{phase: :on_route} = s, event, motion) do

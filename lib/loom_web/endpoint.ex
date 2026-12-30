@@ -14,7 +14,7 @@ defmodule LoomWeb.Endpoint do
   plug :readiness
   plug Plug.Static, at: "/vendor", from: :phoenix, only: ~w(phoenix.min.js)
   plug Plug.Static, at: "/vendor", from: :phoenix_live_view, only: ~w(phoenix_live_view.min.js)
-  plug Plug.Static, at: "/", from: :loom, only: ~w(mission.css mission.js art)
+  plug Plug.Static, at: "/", from: :loom, only: ~w(mission.css mission.js chart.js art)
   plug Plug.Session, @session
   plug LoomWeb.Router
 

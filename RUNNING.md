@@ -97,3 +97,9 @@ shift = Loom.Argosy.new(0) |> Loom.Argosy.advance(3_600)
 4. [MissionLive](lib/loom_web/mission_live.ex) reads the watch once a second. All world rules run without Phoenix or Unreal.
 
 Run `mix check` before committing. It verifies formatting, compiles with warnings treated as errors and runs the ExUnit suite. Tests use their own clocks and files.
+
+## Local flight chart
+
+Open `/map/1` or select View route on a courier. Orbit, Top, Post and Follow share one local XYZ frame in metres. Drag or use arrow keys to rotate. Zoom with the wheel, buttons or +/−. Home restores the overview. Hull numbers select a vessel without issuing it commands.
+
+ActorSync supplies the eight poses. The renderer draws lightweight schematic hulls and enlarged markers for legibility. Post and berth coordinates use the contact rules. Amber dashes show intended stops and approximate lane corners. They do not instruct the pilot. Mint shows sampled motion. Only the last five minutes are retained in memory. Restarting Loom clears the trails. Losing flight authority leaves the last position and breaks the trail. No fallback flight runs in the browser.

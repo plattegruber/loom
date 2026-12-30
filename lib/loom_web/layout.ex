@@ -10,12 +10,14 @@ defmodule LoomWeb.Layout do
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="csrf-token" content={Plug.CSRFProtection.get_csrf_token()} />
-        <title>Argosy · Loom Mission Control</title>
+        <title>Loom Mission Control</title>
         <link rel="icon" href="/art/mark.svg" />
         <link rel="stylesheet" href="/mission.css" />
         <script defer src="/vendor/phoenix.min.js">
         </script>
         <script defer src="/vendor/phoenix_live_view.min.js">
+        </script>
+        <script defer src="/chart.js">
         </script>
         <script defer src="/mission.js">
         </script>

@@ -4,10 +4,14 @@ defmodule Loom.Flight do
   @behaviour ActorSync.Host
   use GenServer
 
-  def linked do
+  def linked, do: linked(status())
+  def linked(nil), do: nil
+  def linked(status), do: Enum.count(status.owners, fn {_, v} -> v == :physics end)
+
+  def status do
     if Process.whereis(Loom.Sync) do
       try do
-        Enum.count(ActorSync.status(Loom.Sync).owners, fn {_, v} -> v == :physics end)
+        ActorSync.status(Loom.Sync)
       catch
         :exit, _ -> 0
       end
@@ -276,13 +280,16 @@ defmodule Loom.Flight do
   def init(_),
     do:
       (
+        Loom.Chart.start()
         send(self(), :publish)
         {:ok, %{}}
       )
 
   @impl GenServer
   def handle_info(:publish, last) do
-    :ok = GenServer.call(Watch, {:meters, meters(ActorSync.status(Loom.Sync).entities)})
+    state = ActorSync.status(Loom.Sync)
+    Loom.Chart.sample(state, System.system_time(:second))
+    :ok = GenServer.call(Watch, {:meters, meters(state.entities)})
     w = Watch.read()
     now = Map.new(w.skiffs, fn s -> {id(s.id), fields(s, w)} end)
     for {key, val} <- now, last[key] != val, do: :ok = ActorSync.put_fields(Loom.Sync, key, val)

@@ -7,6 +7,7 @@
     <nav aria-label="Stations">
       <.link patch="/" aria-current={@live_action == :quay && "page"}><.icon name="quay" />Quay</.link>
       <.link patch={"/fleet/#{@selected || 1}"} aria-current={@live_action == :fleet && "page"}><.icon name="ship" />Fleet</.link>
+      <.link patch={"/map/#{@selected || 1}"} aria-current={@live_action == :map && "page"}><.icon name="map" />Map</.link>
       <.link patch="/forecast" aria-current={@live_action == :forecast && "page"}><.icon name="plot" />Forecast</.link>
     </nav>
     <div class="system">
@@ -34,6 +35,14 @@
             now={@now}
             queue={@queue}
             hold={@hold}
+          />
+        <% :map -> %>
+          <.chart
+            survey={@survey}
+            trail={@trail}
+            now={@now}
+            desk={@world}
+            ship={Enum.find(@world.skiffs, &(&1.id == @hull))}
           />
         <% :forecast -> %>
           <.outlook projection={@projection} offset={@offset} />
