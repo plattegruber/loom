@@ -11,6 +11,7 @@ defmodule LoomWeb.Layout do
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="csrf-token" content={Plug.CSRFProtection.get_csrf_token()} />
         <title>Argosy · Loom Mission Control</title>
+        <link rel="icon" href="/art/mark.svg" />
         <link rel="stylesheet" href="/mission.css" />
         <script defer src="/vendor/phoenix.min.js">
         </script>

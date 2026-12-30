@@ -1,144 +1,48 @@
-<div class="shell">
-  <header>
-    <div class="brand">
-      <svg
-        width="36"
-        height="36"
-        viewBox="0 0 40 40"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.7"
-        aria-hidden="true"
-      >
-        <ellipse
-          :for={a <- [0, 45, 90, 135]}
-          cx="20"
-          cy="20"
-          rx="7"
-          ry="18"
-          transform={"rotate(#{a} 20 20)"}
-        />
-      </svg>
-      LOOM
+<div class="shell" id="mission">
+  <header class="mast">
+    <a href="/" class="brand" aria-label="Loom Mission Control home">
+      <img src="/art/mark.svg" width="41" height="36" alt="" /> LOOM
+    </a>
+    <span class="mast-title">Mission Control</span>
+    <nav aria-label="Stations">
+      <.link patch="/" aria-current={@live_action == :quay && "page"}><.icon name="quay" />Quay</.link>
+      <.link patch={"/fleet/#{@selected || 1}"} aria-current={@live_action == :fleet && "page"}><.icon name="ship" />Fleet</.link>
+      <.link patch="/forecast" aria-current={@live_action == :forecast && "page"}><.icon name="plot" />Forecast</.link>
+    </nav>
+    <div class="system">
+      <span class="connection"><i></i><span class="online">Live · 1×</span><span class="offline">Link lost</span></span>
+      <time>{utc(@now)} <span>UTC</span></time>
     </div>
-    <span class="subtitle">Mission Control</span>
-    <span class="connection"><i></i><span class="online">Live · 1×</span><span class="offline">Reconnecting</span></span>
-    <time>{utc(@now)} UTC</time>
   </header>
   <main>
-    <div class="intro">
-      <div>
-        <div class="eyebrow">Fuel works &nbsp; / &nbsp; Quay operations</div><h1>Argosy</h1>
-      </div>
-      <div class="stat">
-        <span>Dispatched</span><b>{number(@world.delivered_kg)} <small>kg</small></b>
-      </div>
-      <div class="stat"><span>Departures</span><b>{pad(@world.departures)}</b></div>
+    <div class="deck">
+      <%= case @live_action do %>
+        <% :quay -> %>
+          <.viewer stills={@stills} frame={@frame} />
+          <.reserves world={@world} promised={@promised} />
+          <.register lanes={@lanes} now={@now} />
+          <.queue queue={@queue} hold={@hold} now={@now} />
+        <% :fleet -> %>
+          <.fleet
+            skiffs={@world.skiffs}
+            channel={@selected}
+            ship={Enum.find(@world.skiffs, &(&1.id == @hull))}
+            now={@now}
+            queue={@queue}
+            hold={@hold}
+          />
+        <% :forecast -> %>
+          <.outlook projection={@projection} offset={@offset} />
+      <% end %>
     </div>
-    <div class="board">
-      <section class="hangars">
-        <h2>Hangar register <span>{map_size(@lanes)} / 6 assigned</span></h2>
-        <div class="grid">
-          <div :for={id <- 1..6} class="bay">
-            <% skiff = @lanes[id] %>
-            <div class="tag">
-              H{pad(id)} <span :if={skiff}>{max(skiff.due_at - @now, 0)}s</span>
-            </div>
-            <%= if skiff do %>
-              <button
-                phx-click="follow"
-                phx-value-id={skiff.id}
-                aria-pressed={@selected == skiff.id}
-                class={"ship #{skiff.phase}"}
-              >
-                <svg viewBox="0 0 180 68" aria-hidden="true">
-                  <path
-                    d="M12 34H168 M90 3V65 M16 16V10H26 M154 10H164V16 M16 52V58H26 M154 58H164V52"
-                    fill="none"
-                    stroke="#547177"
-                    stroke-dasharray="5 3"
-                  />
-                  <g stroke="#182e33" stroke-width="1.4" stroke-linejoin="round" fill="#c2d3ce">
-                    <path
-                      d="M57 24 51 16 75 6 100 6 124 16 117 24V44L124 52 100 62H75L51 52 57 44Z"
-                      fill="#719195"
-                    />
-                    <path d="M47 11H98L111 16 98 21H47Z M47 47H98L111 52 98 57H47Z" />
-                    <path
-                      d="M39 10H52V22H39L33 19V13Z M39 46H52V58H39L33 55V49Z"
-                      fill="currentColor"
-                    />
-                    <path d="M54 24 89 20 121 23 147 32V36L121 45 89 48 54 44Z" />
-                    <path
-                      d="M91 22V46M82 22V46M64 24V44M101 21V47 M54 30H90M54 38H90"
-                      fill="none"
-                    />
-                    <path d="M109 28 119 27 135 34 119 41 109 40Z" fill="#26444c" />
-                    <path d="M55 28H44V40H55Z" fill="currentColor" />
-                  </g>
-                </svg>
-                <strong>Skiff {pad(skiff.id)}</strong>
-                <span><i></i>{phase(skiff.phase)}</span>
-              </button>
-            <% else %>
-              <div class="empty"><b>+</b>Available</div>
-            <% end %>
-          </div>
-        </div>
-      </section>
-      <aside>
-        <section class="tank">
-          <h2>Propellant <span>{@world.tank.id}</span></h2>
-          <b>{number(@world.gauge.fuel_kg)} <small>kg</small></b>
-          <meter
-            min="0"
-            max={@world.tank.capacity_kg}
-            value={@world.gauge.fuel_kg}
-            aria-label="Tank fill"
-          ></meter>
-          <div class="split">
-            <span>{number(@promised)} kg reserved</span><span>{round(
-              100 * @world.gauge.fuel_kg / @world.tank.capacity_kg
-            )}% full</span>
-          </div>
-        </section>
-        <section class="queue">
-          <h2>Holding queue <span>{pad(length(@queue))}</span></h2>
-          <p>{@hold}</p>
-          <button
-            :for={skiff <- @queue}
-            phx-click="follow"
-            phx-value-id={skiff.id}
-            class="split"
-            aria-pressed={@selected == skiff.id}
-          >
-            <strong>Skiff {pad(skiff.id)}</strong>
-            <span>{Skiff.required_kg(skiff)} kg · {max(0, @now - skiff.requested_at)}s</span>
-          </button>
-        </section>
-      </aside>
-    </div>
-    <section class="radio">
-      <h2>
-        Radio traffic <span :if={!@selected}>All vessels</span>
-        <button :if={@selected} phx-click="follow" phx-value-id="">Skiff {pad(@selected)} &nbsp; × Clear filter</button>
-      </h2>
-      <div class="filters">
-        <button
-          :for={skiff <- @world.skiffs}
-          phx-click="follow"
-          phx-value-id={skiff.id}
-          aria-pressed={@selected == skiff.id}
-        >
-          <strong>Skiff {pad(skiff.id)}</strong><span>{phase(skiff.phase)} · {skiff.fuel_kg} kg</span>
-        </button>
-      </div>
-      <div class="log">
-        <div :for={msg <- transmissions(@world, @selected)} class="row">
-          <time>{utc(msg.at)}</time><strong>{msg.from}</strong><span>{msg.text}</span>
-        </div>
-      </div>
-    </section>
-    <footer>LOOM &nbsp; / &nbsp; 0.0.1 <span>Observation only · Clock in UTC</span></footer>
+    <.radio
+      messages={@paused || @world.radio}
+      paused={@paused != nil}
+      selected={@selected}
+      skiffs={@world.skiffs}
+    />
   </main>
+  <footer>
+    <span>LOOM &nbsp; / &nbsp; V0.0.1</span><span>Argosy &nbsp; · &nbsp; Observation only</span>
+  </footer>
 </div>

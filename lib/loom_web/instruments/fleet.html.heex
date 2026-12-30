@@ -1,0 +1,57 @@
+<section class="viewer ship-view" aria-label="Selected Skiff">
+  <img class="plate" src="/art/skiff.webp" alt="Mail Skiff above Jupiter" />
+  <div class="viewhead">
+    <span class="mono"><span class="focus-mark"></span> Still &nbsp; / &nbsp; Mail courier</span><.link
+      patch="/"
+      class="back"
+    >Return to quay</.link>
+  </div>
+  <div class="caption">
+    <div>
+      <div class="eyebrow">Argosy &nbsp; / &nbsp; Mail run</div><h1>Skiff {pad(@ship.id)}</h1>
+    </div>
+    <button
+      type="button"
+      class="back"
+      phx-click="follow"
+      phx-value-id={if @channel == @ship.id, do: "", else: @ship.id}
+    >
+      {if @channel == @ship.id, do: "Hear all vessels", else: "Tune to Skiff #{pad(@ship.id)}"}
+      <.icon name="antenna" />
+    </button>
+  </div>
+</section>
+<section class={"panel ship-readings #{@ship.phase}"}>
+  <div>
+    <div class="metric">Status</div><strong class="state"><i></i>{phase(@ship.phase)}</strong>
+  </div>
+  <div>
+    <div class="metric">Fuel on board</div><strong>{number(@ship.fuel_kg)} / 200 kg</strong>
+  </div>
+  <%= if @ship.phase == :waiting do %>
+    <div>
+      <div class="metric">Queue position {Enum.find_index(@queue, &(&1.id == @ship.id)) + 1}</div><strong>{@hold}</strong>
+    </div>
+  <% else %>
+    <div>
+      <div class="metric">{next_event(@ship.phase)}</div><strong>{max(@ship.due_at - @now, 0)}s · {utc(
+        @ship.due_at
+      )} UTC</strong>
+    </div>
+  <% end %>
+</section>
+<section class="roster panel">
+  <h2><.icon name="ship" /> Mail fleet <span>{length(@skiffs)} vessels</span></h2>
+  <.link
+    :for={ship <- @skiffs}
+    patch={"/fleet/#{ship.id}"}
+    aria-current={ship.id == @ship.id && "page"}
+    class={ship.phase}
+  >
+    <strong>Skiff {pad(ship.id)}</strong>
+    <span class="state"><i></i>{phase(ship.phase)}</span>
+    <span class="mono">{if ship.hangar_id, do: "H#{pad(ship.hangar_id)}", else: "—"}</span>
+    <span>{ship.fuel_kg} kg</span>
+    <.icon name="arrow" />
+  </.link>
+</section>

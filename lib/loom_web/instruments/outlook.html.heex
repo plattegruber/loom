@@ -1,0 +1,88 @@
+<% sample = Enum.at(@projection.samples, @offset) %>
+<% ceiling = hd(@projection.samples).stock %>
+<% floor = max(0, Enum.min(Enum.map(@projection.samples, & &1.available)) - 50) %>
+<% ceiling = max(ceiling, floor + 100) %>
+<section class="panel outlook">
+  <div class="forecast-head">
+    <div>
+      <div class="eyebrow">Argosy &nbsp; / &nbsp; No resupply</div><h1>Traffic forecast</h1>
+    </div>
+    <button class="back" type="button" phx-click="project"><.icon name="reset" /> Recalculate</button>
+  </div>
+  <form id="projection" phx-change="scrub" class="scrubber">
+    <label for="offset">Projected at {utc(@projection.at + @offset)} UTC
+    <strong>+{@offset}s</strong></label>
+    <input
+      id="offset"
+      type="range"
+      name="offset"
+      min="0"
+      max={@projection.seconds}
+      value={@offset}
+      phx-throttle="60"
+    />
+  </form>
+  <div class="projected">
+    <div>
+      <div class="metric">Fuel left</div><strong>{number(sample.stock)} kg</strong>
+    </div>
+    <div>
+      <div class="metric">Available</div><strong>{number(sample.available)} kg</strong>
+    </div>
+    <div>
+      <div class="metric">Departures</div><strong>{number(sample.departures)}</strong>
+    </div>
+    <div>
+      <div class="metric">Queued</div><strong>{sample.queued}</strong>
+    </div>
+  </div>
+  <div class="legend">
+    <span :for={p <- [:waiting, :approaching, :fueling, :departing, :on_route]} class={p}><i></i>{phase(
+      p
+    )}</span>
+  </div>
+  <div class="traces" style={"--cursor:#{@offset / @projection.seconds * 100}%"}>
+    <div :for={{track, i} <- Enum.with_index(@projection.tracks)} class="trace">
+      <.link patch={"/fleet/#{i+1}"} title={"Inspect Skiff #{pad(i+1)}"}>Skiff {pad(i + 1)}</.link>
+      <div
+        class="ribbon"
+        role="img"
+        aria-label={"Skiff #{i+1} at +#{@offset}s · #{phase(Enum.at(sample.phases,i))}"}
+      >
+        <span
+          :for={{p, first, len} <- track}
+          class={p}
+          style={"width:#{len/@projection.seconds*100}%"}
+          title={"#{phase(p)} · +#{first}s to +#{first+len}s"}
+        ></span>
+      </div>
+      <span class={"state #{Enum.at(sample.phases,i)}"}>{phase(Enum.at(sample.phases, i))}</span>
+    </div>
+    <div class="axis mono"><span>0s</span><span>60s</span><span>120s</span><span>180s</span></div>
+    <h2>Propellant <span>TK-01 · kg</span></h2>
+    <div class="chart">
+      <div class="scale mono"><span>{number(ceiling)}</span><span>{number(floor)}</span></div>
+      <div class="chart-body">
+        <svg
+          viewBox="0 0 180 100"
+          preserveAspectRatio="none"
+          role="img"
+          aria-label={"Tank level from #{hd(@projection.samples).stock} to #{List.last(@projection.samples).stock} kg"}
+        >
+          <path
+            d={chart_path(@projection.samples, :stock, floor, ceiling)}
+            vector-effect="non-scaling-stroke"
+          />
+          <path
+            d={chart_path(@projection.samples, :available, floor, ceiling)}
+            vector-effect="non-scaling-stroke"
+          />
+        </svg>
+      </div>
+    </div>
+    <div class="axis mono"><span>0s</span><span>60s</span><span>120s</span><span>180s</span></div>
+  </div>
+  <div class="legend levels">
+    <span>Tank reading</span><span>Available after reservations</span>
+  </div>
+</section>

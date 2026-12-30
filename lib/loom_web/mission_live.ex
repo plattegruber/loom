@@ -1,12 +1,41 @@
 defmodule LoomWeb.MissionLive do
-  @moduledoc "Read-only quay board. Selecting a hull follows it across lanes and mail runs."
+  @moduledoc "Read-only observation of Argosy. Each Director owns their own view and radio settings."
   use Phoenix.LiveView
-  alias Loom.{BerthRegister, Watch, Skiff}
+  import LoomWeb.Instruments
+  alias Loom.{BerthRegister, Forecast, Watch}
+
+  @stills [
+    {"landfall", "Jupiter approach"},
+    {"quay", "Hangar deck"},
+    {"reserve", "Tank district"},
+    {"loom", "Fleet anchorage"}
+  ]
 
   @impl true
   def mount(_params, _session, socket) do
     if connected?(socket), do: refresh_later()
-    {:ok, socket |> assign(selected: nil) |> observe()}
+
+    {:ok,
+     socket
+     |> assign(stills: @stills, frame: 0, selected: nil, paused: nil, projection: nil, offset: 0)
+     |> observe()}
+  end
+
+  @impl true
+  def handle_params(params, _uri, socket) do
+    case socket.assigns.live_action do
+      :quay ->
+        {:noreply, assign(socket, selected: nil, projection: nil)}
+
+      :fleet ->
+        case find_ship(socket.assigns.world, params["id"]) do
+          nil -> {:noreply, push_patch(socket, to: "/")}
+          ship -> {:noreply, assign(socket, selected: ship.id, hull: ship.id, projection: nil)}
+        end
+
+      :forecast ->
+        {:noreply, project(socket)}
+    end
   end
 
   @impl true
@@ -16,10 +45,39 @@ defmodule LoomWeb.MissionLive do
   end
 
   @impl true
-  def handle_event("follow", %{"id" => id}, socket) do
-    chosen = Enum.find(socket.assigns.world.skiffs, &(to_string(&1.id) == id))
-    {:noreply, assign(socket, selected: chosen && chosen.id)}
+  def handle_event("frame", %{"index" => index}, socket) do
+    frame = Enum.find(0..(length(@stills) - 1), socket.assigns.frame, &(to_string(&1) == index))
+    {:noreply, assign(socket, frame: frame)}
   end
+
+  def handle_event("follow", %{"id" => id}, socket) do
+    ship = find_ship(socket.assigns.world, id)
+    {:noreply, assign(socket, selected: ship && ship.id)}
+  end
+
+  def handle_event("pause", _, socket) do
+    paused = if socket.assigns.paused, do: nil, else: socket.assigns.world.radio
+    {:noreply, assign(socket, paused: paused)}
+  end
+
+  def handle_event("project", _, socket), do: {:noreply, socket |> observe() |> project()}
+
+  def handle_event("scrub", %{"offset" => value}, socket) when is_binary(value) do
+    case Integer.parse(value) do
+      {offset, ""} when offset in 0..180 -> {:noreply, assign(socket, offset: offset)}
+      _ -> {:noreply, socket}
+    end
+  end
+
+  defp project(socket) do
+    assign(socket,
+      projection: Forecast.project(socket.assigns.world, socket.assigns.now),
+      offset: 0
+    )
+  end
+
+  defp find_ship(world, id), do: Enum.find(world.skiffs, &(to_string(&1.id) == id))
+  defp refresh_later, do: Process.send_after(self(), :refresh, 1_000)
 
   defp observe(socket) do
     world = Watch.read()
@@ -35,7 +93,6 @@ defmodule LoomWeb.MissionLive do
     )
   end
 
-  defp refresh_later, do: Process.send_after(self(), :refresh, 1_000)
   defp hold_reason(_, []), do: "No pending requests"
 
   defp hold_reason(world, [first | _]) do
@@ -44,16 +101,4 @@ defmodule LoomWeb.MissionLive do
       {:error, :insufficient_fuel} -> "Awaiting refinery supply"
     end
   end
-
-  defp utc(at), do: at |> DateTime.from_unix!() |> Calendar.strftime("%H:%M:%S")
-  defp pad(id), do: String.pad_leading(to_string(id), 2, "0")
-  defp number(kg), do: Regex.replace(~r/\B(?=(\d{3})+(?!\d))/, to_string(kg), ",")
-  defp phase(:on_route), do: "On route"
-  defp phase(:waiting), do: "Holding"
-  defp phase(:approaching), do: "Approach"
-  defp phase(:fueling), do: "Fueling"
-  defp phase(:departing), do: "Departing"
-
-  defp transmissions(world, nil), do: world.radio
-  defp transmissions(world, id), do: Enum.filter(world.radio, &(&1.skiff_id == id))
 end

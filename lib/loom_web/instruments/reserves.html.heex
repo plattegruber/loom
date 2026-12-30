@@ -1,0 +1,29 @@
+<section class="reserves panel" aria-label="Quay totals">
+  <% percent = round(100 * @world.gauge.fuel_kg / @world.tank.capacity_kg) %>
+  <div class="gauge">
+    <div class="metric"><.icon name="fuel" />Propellant <span>{@world.tank.id}</span></div>
+    <div class="value">
+      {number(@world.gauge.fuel_kg)} <small>kg</small><span class="percent">{percent}%</span>
+    </div>
+    <div
+      class="meter"
+      role="meter"
+      aria-label="Tank fill"
+      aria-valuemin="0"
+      aria-valuemax={@world.tank.capacity_kg}
+      aria-valuenow={@world.gauge.fuel_kg}
+    >
+      <div style={"width:#{100*@world.gauge.fuel_kg/@world.tank.capacity_kg}%"}></div>
+    </div>
+  </div>
+  <div>
+    <div class="metric">Dispatched</div><div class="value">
+      {number(@world.delivered_kg)} <small>kg</small>
+    </div><p>{number(@promised)} kg reserved</p>
+  </div>
+  <div>
+    <div class="metric">Departures</div><div class="value">{pad(@world.departures)}</div><p>
+      Since first call
+    </p>
+  </div>
+</section>

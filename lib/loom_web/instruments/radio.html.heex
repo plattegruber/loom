@@ -1,0 +1,61 @@
+<aside
+  class="radio panel"
+  id="radio"
+  phx-hook="Radio"
+  data-signal={signal(transmissions(@messages, @selected))}
+  data-paused={to_string(@paused)}
+  data-channel={@selected || 0}
+>
+  <h2>
+    <.icon name="antenna" /> Radio traffic
+    <div class="actions">
+      <button
+        type="button"
+        class="icon-btn"
+        id="sound"
+        phx-update="ignore"
+        aria-label="Radio sound"
+        title="Radio sound"
+        aria-pressed="false"
+      ><.icon name="quiet" /><.icon name="audio" /></button>
+      <button
+        type="button"
+        class="icon-btn"
+        phx-click="pause"
+        aria-label={if @paused, do: "Resume radio", else: "Pause radio"}
+        title={if @paused, do: "Resume radio", else: "Pause radio"}
+      ><.icon name={if @paused, do: "play", else: "pause"} /></button>
+    </div>
+  </h2>
+  <div class="radio-controls">
+    <form id="tune" phx-change="follow">
+      <select name="id" aria-label="Radio channel">
+        <option value="" selected={!@selected}>All vessels</option>
+        <option :for={ship <- @skiffs} value={ship.id} selected={ship.id == @selected}>
+          Skiff {pad(ship.id)}
+        </option>
+      </select>
+    </form>
+    <button :if={@selected} class="clear" type="button" phx-click="follow" phx-value-id="">Clear filter</button>
+    <span class="mono rx"><i></i>{if @paused, do: "Paused", else: "RX"}</span>
+  </div>
+  <% feed = transmissions(@messages, @selected) %>
+  <div class="log" role="region" aria-label="Recent transmissions" tabindex="0">
+    <p :if={feed == []} class="no-messages">No recent transmissions on this channel.</p>
+    <article :for={msg <- feed} class={if msg.from == "Watch", do: "watch"} id={message_id(msg)}>
+      <div>
+        <.link
+          :if={msg.skiff_id}
+          patch={"/fleet/#{msg.skiff_id}"}
+          title={"Inspect Skiff #{pad(msg.skiff_id)}"}
+        >
+          {if msg.from == "Watch", do: "Argosy watch", else: "Skiff #{pad(msg.skiff_id)}"}
+        </.link>
+        <span :if={!msg.skiff_id}>{msg.from}</span>
+        <time>{utc(msg.at)}</time>
+      </div>
+      <p>{msg.text}</p>
+    </article>
+  </div>
+  <div class="radio-bottom mono"><span>{length(feed)} transmissions</span><span>UTC</span></div>
+</aside>

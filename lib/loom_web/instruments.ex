@@ -1,0 +1,72 @@
+defmodule LoomWeb.Instruments do
+  @moduledoc "Presentation helpers for the Director's cockpit. No commands reach the watch."
+  use Phoenix.Component
+  alias Loom.Skiff
+  embed_templates "instruments/*"
+
+  @doc "Format a Unix second for the UTC clock."
+  @spec utc(integer()) :: String.t()
+  def utc(at), do: at |> DateTime.from_unix!() |> Calendar.strftime("%H:%M:%S")
+  defp pad(id), do: String.pad_leading(to_string(id), 2, "0")
+  defp number(kg), do: Regex.replace(~r/\B(?=(\d{3})+(?!\d))/, to_string(kg), ",")
+  defp phase(:on_route), do: "On route"
+  defp phase(:waiting), do: "Holding"
+  defp phase(:approaching), do: "Approach"
+  defp phase(:fueling), do: "Fueling"
+  defp phase(:departing), do: "Departing"
+  defp next_event(:on_route), do: "Radio call"
+  defp next_event(:approaching), do: "Docking"
+  defp next_event(:fueling), do: "Transfer"
+  defp next_event(:departing), do: "Lane clear"
+  defp transmissions(messages, nil), do: messages
+  defp transmissions(messages, id), do: Enum.filter(messages, &(&1.skiff_id == id))
+  defp signal([]), do: ""
+  defp signal([msg | _]), do: "#{msg.at}-#{msg.skiff_id}-#{msg.from}"
+  defp message_id(msg), do: "tx-#{msg.at}-#{msg.skiff_id}-#{:erlang.phash2(msg.text)}"
+
+  defp chart_path(samples, field, floor, ceiling) do
+    samples
+    |> Enum.with_index()
+    |> Enum.map_join(" ", fn {sample, offset} ->
+      y = round(100 * (ceiling - Map.fetch!(sample, field)) / (ceiling - floor))
+      if offset == 0, do: "M0 #{y}", else: "H#{offset} V#{y}"
+    end)
+  end
+
+  @paths %{
+    "quay" => "M3 4h7v7H3z M14 4h7v7h-7z M3 15h7v5H3z M14 15h7v5h-7z",
+    "ship" => "M12 3 3 21l9-5 9 5z M12 3v13",
+    "plot" => "M3 19h18 M3 14l6-6 4 4 7-8 M15 4h5v5",
+    "expand" => "M3 9V4h6m6 0h6v5m0 6v5h-6m-6 0H3v-5",
+    "close" => "M5 5l14 14M5 19 19 5",
+    "antenna" =>
+      "M9 15 12 8l3 7m-8 5h10m-5-5v5M6 4a8 8 0 0 0 0 11M18 4a8 8 0 0 1 0 11M8.5 7a4 4 0 0 0 0 5M15.5 7a4 4 0 0 1 0 5",
+    "pause" => "M8 5v14M16 5v14",
+    "play" => "M6 4v16l13-8z",
+    "quiet" => "M3 9h4l5-4v14l-5-4H3z M16 10l5 5m-5 0 5-5",
+    "audio" => "M3 9h4l5-4v14l-5-4H3z M16 9q3 3 0 6m3-9q6 6 0 12",
+    "fuel" => "M12 2C10 6 5 10 5 14a7 7 0 1 0 14 0C19 10 14 6 12 2z M9 15q0 2 2 2",
+    "arrow" => "M5 19 19 5 M7 5h12v12",
+    "reset" => "M4 11a8 8 0 1 1 2 7M4 4v7h7",
+    "clock" => "M12 3a9 9 0 1 0 .01 0M12 7v5l4 2"
+  }
+
+  @doc "Render a decorative line symbol beside its accessible label."
+  @spec icon(map()) :: Phoenix.LiveView.Rendered.t()
+  def icon(assigns) do
+    assigns = assign(assigns, :path, Map.fetch!(@paths, assigns.name))
+
+    ~H"""
+    <svg
+      class="icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.65"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    ><path d={@path} /></svg>
+    """
+  end
+end

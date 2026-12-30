@@ -1,0 +1,33 @@
+<section class="viewer" id="viewer" phx-hook="Gallery" aria-label="Argosy observation deck">
+  <% {image, caption} = Enum.at(@stills, @frame) %>
+  <img class="plate" id={"frame-#{image}"} src={"/art/#{image}.webp"} alt={"Argosy · #{caption}"} />
+  <div class="viewhead">
+    <span class="mono"><span class="focus-mark"></span>Still {pad(@frame + 1)} &nbsp; / &nbsp; {caption}</span>
+    <button
+      type="button"
+      id="expand"
+      class="icon-btn"
+      aria-label="Expand observation deck"
+      aria-pressed="false"
+      title="Expand observation deck"
+    >
+      <.icon name="expand" /><.icon name="close" />
+    </button>
+  </div>
+  <div class="caption">
+    <div>
+      <div class="eyebrow">Jovian fleet &nbsp; / &nbsp; Fuel works</div><h1>Argosy</h1>
+    </div>
+    <div class="stills" role="group" aria-label="Field guide stills">
+      <button
+        :for={{{file, label}, i} <- Enum.with_index(@stills)}
+        type="button"
+        phx-click="frame"
+        phx-value-index={i}
+        aria-label={label}
+        title={label}
+        aria-pressed={@frame == i}
+      ><img src={"/art/#{file}.webp"} alt="" /></button>
+    </div>
+  </div>
+</section>

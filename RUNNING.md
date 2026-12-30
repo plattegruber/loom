@@ -14,7 +14,14 @@ iex -S mix
 
 In Windows PowerShell use `iex.bat -S mix` for the last command. PowerShell reserves `iex` for a different command.
 
-Open [Mission Control](http://localhost:4000). Select a ship in the register, queue or radio strip to follow its transmissions. Clear the filter to see all traffic. The dashboard observes the watch and closing it leaves the simulation running.
+Open [Mission Control](http://localhost:4000). The watch runs independently of every browser.
+
+- **Quay** shows the current tank reading, fuel promised, berth assignments and queue. Select a still or use the arrow keys while the viewer has focus. The expand button opens the selected field guide image.
+- **Fleet** follows one Skiff through its mail run. Select any occupied hangar, queued ship or radio sender to inspect a vessel. A direct link such as [Skiff 07](http://localhost:4000/fleet/7) opens its channel.
+- **Radio traffic** can be filtered or paused independently in each browser. Enable the speaker for a short burst of static on new transmissions. Audio starts off.
+- **Forecast** projects three minutes of the current shift with no further supply. Scrub to inspect all eight vessels, available fuel and upcoming departures. Recalculate to start from a fresh observation. The radio continues to report live events.
+
+Images are stills from the [Loom field guide](https://loom.voyage/). Telemetry comes from the Elixir watch. No Unreal runtime or external asset service is required. The local Inter and IBM Plex Mono font licenses are in `priv/static/art`.
 
 Use `mix run --no-halt` for a server without an interactive shell. Set `LOOM_HEADLESS=1` to disable HTTP entirely. Set `PORT` to change the local port. The HTTP listener accepts loopback connections only.
 
