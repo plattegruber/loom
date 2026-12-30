@@ -1,0 +1,20 @@
+defmodule LoomWeb.Router do
+  @moduledoc "Mission Control is read-only. No route issues simulation commands."
+  use Phoenix.Router
+  import Phoenix.LiveView.Router
+
+  import Phoenix.Controller,
+    only: [protect_from_forgery: 2, put_secure_browser_headers: 2, put_root_layout: 2]
+
+  pipeline :browser do
+    plug :fetch_session
+    plug :protect_from_forgery
+    plug :put_secure_browser_headers
+    plug :put_root_layout, html: {LoomWeb.Layout, :root}
+  end
+
+  scope "/" do
+    pipe_through :browser
+    live "/", LoomWeb.MissionLive
+  end
+end

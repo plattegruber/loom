@@ -1,5 +1,7 @@
 # Loom · Engineering principles
 
+[Run Argosy v0.0.1](RUNNING.md) · [Read the simulation rules](lib/loom/argosy.ex) · [See the tests](test/argosy_test.exs)
+
 Loom is a persistent universe written in Elixir. People should be able to read its source and understand why something happened in that universe.
 
 **Why is this Skiff still waiting?**

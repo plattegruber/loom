@@ -1,0 +1,102 @@
+* { box-sizing: border-box }
+:root {
+  --ink: #182e33;
+  --teal: #1b675f;
+  --muted: #536764;
+  --paper: #f3f2eb;
+  --line: #c9d0c8;
+  --mono: "Cascadia Mono", Consolas, monospace;
+  color: var(--ink);
+  background: var(--paper);
+  font: 16px "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+body, h1, h2, p { margin: 0 }
+.shell { width: min(1160px, 92%); margin: auto }
+header, .brand, .intro, .split, h2, .connection, footer, .tag {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+header { height: 76px; gap: 22px; border-bottom: 1px solid var(--ink) }
+.brand { gap: 13px; font-size: 21px; font-weight: 750; letter-spacing: .16em }
+.subtitle { margin-right: auto; padding-left: 22px; border-left: 1px solid var(--line); color: var(--muted) }
+time, .tag, .eyebrow, .stat span, h2 span, .connection, footer { font: 13px var(--mono) }
+.connection, .eyebrow, .stat span, h2 span {
+  font-weight: bold; font-size: 12px; letter-spacing: .09em; text-transform: uppercase;
+}
+.connection { color: var(--teal) }
+i { display: inline-block; border-radius: 50%; width: 7px; height: 7px; margin-right: 7px; background: currentColor }
+.offline, .phx-loading .online, .phx-error .online { display: none }
+.phx-loading .offline, .phx-error .offline { display: inline; color: #964623 }
+.intro { padding: 30px 0; gap: 44px; align-items: end }
+.eyebrow, h2 span, .stat span, footer, .row time, .split, .filters span { color: var(--muted) }
+.intro > div:first-child { margin-right: auto }
+h1 { font: normal clamp(54px,6vw,82px)/1.08 Georgia, serif; letter-spacing: -.055em }
+.stat { min-width: 130px; border-left: 1px solid var(--line); padding-left: 24px }
+.stat b, .tank b { display: block; font-weight: 500; font-size: 34px; letter-spacing: -.04em }
+small { font-size: 19px; letter-spacing: 0 }
+.board { display: grid; grid-template-columns: 2.05fr 1fr; gap: 20px }
+section { border: 1px solid var(--line); border-radius: 7px; background: #fcfbf6; overflow: hidden }
+h2 { font-size: 19px; font-weight: 600; letter-spacing: -.025em }
+.hangars {
+  background: var(--ink); color: #f5f7ee; padding: 21px;
+  display: flex; flex-direction: column; border-color: var(--ink);
+}
+.hangars h2 span, .tag { color: #b5c9c6 }
+.grid { margin-top: 18px; display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; flex: 1 }
+.bay { position: relative; min-height: 151px; display: grid; border: 1px solid #456167; border-radius: 4px; background: #1c363c }
+.tag { position: absolute; left: 13px; right: 13px; top: 10px; pointer-events: none }
+button { background: none; color: inherit; font: inherit; border: none; cursor: pointer; padding: 0 }
+button:focus-visible { outline: 3px solid #e79357; outline-offset: -3px }
+.ship, .empty { display: flex; align-items: center; justify-content: center; flex-direction: column; padding: 24px 4px 10px; color: #a7cdfb; font: 13px var(--mono) }
+.ship svg { width: 100%; max-width: 175px; height: 64px }
+.ship strong { color: #fcfbf6; font: 600 16px "Segoe UI", sans-serif; margin-bottom: 4px }
+.ship.fueling { color: #85e0bd }
+.ship.departing { color: #ffc788 }
+.ship:hover, .ship[aria-pressed=true] { background: #294850; box-shadow: inset 0 0 0 1px currentColor }
+.empty { color: #91aaa9; gap: 6px }
+.empty b { font: 30px var(--mono) }
+aside { display: grid; grid-template-rows: auto 1fr; gap: 16px }
+aside section, .radio { padding: 20px 22px }
+.tank b { margin-top: 12px }
+meter { display: block; width: 100%; height: 13px; margin: 10px 0; border: none; background: #e1e6dd; border-radius: 0 }
+meter::-webkit-meter-bar { background: #e1e6dd; border-radius: 0; border: none; height: 13px }
+meter::-webkit-meter-optimum-value { background: var(--teal) }
+.split, .queue p, .filters span { font-size: 14px }
+.queue p { margin: 10px 0; color: var(--muted) }
+.queue button { border-top: 1px solid var(--line); width: 100%; padding: 10px 0 }
+.queue strong { color: var(--ink) }
+.radio { margin: 20px 0 }
+.radio h2 button { color: var(--teal); font: 14px var(--mono) }
+.filters { margin: 16px 0; display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px }
+.filters button { text-align: left; border: 1px solid var(--line); padding: 9px; border-radius: 3px }
+.filters strong { font-size: 14px; font-weight: 600 }
+.filters span { display: block; font-size: 12px; margin-top: 4px }
+.filters button:hover, .queue button:hover, .filters button[aria-pressed=true], .queue button[aria-pressed=true] { background: #e0eee6; border-color: var(--teal) }
+.log { max-height: 310px; overflow-y: auto }
+.row { display: grid; grid-template-columns: 108px 124px 1fr; align-items: baseline; padding: 10px 0; font-size: 15px; border-top: 1px solid #e2e4dc }
+.row strong { color: var(--teal); font-weight: 600 }
+footer { padding: 4px 0 30px; font-size: 12px }
+@media (max-width: 980px) {
+  .board { grid-template-columns: 1fr }
+  aside { grid-template: auto / 1fr 1fr }
+  .filters { grid-template-columns: repeat(4,1fr) }
+}
+@media (max-width: 650px) {
+  header { height: 60px; gap: 8px }
+  .brand { gap: 6px; font-size: 16px }
+  .brand svg { width: 26px }
+  .subtitle { display:none }
+  .connection, time, h2 span, .eyebrow, .stat span { font-size: 10px; letter-spacing: .03em }
+  .intro { padding: 18px 0; gap: 14px; flex-wrap: wrap; justify-content: start }
+  .intro > div:first-child { width: 100% }
+  .stat { border: 0; padding: 0 }
+  .stat b { font-size: 23px }
+  .grid, .filters { grid-template-columns: repeat(2, 1fr) }
+  .hangars, aside section, .radio { padding: 14px }
+  aside { grid-template-columns: 1fr }
+  .row { grid-template-columns: 72px 1fr; row-gap: 5px }
+  .row span { grid-column: 1/-1 }
+  .radio h2 button, footer { font-size: 11px }
+}

@@ -1,0 +1,8 @@
+/_build/
+/deps/
+/data/
+/tmp/
+/cover/
+/erl_crash.dump
+/.elixir_ls/
+/.env

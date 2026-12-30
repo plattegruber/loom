@@ -1,0 +1,57 @@
+# Loom v0.0.1 · Argosy
+
+Eight mail Skiffs call Argosy at once. Six get clearance. Follow **Skiff 07** in Mission Control to see its request, holding instruction and clearance when the first lane opens.
+
+## Run locally
+
+Tested with Elixir 1.18.4 and Erlang/OTP 27.3.4.6. Clone this repository, enter its root and run the following commands. Allow Mix to install Hex and Rebar if prompted.
+
+```sh
+mix deps.get
+mix check
+iex -S mix
+```
+
+In Windows PowerShell use `iex.bat -S mix` for the last command. PowerShell reserves `iex` for a different command.
+
+Open [Mission Control](http://localhost:4000). Select a ship in the register, queue or radio strip to follow its transmissions. Clear the filter to see all traffic. The dashboard observes the watch and closing it leaves the simulation running.
+
+Use `mix run --no-halt` for a server without an interactive shell. Set `LOOM_HEADLESS=1` to disable HTTP entirely. Set `PORT` to change the local port. The HTTP listener accepts loopback connections only.
+
+## What to look for
+
+On a fresh start, the gauge reads 48,000 kg out of 60,000 kg. The watch promises 390 kg to the first six Skiffs, in arrival order with ties broken by hull number. At 11 seconds Skiff 01 docks. At 31 seconds the watch records a transfer of 40 kg. Skiff 07 still has to wait until the departing ship clears Hangar 1 at 41 seconds.
+
+The simulation advances one second per real second. The short mail runs, burn quantities, approach times and 2 kg/s pumping rate are scenario assumptions. Transfers settle in one operation at the end of fueling. The watch keeps the last 60 radio messages. Radio is immediate and reliable in this version.
+
+Each Skiff burns fuel on its mail run and returns. The tank is finite. When it cannot cover the next request, the queue waits for supply. Refining is outside this version. In the running IEx session, record an incoming batch using a new sequential number and a mass that fits in the tank.
+
+```elixir
+shift = Loom.Watch.read()
+shift.tank
+Loom.Watch.receive_batch(shift.batch + 1, 10_000)
+```
+
+Reusing that same number returns `{:error, :unexpected_batch}`. If a reply is lost, check the committed batch number before making another delivery.
+
+## Persistence and isolated runs
+
+The watch writes versioned JSON to `data/argosy.json` after each change. Its supervisor restarts the watch after a crash. A fresh application process loads the same file and processes missed deadlines, including time while the application was stopped. There is no automatic history reset or fuel refill.
+
+Run one application per snapshot. This local file has one writer and no cross-process lock. Set `LOOM_SNAPSHOT` to a new file for another shift. Back up the file with the application stopped. Only use snapshots you trust.
+
+To simulate an hour instantly without touching the live shift, evaluate this in IEx.
+
+```elixir
+shift = Loom.Argosy.new(0) |> Loom.Argosy.advance(3_600)
+{shift.departures, shift.delivered_kg, shift.tank.fuel_kg}
+```
+
+## Reading the code
+
+1. [Argosy](lib/loom/argosy.ex) applies due events and records the radio exchange.
+2. [BerthRegister](lib/loom/berth_register.ex) decides who can approach. [Tank](lib/loom/tank.ex) transfers fuel.
+3. [Watch](lib/loom/watch.ex) serializes changes and confirms them on disk through [Snapshot](lib/loom/snapshot.ex).
+4. [MissionLive](lib/loom_web/mission_live.ex) reads the watch once a second. All world rules run without Phoenix or Unreal.
+
+Run `mix check` before committing. It verifies formatting, compiles with warnings treated as errors and runs the ExUnit suite. Tests use their own clocks and files.
