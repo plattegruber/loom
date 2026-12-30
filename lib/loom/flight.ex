@@ -1,0 +1,209 @@
+defmodule Loom.Flight do
+  @moduledoc "Loom owns the berth ledger. The assigned Unreal body proves contact and clearance."
+  alias Loom.{Argosy, Watch}
+  @behaviour ActorSync.Host
+  use GenServer
+
+  def linked do
+    if Process.whereis(Loom.Sync) do
+      try do
+        Enum.count(ActorSync.status(Loom.Sync).owners, fn {_, v} -> v == :physics end)
+      catch
+        :exit, _ -> 0
+      end
+    end
+  end
+
+  def children(nil), do: []
+
+  def children(key) do
+    args = %{"visit" => :string}
+    store = Application.fetch_env!(:loom, :snapshot) <> ".flight"
+
+    opts = [
+      name: Loom.Sync,
+      world: "argosy",
+      key: key,
+      port: 14471,
+      host: __MODULE__,
+      store: store,
+      transport: :tls_tunnel,
+      types: %{
+        "skiff" => %{
+          version: 1,
+          binding: :spawn_if_missing,
+          fields: [{"visit", :string, :elixir}],
+          events: %{"docked" => args, "lane_clear" => args}
+        }
+      }
+    ]
+
+    services = [{ActorSync, opts}, {__MODULE__, []}]
+    if System.get_env("FLY_MACHINE_ID"), do: services ++ [Loom.FlightPort], else: services
+  end
+
+  def hold(world) do
+    ships =
+      Enum.map(world.skiffs, fn
+        %{phase: p} = s when p in [:approaching, :departing] -> %{s | due_at: nil}
+        s -> s
+      end)
+
+    %{world | skiffs: ships}
+  end
+
+  # Stop after every logical deadline. An overdue approach can never dock by elapsed time.
+  def advance(world, now) do
+    world = hold(world)
+
+    case Argosy.next_deadline(world) do
+      t when is_integer(t) and t <= now -> Argosy.advance(world, t) |> advance(now)
+      _ -> world
+    end
+  end
+
+  def id(n), do: "skiff-" <> String.pad_leading(to_string(n), 2, "0")
+  def visit(s), do: Enum.join([s.id, s.phase, s.hangar_id || 0, s.requested_at || 0], "/")
+
+  defp fields(s, w),
+    do: %{
+      "visit" => Enum.join([visit(s), w.tank.fuel_kg, s.fuel_kg, s.due_at || 0, w.batch], "/")
+    }
+
+  def settle(w, tag, event, now) do
+    case Enum.find(w.skiffs, &(visit(&1) == tag)) do
+      %{phase: phase, hangar_id: h} = ship
+      when is_integer(h) and
+             ((event == "docked" and phase == :approaching) or
+                (event == "lane_clear" and phase == :departing)) ->
+        list =
+          Enum.map(w.skiffs, fn x -> if x.id == ship.id, do: %{ship | due_at: now}, else: x end)
+
+        {:ok, Argosy.advance(%{w | skiffs: list}, now) |> hold()}
+
+      _ ->
+        :hold
+    end
+  end
+
+  def seat(h) do
+    sign = if h <= 3, do: 1, else: -1
+    {if(sign == 1, do: 0, else: -182), -208 * rem(h - 1, 3), sign}
+  end
+
+  defp initial(s, w, now) do
+    queued = Enum.find_index(Loom.BerthRegister.queue(w.skiffs), &(&1.id == s.id))
+    occupied = Enum.count(w.skiffs, &is_integer(&1.hangar_id))
+    rank = if queued, do: occupied + queued, else: 0
+    h = s.hangar_id || rem(rank, 6) + 1
+    {x, y, sign} = seat(h)
+    at_bay = s.phase in [:fueling, :departing]
+
+    distance =
+      cond do
+        at_bay -> 0
+        s.phase == :on_route -> 175 + s.id * 15
+        rank >= 6 -> 119
+        true -> 65
+      end
+
+    offset = if rank >= 6 && !at_bay, do: 30, else: 0
+    q = if sign == 1, do: [0, 0, 1, 0], else: [0, 0, 0, 1]
+
+    motion = %{
+      "at" => now,
+      "frame" => "world",
+      "origin" => 0,
+      "p" => [x + sign * (3.96 + distance), y - 3.38 + offset, -0.16],
+      "v" => [0, 0, 0],
+      "q" => q,
+      "w" => [0, 0, 0],
+      "sleeping" => false
+    }
+
+    key = id(s.id)
+
+    {key,
+     %{
+       "entity_id" => key,
+       "type" => "skiff",
+       "schema" => 1,
+       "group" => key,
+       "rev" => 0,
+       "binding" => "spawn_if_missing",
+       "fields" => fields(s, w),
+       "motion" => motion
+     }}
+  end
+
+  @impl ActorSync.Host
+  def load(file) do
+    case File.read(file) do
+      {:ok, b} ->
+        :erlang.binary_to_term(b, [:safe])
+
+      {:error, :enoent} ->
+        now = System.system_time(:millisecond)
+        w = Watch.read()
+        %{entities: Map.new(w.skiffs, &initial(&1, w, now))}
+    end
+  end
+
+  @impl ActorSync.Host
+  def save(path, d) do
+    File.write!(path <> ".tmp", :erlang.term_to_binary(d), [:sync])
+    File.rename!(path <> ".tmp", path)
+  end
+
+  @impl ActorSync.Host
+  def advance(e, now, _), do: update_in(e, ["motion", "at"], &max(now, &1))
+
+  @impl ActorSync.Host
+  def report(
+        d,
+        %{"entity_id" => key, "name" => name, "at" => at, "args" => %{"visit" => tag}},
+        :live
+      ) do
+    e = d.entities[key]
+    m = e["motion"]
+    [x, y, z] = m["p"]
+    [vx, vy, vz] = m["v"]
+    ship = Enum.find(Watch.read().skiffs, &(id(&1.id) == key))
+    {sx, sy, sign} = seat(ship.hangar_id || 1)
+    out = (x - sx) * sign
+    [_, _, qz, qw] = m["q"]
+    aligned = if sign == 1, do: abs(qz) > 0.9999, else: abs(qw) > 0.9999
+    inside = abs(out - 3.96) < 0.16 and vx * vx + vy * vy + vz * vz < 0.01
+    outside = out - 5.6 > 48 and sign * vx >= 0
+
+    ok =
+      aligned and abs(y - sy + 3.38) < 0.16 and abs(z + 0.16) < 0.16 and d.grants[key].seq > 0 and
+        abs(at - m["at"]) <= 700 and tag == visit(ship) and
+        ((name == "docked" and inside) or (name == "lane_clear" and outside))
+
+    result = if ok, do: GenServer.call(Watch, {:flight, tag, name}), else: :hold
+    {d, to_string(result)}
+  end
+
+  def report(d, _, _), do: {d, "hold"}
+
+  # Never call back into the sync server from the watch. On restart the durable
+  # watch wins, including the gap between a saved transfer and a lost receipt.
+  def start_link(_), do: GenServer.start_link(__MODULE__, nil)
+  @impl GenServer
+  def init(_),
+    do:
+      (
+        send(self(), :publish)
+        {:ok, %{}}
+      )
+
+  @impl GenServer
+  def handle_info(:publish, last) do
+    w = Watch.read()
+    now = Map.new(w.skiffs, fn s -> {id(s.id), fields(s, w)} end)
+    for {key, val} <- now, last[key] != val, do: :ok = ActorSync.put_fields(Loom.Sync, key, val)
+    Process.send_after(self(), :publish, 200)
+    {:noreply, now}
+  end
+end

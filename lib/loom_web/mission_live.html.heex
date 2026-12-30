@@ -10,7 +10,9 @@
       <.link patch="/forecast" aria-current={@live_action == :forecast && "page"}><.icon name="plot" />Forecast</.link>
     </nav>
     <div class="system">
-      <span class="connection"><i></i><span class="online">Live · 1×</span><span class="offline">Link lost</span></span>
+      <span class="connection"><i></i><span class="online">{if @flight,
+        do: "UE · #{@flight}/#{length(@world.skiffs)}",
+        else: "Live · 1×"}</span><span class="offline">Link lost</span></span>
       <time>{utc(@now)} <span>UTC</span></time>
     </div>
   </header>
@@ -43,6 +45,8 @@
     />
   </main>
   <footer>
-    <span>LOOM &nbsp; / &nbsp; V0.0.1</span><span>Argosy &nbsp; · &nbsp; Fuel works</span>
+    <span>LOOM &nbsp; / &nbsp; {if @flight,
+      do: "ACTOR SYNC · #{@flight}/#{length(@world.skiffs)} IN UNREAL",
+      else: "V0.0.1"}</span><span>Argosy &nbsp; · &nbsp; Fuel works</span>
   </footer>
 </div>

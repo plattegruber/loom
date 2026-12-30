@@ -6,7 +6,14 @@ defmodule Loom.Application do
   def start(_type, _args) do
     watches =
       if Application.fetch_env!(:loom, :start_world) do
-        [{Loom.Watch, name: Loom.Watch, path: Application.fetch_env!(:loom, :snapshot)}]
+        key = System.get_env("LOOM_FLIGHT_KEY")
+
+        [
+          {Loom.Watch,
+           name: Loom.Watch,
+           path: Application.fetch_env!(:loom, :snapshot),
+           physical: not is_nil(key)}
+        ] ++ Loom.Flight.children(key)
       else
         []
       end

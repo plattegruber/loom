@@ -29,10 +29,11 @@ defmodule Loom.Watch do
     path = Keyword.fetch!(opts, :path)
     clock = Keyword.get(opts, :clock, fn -> System.system_time(:second) end)
     now = clock.()
-    world = path |> Snapshot.load!(now) |> Argosy.advance(now)
+    physical = Keyword.get(opts, :physical, false)
+    world = step(Snapshot.load!(path, now), now, physical)
     Snapshot.save!(path, world)
     if Keyword.get(opts, :automatic, true), do: schedule()
-    {:ok, %{world: world, path: path, clock: clock}}
+    {:ok, %{world: world, path: path, clock: clock, physical: physical}}
   end
 
   @impl true
@@ -41,14 +42,29 @@ defmodule Loom.Watch do
 
   def handle_call({:batch, number, amount}, _from, state) do
     now = state.clock.()
-    world = Argosy.advance(state.world, now)
+    world = step(state.world, now, state.physical)
 
     case Argosy.receive_batch(world, number, amount, now) do
-      {:ok, delivered} -> {:reply, :ok, commit(state, delivered)}
-      {:error, _} = error -> {:reply, error, commit(state, world)}
+      {:ok, delivered} ->
+        {:reply, :ok,
+         commit(state, if(state.physical, do: Loom.Flight.hold(delivered), else: delivered))}
+
+      {:error, _} = error ->
+        {:reply, error, commit(state, world)}
     end
   end
 
+  def handle_call({:flight, tag, name}, _from, %{physical: true} = state) do
+    state = advance(state)
+
+    case Loom.Flight.settle(state.world, tag, name, state.clock.()) do
+      {:ok, w} -> {:reply, :confirmed, commit(state, w)}
+      :hold -> {:reply, :hold, state}
+    end
+  end
+
+  defp step(world, now, true), do: Loom.Flight.advance(world, now)
+  defp step(world, now, false), do: Argosy.advance(world, now)
   @impl true
   def handle_info(:tick, state) do
     next = advance(state)
@@ -57,7 +73,7 @@ defmodule Loom.Watch do
   end
 
   defp schedule, do: Process.send_after(self(), :tick, 1_000)
-  defp advance(state), do: commit(state, Argosy.advance(state.world, state.clock.()))
+  defp advance(state), do: commit(state, step(state.world, state.clock.(), state.physical))
   defp commit(%{world: world} = state, world), do: state
 
   defp commit(state, world) do

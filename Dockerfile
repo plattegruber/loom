@@ -1,4 +1,5 @@
 FROM hexpm/elixir:1.18.4-erlang-27.3.4.6-debian-bookworm-20260610-slim@sha256:cb6ea1d91e0e2411a48ead164da64812d2c2a7cae51d719c52b4c0292f6e5d3d AS builder
+RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
 ENV MIX_ENV=prod LANG=C.UTF-8
 RUN mix local.hex --force && mix local.rebar --force

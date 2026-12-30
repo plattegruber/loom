@@ -98,6 +98,7 @@ defmodule LoomWeb.MissionLive do
 
     assign(socket,
       world: world,
+      flight: Loom.Flight.linked(),
       queue: queue,
       now: System.system_time(:second),
       lanes: Map.new(Enum.filter(world.skiffs, & &1.hangar_id), &{&1.hangar_id, &1}),
