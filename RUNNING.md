@@ -21,9 +21,19 @@ Open [Mission Control](http://localhost:4000). The watch runs independently of e
 - **Radio traffic** can be filtered or paused independently in each browser. Enable the speaker for a short burst of static on new transmissions. Audio starts off.
 - **Forecast** projects three minutes of the current shift with no further supply. Scrub to inspect all eight vessels, available fuel and upcoming departures. Recalculate to start from a fresh observation. The radio continues to report live events.
 
-Images are stills from the [Loom field guide](https://loom.voyage/). Telemetry comes from the Elixir watch. No Unreal runtime or external asset service is required. The local Inter and IBM Plex Mono font licenses are in `priv/static/art`.
+Images are stills from the [Loom field guide](https://loom.voyage/wiki/). Telemetry comes from the Elixir watch. No Unreal runtime or external asset service is required. The local Inter and IBM Plex Mono font licenses are in `priv/static/art`.
 
 Use `mix run --no-halt` for a server without an interactive shell. Set `LOOM_HEADLESS=1` to disable HTTP entirely. Set `PORT` to change the local port. The HTTP listener accepts loopback connections only.
+
+## Production on Fly
+
+The [Fly configuration](fly.toml) runs one always-on Machine in Ashburn with one volume at `/data`. Keep the count at one. Each watch owns its snapshot exclusively. A deploy briefly interrupts viewers while the replacement process reloads the shift and catches up. A host failure requires recovery from a backup if the volume is lost.
+
+The production release uses `PHX_HOST=control.loom.voyage`, a stable Fly secret named `SECRET_KEY_BASE`, and `LOOM_SNAPSHOT=/data/argosy.json`. Fly terminates HTTPS. LiveView accepts the public HTTPS origin. The container refuses to boot without its volume. An empty volume starts a new shift. To move an existing shift, stop its writer and restore the snapshot to the volume before the first public start.
+
+The [workflow](.github/workflows/check.yml) tests every change. On main it also builds the release container and checks the dashboard and snapshot across a restart. To enable deployment, configure the app and certificate, then set the GitHub Actions secret `LOOM_CONTROL_FLY_TOKEN` to a deploy token scoped to this app. Push to main or run **Loom checks** on main to deploy the tested image. Replace the token before expiry. Keep signing secrets and snapshots out of Git.
+
+After a deploy, check `/healthz` for a responsive watch, then open the console and verify the clock advances. For a code rollback, revert the change on main after checking snapshot compatibility. Restoring data is a separate operation.
 
 ## What to look for
 

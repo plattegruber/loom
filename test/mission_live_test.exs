@@ -19,6 +19,14 @@ defmodule LoomWeb.MissionLiveTest do
     %{clock: now}
   end
 
+  test "readiness requires a responsive watch and leaves the world untouched" do
+    before = Loom.Watch.read()
+    assert response(get(build_conn(), "/healthz"), 200) == "ok"
+    assert Loom.Watch.read() == before
+    stop_supervised!(Loom.Watch)
+    assert response(get(build_conn(), "/healthz"), 503) == "unavailable"
+  end
+
   test "the Director can follow a waiting Skiff without touching simulation state" do
     before = Loom.Watch.read()
     {:ok, view, html} = live(build_conn(), "/")

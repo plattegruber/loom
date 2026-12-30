@@ -1,0 +1,34 @@
+app = "loom-voyage-control"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PHX_HOST = "control.loom.voyage"
+  PORT = "8080"
+  LOOM_SNAPSHOT = "/data/argosy.json"
+  RELEASE_DISTRIBUTION = "none"
+  ERL_FLAGS = "+S 2:2"
+
+[mounts]
+  source = "loom_data"
+  destination = "/data"
+  initial_size = "1gb"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = false
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/healthz"
+    interval = "15s"
+    timeout = "3s"
+    grace_period = "15s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

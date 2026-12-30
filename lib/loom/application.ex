@@ -1,5 +1,5 @@
 defmodule Loom.Application do
-  @moduledoc "Supervises the independent watch and local Mission Control endpoint."
+  @moduledoc "Supervises the independent watch and Mission Control endpoint."
   use Application
 
   @impl true

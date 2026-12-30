@@ -1,15 +1,31 @@
 defmodule LoomWeb.Endpoint do
-  @moduledoc "Loopback-only HTTP and LiveView transport for Mission Control."
+  @moduledoc "HTTP and LiveView transport for the read-only Mission Control console."
   use Phoenix.Endpoint, otp_app: :loom
 
-  @session [store: :cookie, key: "_loom", signing_salt: "watch001", same_site: "Lax"]
+  @session [
+    store: :cookie,
+    key: "_loom",
+    signing_salt: "watch001",
+    same_site: "Lax",
+    secure: Application.compile_env!(:loom, :secure_cookie)
+  ]
   socket "/live", Phoenix.LiveView.Socket, websocket: [connect_info: [session: @session]]
 
+  plug :readiness
   plug Plug.Static, at: "/vendor", from: :phoenix, only: ~w(phoenix.min.js)
   plug Plug.Static, at: "/vendor", from: :phoenix_live_view, only: ~w(phoenix_live_view.min.js)
   plug Plug.Static, at: "/", from: :loom, only: ~w(mission.css mission.js art)
   plug Plug.Session, @session
   plug LoomWeb.Router
+
+  defp readiness(%{method: "GET", path_info: ["healthz"]} = conn, _opts) do
+    Loom.Watch.read()
+    conn |> send_resp(200, "ok") |> halt()
+  catch
+    :exit, _ -> conn |> send_resp(503, "unavailable") |> halt()
+  end
+
+  defp readiness(conn, _opts), do: conn
 end
 
 defmodule LoomWeb.ErrorHTML do

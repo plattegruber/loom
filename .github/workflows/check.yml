@@ -1,5 +1,5 @@
 name: Loom checks
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
@@ -13,3 +13,41 @@ jobs:
           elixir-version: '1.18.4'
       - run: mix deps.get --check-locked
       - run: mix check
+
+  release:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    concurrency: loom-production
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the production image
+        run: docker build -t loom:check .
+      - name: Verify startup, persistence and the read-only console
+        run: bash docker/check.sh
+      - name: Check whether deployment is enabled
+        id: access
+        env:
+          FLY_API_TOKEN: ${{ secrets.LOOM_CONTROL_FLY_TOKEN }}
+        run: |
+          if [[ -n "$FLY_API_TOKEN" ]]; then
+            echo 'enabled=true' >> "$GITHUB_OUTPUT"
+          else
+            echo '::notice::Image verified. Set LOOM_CONTROL_FLY_TOKEN to enable deployment.'
+          fi
+      - uses: superfly/flyctl-actions/setup-flyctl@bbcd1a56a152a17ba6a0f72011ea586b7364cbaa
+        if: steps.access.outputs.enabled == 'true'
+        with:
+          version: '0.5.44'
+      - name: Deploy the checked image to the single Argosy watch
+        if: steps.access.outputs.enabled == 'true'
+        env:
+          FLY_API_TOKEN: ${{ secrets.LOOM_CONTROL_FLY_TOKEN }}
+        run: |
+          flyctl config validate --strict
+          image="registry.fly.io/loom-voyage-control:$GITHUB_SHA"
+          flyctl auth docker
+          docker tag loom:check "$image"
+          docker push "$image"
+          flyctl deploy --image "$image" --ha=false

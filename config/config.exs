@@ -8,4 +8,5 @@ config :loom, LoomWeb.Endpoint,
   render_errors: [formats: [html: LoomWeb.ErrorHTML], layout: false]
 
 config :loom, :start_world, config_env() != :test
+config :loom, :secure_cookie, config_env() == :prod
 config :logger, level: if(config_env() == :test, do: :warning, else: :info)
