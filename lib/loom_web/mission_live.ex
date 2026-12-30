@@ -1,5 +1,5 @@
 defmodule LoomWeb.MissionLive do
-  @moduledoc "Read-only observation of Argosy. Each Director owns their own view and radio settings."
+  @moduledoc "The Quay can request a shared refill. Views and radio settings belong to each Director."
   use Phoenix.LiveView
   import LoomWeb.Instruments
   alias Loom.{BerthRegister, Forecast, Watch}
@@ -45,6 +45,19 @@ defmodule LoomWeb.MissionLive do
   end
 
   @impl true
+  def handle_event("refill", params, socket) do
+    %{live_action: station, world: world} = socket.assigns
+    next_batch = world.batch + 1
+
+    if station == :quay and params["batch"] == to_string(next_batch) and
+         world.gauge.fuel_kg < world.tank.capacity_kg do
+      # Concurrent viewers can request the same batch. The watch accepts it once.
+      Watch.receive_batch(next_batch, :to_capacity)
+    end
+
+    {:noreply, observe(socket)}
+  end
+
   def handle_event("frame", %{"index" => index}, socket) do
     frame = Enum.find(0..(length(@stills) - 1), socket.assigns.frame, &(to_string(&1) == index))
     {:noreply, assign(socket, frame: frame)}

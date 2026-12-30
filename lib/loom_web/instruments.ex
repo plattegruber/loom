@@ -1,5 +1,5 @@
 defmodule LoomWeb.Instruments do
-  @moduledoc "Presentation helpers for the Director's cockpit. No commands reach the watch."
+  @moduledoc "Presentation helpers for the Director's cockpit."
   use Phoenix.Component
   alias Loom.Skiff
   embed_templates "instruments/*"
@@ -34,6 +34,8 @@ defmodule LoomWeb.Instruments do
   end
 
   @paths %{
+    "plus" => "M12 4v16M4 12h16",
+    "check" => "M4 12l5 5L20 6",
     "quay" => "M3 4h7v7H3z M14 4h7v7h-7z M3 15h7v5H3z M14 15h7v5h-7z",
     "ship" => "M12 3 3 21l9-5 9 5z M12 3v13",
     "plot" => "M3 19h18 M3 14l6-6 4 4 7-8 M15 4h5v5",

@@ -1,5 +1,5 @@
 defmodule LoomWeb.Router do
-  @moduledoc "Mission Control is read-only. No route issues simulation commands."
+  @moduledoc "Mission Control navigation. Loading a page never changes the watch."
   use Phoenix.Router
   import Phoenix.LiveView.Router
 

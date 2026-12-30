@@ -27,6 +27,47 @@ defmodule LoomWeb.MissionLiveTest do
     assert response(get(build_conn(), "/healthz"), 503) == "unavailable"
   end
 
+  test "one click fills the shared tank and a delayed second click cannot top it up again", %{
+    clock: clock
+  } do
+    {:ok, view, _} = live(build_conn(), "/")
+    {:ok, other, _} = live(build_conn(), "/")
+    view |> element("#refill", "Refill") |> render_click()
+    assert has_element?(view, "#refill[disabled]", "Full")
+    assert has_element?(view, ".gauge", "60,000")
+    assert has_element?(view, ".log", "Batch 1 received · 12000 kg")
+
+    :atomics.put(clock, 1, 31)
+    Loom.Watch.tick()
+    render_click(other, "refill", %{"batch" => "1"})
+    assert has_element?(other, ".gauge", "59,960")
+    assert has_element?(other, "#refill:not([disabled])", "Refill")
+    assert Loom.Watch.read().batch == 1
+  end
+
+  test "only the Quay can request the displayed batch and no browser can set the mass" do
+    {:ok, forecast, _} = live(build_conn(), "/forecast")
+    render_click(forecast, "refill", %{"batch" => "1"})
+    {:ok, quay, _} = live(build_conn(), "/")
+    render_click(quay, "refill", %{"batch" => "2"})
+    assert Loom.Watch.read().batch == 0
+    render_click(quay, "refill", %{"batch" => "1", "kg" => "1000000"})
+    assert Loom.Watch.read().tank.fuel_kg == 60_000
+  end
+
+  test "refilling a stalled quay clears the next six ships without resetting departures", %{
+    clock: clock
+  } do
+    :atomics.put(clock, 1, 86_400)
+    Loom.Watch.tick()
+    stopped = Loom.Watch.read()
+    {:ok, view, _} = live(build_conn(), "/")
+    assert has_element?(view, ".queue", "Awaiting refinery supply")
+    view |> element("#refill") |> render_click()
+    assert has_element?(view, ".deck", "6 / 6 assigned")
+    assert Loom.Watch.read().departures == stopped.departures
+  end
+
   test "the Director can follow a waiting Skiff without touching simulation state" do
     before = Loom.Watch.read()
     {:ok, view, html} = live(build_conn(), "/")

@@ -68,18 +68,27 @@ defmodule Loom.Argosy do
     world.skiffs |> Enum.map(& &1.due_at) |> Enum.reject(&is_nil/1) |> Enum.min(fn -> nil end)
   end
 
-  @doc "Receive the next numbered refinery batch. A repeated delivery cannot add fuel twice."
-  @spec receive_batch(t(), pos_integer(), pos_integer(), integer()) ::
+  @doc """
+  Receive the next numbered refinery batch in kg. With `:to_capacity` the refinery
+  supplies exactly the remaining space. A repeated batch cannot add fuel twice.
+  """
+  @spec receive_batch(t(), pos_integer(), pos_integer() | :to_capacity, integer()) ::
           {:ok, t()} | {:error, :unexpected_batch | :invalid_quantity | :tank_full}
-  def receive_batch(world, number, kg, at) do
+  def receive_batch(world, number, amount, at) do
+    space_kg = world.tank.capacity_kg - world.tank.fuel_kg
+    kg = if amount == :to_capacity, do: space_kg, else: amount
+
     cond do
       number !== world.batch + 1 ->
         {:error, :unexpected_batch}
 
+      amount == :to_capacity and space_kg == 0 ->
+        {:error, :tank_full}
+
       not is_integer(kg) or kg <= 0 ->
         {:error, :invalid_quantity}
 
-      world.tank.fuel_kg + kg > world.tank.capacity_kg ->
+      kg > space_kg ->
         {:error, :tank_full}
 
       true ->

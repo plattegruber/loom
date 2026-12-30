@@ -18,11 +18,11 @@ defmodule Loom.Watch do
   @spec tick(GenServer.server()) :: :ok
   def tick(server \\ __MODULE__), do: GenServer.call(server, :tick)
 
-  @doc "Register an external delivery by sequential batch number and mass in kg."
-  @spec receive_batch(GenServer.server(), pos_integer(), pos_integer()) ::
+  @doc "Register a numbered delivery in kg or fill to capacity after settling due transfers."
+  @spec receive_batch(GenServer.server(), pos_integer(), pos_integer() | :to_capacity) ::
           :ok | {:error, :unexpected_batch | :invalid_quantity | :tank_full}
-  def receive_batch(server \\ __MODULE__, number, kg),
-    do: GenServer.call(server, {:batch, number, kg})
+  def receive_batch(server \\ __MODULE__, number, amount),
+    do: GenServer.call(server, {:batch, number, amount})
 
   @impl true
   def init(opts) do
@@ -39,11 +39,11 @@ defmodule Loom.Watch do
   def handle_call(:read, _from, state), do: {:reply, state.world, state}
   def handle_call(:tick, _from, state), do: {:reply, :ok, advance(state)}
 
-  def handle_call({:batch, number, kg}, _from, state) do
+  def handle_call({:batch, number, amount}, _from, state) do
     now = state.clock.()
     world = Argosy.advance(state.world, now)
 
-    case Argosy.receive_batch(world, number, kg, now) do
+    case Argosy.receive_batch(world, number, amount, now) do
       {:ok, delivered} -> {:reply, :ok, commit(state, delivered)}
       {:error, _} = error -> {:reply, error, commit(state, world)}
     end

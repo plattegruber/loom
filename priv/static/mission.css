@@ -107,6 +107,13 @@ h1 { font: 400 clamp(54px,5vw,82px)/1.03 Georgia,serif; letter-spacing: -.048em;
 .metric { gap: 7px; font-size: 11px; letter-spacing: .10em }
 .metric .icon { width: 15px; height: 15px; color: var(--amber) }
 .metric span { margin-left: auto; letter-spacing: .03em }
+.gauge { container-type: inline-size }
+.gauge .metric span { margin-left: 0 }
+#refill { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 80px; height: 30px; margin: -7px 0 -7px auto; border-radius: 5px; border: 1px solid #f4bf8366; color: var(--amber); background: #f4bf8312; font: 550 13px Inter, sans-serif }
+#refill .icon { color: inherit; stroke-width: 2 }
+#refill:enabled:hover { color: var(--canvas); background: var(--amber) }
+#refill:disabled { cursor: default; color: var(--mint); border-color: #7bd9b546; background: #7bd9b510 }
+@container (max-width: 245px) { .gauge .metric span { display: none } }
 .value { font-size: clamp(24px,2.1vw,36px); font-weight: 450; letter-spacing: -.04em; margin: 4px 0; align-items: baseline; gap: 5px }
 .value small { font-size: 15px; color: var(--dim); letter-spacing: .01em }
 .percent { color: var(--amber); margin-left: auto; font-size: 14px; letter-spacing: .02em }

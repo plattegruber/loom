@@ -17,6 +17,7 @@ In Windows PowerShell use `iex.bat -S mix` for the last command. PowerShell rese
 Open [Mission Control](http://localhost:4000). The watch runs independently of every browser.
 
 - **Quay** shows the current tank reading, fuel promised, berth assignments and queue. Select a still or use the arrow keys while the viewer has focus. The expand button opens the selected field guide image.
+- **Refill** beside Propellant lets any visitor fill Argosy to 60,000 kg for the shared watch. The watch settles due transfers, records one refinery batch on the radio and clears waiting ships in order. The button reads **Full** until fuel moves out of the tank. This is a temporary supply control until the refinery runs on its own.
 - **Fleet** follows one Skiff through its mail run. Select any occupied hangar, queued ship or radio sender to inspect a vessel. A direct link such as [Skiff 07](http://localhost:4000/fleet/7) opens its channel.
 - **Radio traffic** can be filtered or paused independently in each browser. Enable the speaker for a short burst of static on new transmissions. Audio starts off.
 - **Forecast** projects three minutes of the current shift with no further supply. Scrub to inspect all eight vessels, available fuel and upcoming departures. Recalculate to start from a fresh observation. The radio continues to report live events.
@@ -43,7 +44,7 @@ On a fresh start, the gauge reads 48,000 kg out of 60,000 kg. The watch promises
 
 The simulation advances one second per real second. The short mail runs, burn quantities, approach times and 2 kg/s pumping rate are scenario assumptions. Transfers settle in one operation at the end of fueling. The watch keeps the last 60 radio messages. Radio is immediate and reliable in this version.
 
-Each Skiff burns fuel on its mail run and returns. The tank is finite. When it cannot cover the next request, the queue waits for supply. Refining is outside this version. In the running IEx session, record an incoming batch using a new sequential number and a mass that fits in the tank.
+Each Skiff burns fuel on its mail run and returns. When the tank cannot cover the next request, the queue waits for supply. Use **Refill** on the Quay or record a partial delivery in the running IEx session with a new sequential number and a mass that fits in the tank.
 
 ```elixir
 shift = Loom.Watch.read()

@@ -41,6 +41,28 @@ defmodule Loom.WatchTest do
     assert Watch.read(restarted).tank.fuel_kg == 49_000
   end
 
+  test "refill settles due transfers first and cannot be replayed after restart", %{
+    opts: opts,
+    time: time
+  } do
+    watch = start_supervised!({Watch, opts})
+    :atomics.put(time, 1, 31)
+    assert :ok = Watch.receive_batch(watch, 1, :to_capacity)
+    full = Watch.read(watch)
+    assert full.delivered_kg == 40
+    assert full.tank.fuel_kg == full.tank.capacity_kg
+    assert full.gauge.fuel_kg == 60_000
+    assert hd(full.radio).text == "Batch 1 received · 12040 kg"
+    assert {:error, :tank_full} = Watch.receive_batch(watch, 2, :to_capacity)
+    assert Watch.read(watch) == full
+
+    stop_supervised!(Watch)
+    :atomics.put(time, 1, 41)
+    restarted = start_supervised!({Watch, opts})
+    assert {:error, :unexpected_batch} = Watch.receive_batch(restarted, 1, :to_capacity)
+    assert Watch.read(restarted) == Argosy.advance(full, 41)
+  end
+
   test "a partial temporary write cannot displace a committed snapshot", %{path: path} do
     current = Argosy.new(12)
     Snapshot.save!(path, current)

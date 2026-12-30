@@ -1,5 +1,5 @@
 defmodule LoomWeb.Endpoint do
-  @moduledoc "HTTP and LiveView transport for the read-only Mission Control console."
+  @moduledoc "HTTP and LiveView transport for Mission Control."
   use Phoenix.Endpoint, otp_app: :loom
 
   @session [
