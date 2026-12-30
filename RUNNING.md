@@ -29,7 +29,9 @@ Use `mix run --no-halt` for a server without an interactive shell. Set `LOOM_HEA
 
 The [Fly configuration](fly.toml) runs one always-on Machine in Ashburn with one volume at `/data`. Keep the count at one. Each watch owns its snapshot exclusively. A deploy briefly interrupts viewers while the replacement process reloads the shift and catches up. A host failure requires recovery from a backup if the volume is lost.
 
-The production release uses `PHX_HOST=control.loom.voyage`, a stable Fly secret named `SECRET_KEY_BASE`, and `LOOM_SNAPSHOT=/data/argosy.json`. Fly terminates HTTPS. LiveView accepts the public HTTPS origin. The container refuses to boot without its volume. An empty volume starts a new shift. To move an existing shift, stop its writer and restore the snapshot to the volume before the first public start.
+The production release uses `PHX_HOST=control.loom.voyage`, a stable Fly secret named `SECRET_KEY_BASE`, and `LOOM_SNAPSHOT=/data/argosy.json`. Fly terminates HTTPS. LiveView accepts the public HTTPS origin. The container refuses to boot without its volume. An empty volume starts a new shift by default.
+
+To move an existing shift, stop its writer and stage the base64-encoded snapshot as the Fly secret `LOOM_INITIAL_SNAPSHOT` before the first deploy. The entrypoint imports it only when the volume has no snapshot. Check the departure count and tank reading, then remove the launch secret. Keep a separate backup.
 
 The [workflow](.github/workflows/check.yml) tests every change. On main it also builds the release container and checks the dashboard and snapshot across a restart. To enable deployment, configure the app and certificate, then set the GitHub Actions secret `LOOM_CONTROL_FLY_TOKEN` to a deploy token scoped to this app. Push to main or run **Loom checks** on main to deploy the tested image. Replace the token before expiry. Keep signing secrets and snapshots out of Git.
 

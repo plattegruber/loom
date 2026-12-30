@@ -14,8 +14,13 @@ fi
 grep -q 'requires a mounted volume' /tmp/no-volume.log
 
 volume=$(docker volume create)
-trap 'docker logs watch || true; docker rm -f watch; docker volume rm "$volume"' EXIT
-docker run -d --name watch "${env_args[@]}" -v "$volume:/data" -p 127.0.0.1:8080:8080 loom:check
+target=$(docker volume create)
+trap 'docker logs watch || true; docker rm -f watch; docker volume rm "$volume" "$target"' EXIT
+
+start_watch() {
+  docker run -d --name watch "${env_args[@]}" -e LOOM_INITIAL_SNAPSHOT \
+    -v "$1:/data" -p 127.0.0.1:8080:8080 loom:check
+}
 
 check_watch() {
   curl -fsS --retry 15 --retry-delay 1 --retry-all-errors --max-time 4 \
@@ -27,7 +32,25 @@ check_watch() {
   docker exec watch cat /data/argosy.json | jq -er '.world.radio | map(.at) | min' > "$1"
 }
 
+start_watch "$volume"
 check_watch /tmp/first
 docker restart watch
 check_watch /tmp/restored
 cmp /tmp/first /tmp/restored
+
+docker stop watch
+docker cp watch:/data/argosy.json /tmp/argosy.json
+docker rm watch
+LOOM_INITIAL_SNAPSHOT=$(base64 -w0 /tmp/argosy.json)
+export LOOM_INITIAL_SNAPSHOT
+start_watch "$target"
+check_watch /tmp/imported
+cmp /tmp/first /tmp/imported
+
+# A replacement Machine must prefer the volume over any leftover launch secret.
+docker stop watch
+docker rm watch
+export LOOM_INITIAL_SNAPSHOT=invalid
+start_watch "$target"
+check_watch /tmp/replaced
+cmp /tmp/first /tmp/replaced
