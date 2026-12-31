@@ -3,9 +3,10 @@ defmodule Loom.Propellant do
   Live watch rules. All stock movements are rounded to grams. A ship's cumulative
   meter is checkpointed alongside its pose, so replaying a sample costs nothing.
   """
-  alias Loom.{Argosy, FuelTank, Mass, Pump, Refueling, Skiff, Vehicle}
+  alias Loom.{Argosy, Mass, Pump, Refueling, Skiff, Vehicle}
   @rate 2
-  @pump Pump.new(Mass.kg(@rate))
+  @spec pump() :: Pump.t()
+  def pump, do: Pump.new(Mass.kg(@rate))
   @spec rate() :: pos_integer()
   def rate, do: @rate
   @spec low() :: pos_integer()
@@ -41,23 +42,24 @@ defmodule Loom.Propellant do
     visit = s.activity
 
     stamp =
-      visit.transfer.pump_at || visit.due_at - Pump.seconds(@pump, FuelTank.space(s.vehicle.tank))
+      visit.transfer.pump_at ||
+        visit.due_at - Pump.seconds(pump(), Vehicle.fuel_needed(s.vehicle))
 
     if t <= stamp do
       w
     else
-      shortage = FuelTank.space(s.vehicle.tank)
+      shortage = Vehicle.fuel_needed(s.vehicle)
 
-      amount = Pump.amount(@pump, t - stamp, shortage, w.argosy.tank.contents.remaining)
+      amount = Pump.amount(pump(), t - stamp, shortage, w.argosy.tank.contents.remaining)
       done = amount == shortage
-      at = if done, do: stamp + Pump.seconds(@pump, amount), else: t
+      at = if done, do: stamp + Pump.seconds(pump(), amount), else: t
       updated = Refueling.record(visit, amount, t, done)
       vehicle = Vehicle.refuel(s.vehicle, amount)
       debit = Argosy.dispense(w, amount, at)
 
       due =
         if not done and Loom.Tank.stock_kg(debit.argosy.tank) > 0,
-          do: t + Pump.seconds(@pump, FuelTank.space(vehicle.tank))
+          do: t + Pump.seconds(pump(), Vehicle.fuel_needed(vehicle))
 
       result =
         Loom.Universe.replace(debit, %{s | vehicle: vehicle, activity: %{updated | due_at: due}})
@@ -103,7 +105,7 @@ defmodule Loom.Propellant do
         |> Loom.Universe.transmit(
           s.id,
           "Skiff #{s.id}",
-          "Low propellant. Requesting #{label(Skiff.required_kg(s))} kg."
+          "Low propellant. Requesting #{label(Mass.to_kg(Vehicle.fuel_needed(s.vehicle)))} kg."
         )
       end)
       |> Argosy.assign_hangars()
@@ -112,7 +114,10 @@ defmodule Loom.Propellant do
   end
 
   def test_low(w, id, t) do
-    case Enum.find(w.skiffs, &(&1.id == id and Skiff.fuel_kg(&1) > 5)) do
+    case Enum.find(
+           w.skiffs,
+           &(&1.id == id and not Mass.at_most?(Vehicle.fuel(&1.vehicle), Mass.kg(5)))
+         ) do
       %{activity: %Loom.MailRun{}} = s ->
         next =
           %{w | at: t}
@@ -131,10 +136,10 @@ defmodule Loom.Propellant do
   end
 
   def contact(w, ship, t) do
-    needed = FuelTank.space(ship.vehicle.tank)
+    needed = Vehicle.fuel_needed(ship.vehicle)
 
     visit = Refueling.connect(ship.activity, t)
-    s = %{ship | activity: %{visit | due_at: t + Pump.seconds(@pump, needed)}}
+    s = %{ship | activity: %{visit | due_at: t + Pump.seconds(pump(), needed)}}
 
     %{w | at: t}
     |> Loom.Universe.replace(s)

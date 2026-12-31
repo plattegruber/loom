@@ -59,7 +59,6 @@ defmodule Loom.Skiff do
     }
   end
 
-  @reserve Mass.kg(90)
   @type mail_action :: :await_order | {:collect | :deliver, Directive.t()}
   @type action ::
           mail_action()
@@ -68,10 +67,10 @@ defmodule Loom.Skiff do
           | {:approach | :stay_connected | :clear_lane, Refueling.Reservation.t()}
 
   @spec reserve() :: Mass.t()
-  def reserve, do: @reserve
+  def reserve, do: Mass.kg(90)
 
   @spec low_fuel?(t()) :: boolean()
-  def low_fuel?(s), do: Mass.at_most?(s.vehicle.tank.remaining, reserve())
+  def low_fuel?(s), do: Mass.at_most?(Vehicle.fuel(s.vehicle), reserve())
 
   @doc "The live pilot's next action uses only facts aboard. A service visit takes priority until clearance."
   @spec next_action(t()) :: action()
@@ -107,12 +106,10 @@ defmodule Loom.Skiff do
       }),
       do: {:deliver, order}
 
-  @spec mass_kg(t()) :: number()
-  def mass_kg(s), do: Mass.to_kg(Vehicle.mass(s.vehicle, CargoHold.mass(s.cargo)))
-  @spec fuel_kg(t()) :: number()
-  def fuel_kg(s), do: Mass.to_kg(s.vehicle.tank.remaining)
-  @spec required_kg(t()) :: number()
-  def required_kg(s), do: Mass.to_kg(FuelTank.space(s.vehicle.tank))
+  @doc "Only the physical contents of the hold add to vehicle mass."
+  @spec mass(t()) :: Mass.t()
+  def mass(%__MODULE__{vehicle: v, cargo: hold}), do: Vehicle.mass(v, CargoHold.mass(hold))
+
   @spec berth(t()) :: 1..6 | nil
   def berth(%{activity: %Refueling{reservation: %{hangar_id: h}}}), do: h
   def berth(_), do: nil
@@ -123,10 +120,19 @@ defmodule Loom.Skiff do
   @doc "The test control and forecast set a reading without inventing engine burn."
   @spec with_fuel(t(), Mass.t()) :: t()
   def with_fuel(s, amount),
-    do: put_in(s.vehicle.tank, FuelTank.new(s.vehicle.tank.capacity, amount))
+    do: %{s | vehicle: Vehicle.with_fuel(s.vehicle, amount)}
 
   @spec clear_lane(t()) :: t()
-  def clear_lane(%{activity: %Refueling{phase: :departing} = visit} = s) do
+  def clear_lane(
+        %{
+          activity:
+            %Refueling{
+              phase: :departing,
+              reservation: %Refueling.Reservation{},
+              transfer: %Refueling.Transfer{}
+            } = visit
+        } = s
+      ) do
     pilot = %{s.pilot | last_berth: berth(s), last_fill: visit.transfer.loaded}
     %{s | activity: %MailRun{}, pilot: pilot}
   end

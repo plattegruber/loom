@@ -18,6 +18,24 @@ defmodule Loom.DomainTest do
 
   @moduletag :tmp_dir
 
+  test "a visit cannot skip a grant, reconnect a live pump or record fuel after release" do
+    waiting = Refueling.request(1)
+    inbound = Refueling.reserve(waiting, 2)
+    connected = Refueling.connect(inbound, 3)
+    departing = Refueling.record(connected, Mass.kg(4), 5, true)
+
+    # Also exercise rejection at runtime when the call comes from a dynamic event.
+    for {command, args} <- [
+          {:connect, [waiting, 2]},
+          {:reserve, [waiting, 0]},
+          {:connect, [%{inbound | reservation: nil}, 3]},
+          {:connect, [connected, 4]},
+          {:record, [departing, Mass.kg(4), 6, true]}
+        ] do
+      assert_raise FunctionClauseError, fn -> apply(Refueling, command, args) end
+    end
+  end
+
   test "invalid burn reports leave the vehicle and its last valid meters alone" do
     w = Universe.new(0) |> Maintenance.install()
     assert Map.has_key?(w.maintenance, "welder-01")

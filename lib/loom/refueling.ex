@@ -26,28 +26,49 @@ defmodule Loom.Refueling do
   @enforce_keys [:request, :phase]
   defstruct [:request, :phase, :reservation, :transfer, :due_at]
   @type phase :: :waiting | :approaching | :fueling | :departing
-  @type t :: %__MODULE__{
-          due_at: integer() | nil,
-          request: Request.t(),
-          phase: phase(),
-          reservation: Reservation.t() | nil,
-          transfer: Transfer.t() | nil
-        }
+  @typep visit(state, berth, connection) :: %__MODULE__{
+           due_at: integer() | nil,
+           request: Request.t(),
+           phase: state,
+           reservation: berth,
+           transfer: connection
+         }
+  @type waiting :: visit(:waiting, nil, nil)
+  @type approaching :: visit(:approaching, Reservation.t(), nil)
+  @type fueling :: visit(:fueling, Reservation.t(), Transfer.t())
+  @type departing :: visit(:departing, Reservation.t(), Transfer.t())
+  @type t :: waiting() | approaching() | fueling() | departing()
 
-  @spec request(integer()) :: t()
+  @spec request(integer()) :: waiting()
   def request(t) when is_integer(t),
     do: %__MODULE__{request: %Request{requested_at: t}, phase: :waiting}
 
-  @spec reserve(t(), 1..6) :: t()
-  def reserve(%__MODULE__{phase: :waiting} = visit, h) when h in 1..6,
-    do: %{visit | phase: :approaching, reservation: %Reservation{hangar_id: h}}
+  @spec reserve(waiting(), 1..6) :: approaching()
+  def reserve(
+        %__MODULE__{phase: :waiting, request: %Request{}, reservation: nil, transfer: nil} =
+          visit,
+        h
+      )
+      when h in 1..6,
+      do: %{visit | phase: :approaching, reservation: %Reservation{hangar_id: h}}
 
-  @spec connect(t(), integer() | nil) :: t()
-  def connect(%__MODULE__{phase: :approaching} = visit, t),
-    do: %{visit | phase: :fueling, transfer: %Transfer{pump_at: t, loaded: Mass.grams(0)}}
+  @spec connect(approaching(), integer() | nil) :: fueling()
+  def connect(
+        %__MODULE__{phase: :approaching, reservation: %Reservation{}, transfer: nil} = visit,
+        t
+      )
+      when is_integer(t) or is_nil(t),
+      do: %{visit | phase: :fueling, transfer: %Transfer{pump_at: t, loaded: Mass.grams(0)}}
 
-  @spec record(t(), Mass.t(), integer() | nil, boolean()) :: t()
-  def record(%__MODULE__{phase: :fueling} = visit, amount, t, done) do
+  @spec record(fueling(), Mass.t(), integer() | nil, true) :: departing()
+  @spec record(fueling(), Mass.t(), integer() | nil, false) :: fueling()
+  def record(
+        %__MODULE__{phase: :fueling, reservation: %Reservation{}, transfer: %Transfer{}} = visit,
+        amount,
+        t,
+        done
+      )
+      when (is_integer(t) or is_nil(t)) and is_boolean(done) do
     loaded = Mass.add(visit.transfer.loaded, amount)
 
     %{

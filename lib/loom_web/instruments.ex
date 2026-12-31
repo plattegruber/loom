@@ -1,6 +1,7 @@
 defmodule LoomWeb.Instruments do
   @moduledoc "Presentation helpers for the Director's cockpit."
   use Phoenix.Component
+  defp fuel_kg(vehicle), do: Loom.Mass.to_kg(Loom.Vehicle.fuel(vehicle))
   embed_templates "instruments/*"
 
   @doc "Format a Unix second for the UTC clock."

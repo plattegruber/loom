@@ -6,9 +6,12 @@ defmodule Loom.MixProject do
       app: :loom,
       version: "0.0.1",
       aliases: [
+        "check.domain": ["run --no-start scripts/check_domain.exs"],
         check: [
           "format --check-formatted",
           "compile --warnings-as-errors",
+          "xref graph --label compile-connected --format cycles --fail-above 0",
+          "check.domain",
           "test --warnings-as-errors"
         ]
       ],
@@ -28,7 +31,7 @@ defmodule Loom.MixProject do
     ]
   end
 
-  def cli, do: [preferred_envs: [check: :test]]
+  def cli, do: [preferred_envs: [check: :test, "check.domain": :test]]
 
   def application do
     [mod: {Loom.Application, []}, extra_applications: [:logger, :crypto]]

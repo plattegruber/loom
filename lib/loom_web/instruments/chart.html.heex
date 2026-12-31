@@ -56,7 +56,7 @@
   <p :if={@ship.current_delivery.directive}>
     {Loom.Post.label(@ship)} · {Loom.Mass.to_kg(Loom.Post.parcel(@desk, @ship).mass)} kg {if @ship.cargo.payload,
       do: "aboard",
-      else: "at A"} · {Loom.Propellant.label(Loom.Skiff.fuel_kg(@ship))} kg fuel
+      else: "at A"} · {Loom.Propellant.label(fuel_kg(@ship.vehicle))} kg fuel
   </p>
   <div :if={vessel.p} class="coords">
     <span :for={{axis, v} <- Enum.zip(~w(X Y Z), vessel.p)}>{axis} <b>{Float.round(v, 1)} m</b></span>

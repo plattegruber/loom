@@ -40,7 +40,7 @@ defmodule Loom.Tank do
   @doc "An atomic full transfer for the timetable simulation."
   @spec transfer(t(), Skiff.t()) :: {:ok, t(), Skiff.t()} | {:error, :insufficient_fuel}
   def transfer(tank, s) do
-    amount = FuelTank.space(s.vehicle.tank)
+    amount = Vehicle.fuel_needed(s.vehicle)
 
     if Mass.to_grams(amount) <= Mass.to_grams(tank.contents.remaining) do
       {:ok, %{tank | contents: FuelTank.debit(tank.contents, amount)},

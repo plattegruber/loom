@@ -42,10 +42,15 @@ The pilot currently uses authored lanes. That gives us repeatable framing and cl
 
 ## What fails the build today
 
-Run `mix check`. GitHub runs it on each push and pull request before a release. It checks formatting, compilation and tests with warnings treated as errors. It does not statically prove every typespec or run Unreal.
+Run `mix check`. GitHub runs it on each push and pull request before a release. It checks formatting, compilation and tests with warnings treated as errors. It rejects compile-connected dependency cycles. It runs the [decision layer checks](../scripts/check_domain.exs) against the compiled Skiff and value modules. The wider watch still has runtime dependency cycles. Run `mix xref graph --format cycles` to inspect them.
+
+Run `mix check.domain` for the focused checks. Install a full Erlang/OTP distribution with Dialyzer. The first run builds a versioned lookup table under `_build/test`. No analysis tools ship with the production app. The checker examines direct imports and rejects unapproved dependencies, including the global watch, clock and renderer. It analyzes the same compiled modules with Dialyzer. This cannot prove every call safe or prevent dynamic dispatch. A new module belongs in the list when it joins this layer. Review the dependency before allowing it.
+
+- [Generated scenarios](../test/fleet_properties_test.exs) vary available fuel by one gram around a reservation, permute the roster and compare a single transfer to two clock intervals. The seed in a failure identifies the exact case.
 
 - [Skiff trip](../test/skiff_replay_test.exs) exercises both sides of the reserve threshold, waiting, a reservation, connection and clearance. It retries each physical report at settlement and restarts at all eight boundaries of one seven-event trip. The final world must be identical. The live fleet panel must display the measured amount while pumping, including with zero physics owners.
 - [Value and custody checks](../test/domain_test.exs) cover exact mass, bounded transfer, replayed meters, historical saves and rack orientation. [Postal tests](../test/post_test.exs) exercise exclusive custody and stale reports.
+- [Unreal replay](../test/recorded_flight_test.exs) takes recorded Skiff 01 contact evidence from the live adapter into an isolated watch. It injects a missing grant, an early delivery, a stale time, lost acknowledgement, restart and duplicates. This tests the decoded adapter boundary. The network protocol and flight physics still need an Unreal rehearsal.
 - [Recovery tests](../test/quay_recovery_test.exs) exercise the authority boundary separately. A settlement test alone cannot establish that Unreal flew a valid approach.
 
 ## Before accepting a new behavior
@@ -58,6 +63,6 @@ Run `mix check`. GitHub runs it on each push and pull request before a release. 
 
 ## Next checks worth adding
 
-- Capture a small, versioned trace of real ActorSync reports. Replay stale ownership, duplicates and reordering through the adapter, including a lost acknowledgement. Keep durable outcomes separate from frame-by-frame physics.
-- Introduce static analysis in CI after measuring the existing warnings. Start with the decision and value modules. Make forbidden calls to the clock, renderer or network visible in review.
-- When two-way traffic grows, generate competing requests against the last berth and available stock. Keep each failing seed and reduce it to a small regression case.
+- Extend the recorded pickup and delivery replay to a refuel with a second ship waiting. Keep durable outcomes separate from frame-by-frame physics.
+- Expand the type checks to the adapter modules as they separate from the watch. Track runtime cycles independently from compile-time dependencies.
+- Extend the berth generator to mixed vessel classes with different service restrictions. Keep each failing seed and reduce it to a small regression case.

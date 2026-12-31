@@ -171,7 +171,7 @@ defmodule Loom.Flight do
           route(s) ++
             [
               Loom.Tank.stock_kg(w.argosy.tank),
-              Skiff.fuel_kg(s),
+              Mass.to_kg(Loom.Vehicle.fuel(s.vehicle)),
               s.activity.due_at || 0,
               w.argosy.batch,
               Mass.to_grams(s.vehicle.burned)

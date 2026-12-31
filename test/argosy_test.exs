@@ -42,8 +42,10 @@ defmodule Loom.ArgosyTest do
     for kg <- 0..200 do
       skiff = Skiff.with_fuel(Skiff.new(1), Loom.Mass.kg(kg))
       assert {:ok, tank, full} = Tank.transfer(Tank.new(200), skiff)
-      assert Skiff.fuel_kg(full) == 200
-      assert Skiff.fuel_kg(full) + Tank.stock_kg(tank) == kg + 200
+      assert Loom.Vehicle.fuel(full.vehicle) == Loom.Mass.kg(200)
+
+      assert Loom.Mass.add(Loom.Vehicle.fuel(full.vehicle), tank.contents.remaining) ==
+               Loom.Mass.kg(kg + 200)
 
       if kg < 200 do
         assert {:error, :insufficient_fuel} = Tank.transfer(Tank.new(199 - kg), skiff)

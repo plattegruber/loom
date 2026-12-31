@@ -75,7 +75,7 @@ Before introducing a framework, macro or dependency, show the concrete problem t
 - [ ] Each new piece of state has an owner and a recovery policy. Changes to stored data explain how existing worlds will load.
 - [ ] Tests cover expected refusals and any new retry, concurrency or recovery behavior. Bug fixes include a regression test.
 - [ ] The public contract and examples match the implementation.
-- [ ] For Elixir changes, `mix format --check-formatted`, `mix compile --warnings-as-errors` and `mix test` pass. Never silence a warning or skip a failing test to get a green build.
+- [ ] For Elixir changes, `mix check` passes, including formatting, warnings, dependency checks, focused Dialyzer analysis and tests. Never silence a warning or skip a failing test to get a green build.
 
 ## Influences
 

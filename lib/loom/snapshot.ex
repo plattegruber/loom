@@ -73,7 +73,7 @@ defmodule Loom.Snapshot do
 
     %{
       id: s.id,
-      fuel_kg: Skiff.fuel_kg(s),
+      fuel_kg: Mass.to_kg(Vehicle.fuel(s.vehicle)),
       burned_g: Mass.to_grams(s.vehicle.burned),
       dry_mass_kg: Mass.to_kg(s.vehicle.dry_mass),
       phase: s.activity.phase,
@@ -101,7 +101,7 @@ defmodule Loom.Snapshot do
     {v, a} = Map.pop!(a, "vehicle")
 
     Map.merge(a, %{
-      "fuel_g" => Mass.to_grams(v.tank.remaining),
+      "fuel_g" => Mass.to_grams(Vehicle.fuel(v)),
       "burn_g" => Mass.to_grams(v.burned)
     })
   end

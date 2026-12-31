@@ -1,6 +1,6 @@
 defmodule Loom.BerthRegister do
   @moduledoc "Argosy assigns a compatible free lane and accounts for every promised gram."
-  alias Loom.{FuelTank, Mass, Skiff}
+  alias Loom.{Mass, Skiff, Vehicle}
 
   defmodule Entry do
     @moduledoc "One read-only view of a customer's active visit and ordered set of compatible approaches."
@@ -30,7 +30,7 @@ defmodule Loom.BerthRegister do
       requested_at: Skiff.requested_at(s),
       lanes: preferred(s.pilot.last_berth),
       due_at: s.activity.due_at,
-      amount: FuelTank.space(s.vehicle.tank)
+      amount: Vehicle.fuel_needed(s.vehicle)
     }
 
   def customer(%Entry{} = entry), do: entry

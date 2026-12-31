@@ -3,7 +3,6 @@ defmodule Loom.Timetable do
   alias Loom.{
     Argosy,
     BerthRegister,
-    FuelTank,
     Mass,
     Refinery,
     Refueling,
@@ -47,7 +46,7 @@ defmodule Loom.Timetable do
   defp arrive(%{activity: %{phase: :on_route}} = skiff, world) do
     # Synthetic demand is confined to the timetable. Live ships use their actual meters.
     cost = Mass.kg(30 + 10 * skiff.id)
-    left = skiff.vehicle.tank.remaining
+    left = Vehicle.fuel(skiff.vehicle)
     waiting = Skiff.with_fuel(skiff, Mass.subtract(left, Mass.lesser(left, cost)))
     waiting = %{waiting | activity: Refueling.request(world.at)}
 
@@ -56,7 +55,7 @@ defmodule Loom.Timetable do
     |> transmit(
       skiff.id,
       "Skiff #{skiff.id}",
-      "Requesting #{Skiff.required_kg(waiting)} kg. Standing by."
+      "Requesting #{Mass.to_kg(Vehicle.fuel_needed(waiting.vehicle))} kg. Standing by."
     )
   end
 
@@ -67,7 +66,12 @@ defmodule Loom.Timetable do
       skiff
       | activity: %{
           connected
-          | due_at: world.at + max(1, ceil(Skiff.required_kg(skiff) / Loom.Propellant.rate()))
+          | due_at:
+              world.at +
+                max(
+                  1,
+                  Loom.Pump.seconds(Loom.Propellant.pump(), Vehicle.fuel_needed(skiff.vehicle))
+                )
         }
     }
 
@@ -81,7 +85,7 @@ defmodule Loom.Timetable do
   end
 
   defp arrive(%{activity: %{phase: :fueling}} = skiff, world) do
-    amount = FuelTank.space(skiff.vehicle.tank)
+    amount = Vehicle.fuel_needed(skiff.vehicle)
     kg = Mass.to_kg(amount)
     leaving = Refueling.record(skiff.activity, amount, world.at, true)
 

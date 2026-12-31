@@ -94,21 +94,21 @@ defmodule Loom.PostTest do
 
     p = %{w.post_a[s.current_delivery.directive.payload_id] | mass: Loom.Mass.kg(47)}
     w = %{w | post_a: %{p.id => p}}
-    assert Loom.Skiff.mass_kg(s) == 11_000
+    assert Loom.Skiff.mass(s) == Loom.Mass.kg(11_000)
     assert s.cargo.payload == nil
     assert {:ok, a} = Flight.settle(w, Flight.visit(s), "collected", 12)
     loaded = hd(a.skiffs)
     assert loaded.cargo.payload == p
     assert s.current_delivery.directive == loaded.current_delivery.directive
     assert a.post_a == %{}
-    assert Loom.Skiff.mass_kg(loaded) == 11_047
+    assert Loom.Skiff.mass(loaded) == Loom.Mass.kg(11_047)
     assert {:ok, b} = Flight.settle(a, Flight.visit(loaded), "delivered", 15)
     empty = hd(b.skiffs)
     assert empty.cargo.payload == nil
     assert b.post_b["1"] == p
     assert b.post_a[empty.current_delivery.directive.payload_id].id != p.id
     assert empty.current_delivery.directive.id != s.current_delivery.directive.id
-    assert Loom.Skiff.mass_kg(empty) == 11_000
+    assert Loom.Skiff.mass(empty) == Loom.Mass.kg(11_000)
     assert :hold == Flight.settle(b, Flight.visit(loaded), "delivered", 16)
   end
 

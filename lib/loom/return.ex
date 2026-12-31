@@ -272,7 +272,7 @@ defmodule Loom.Return do
     vehicle =
       Loom.Vehicle.new(Loom.Mass.kg(@dry), initial) |> Loom.Vehicle.meter(Loom.Mass.kg(burned))
 
-    left = Loom.Mass.to_kg(vehicle.tank.remaining)
+    left = Loom.Mass.to_kg(Loom.Vehicle.fuel(vehicle))
     distance = y - @lip
 
     status =

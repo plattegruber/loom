@@ -32,7 +32,7 @@
     <div class="metric">Status</div><strong class="state"><i></i>{phase(@ship.activity.phase)}</strong>
   </div>
   <div>
-    <div class="metric">Fuel on board</div><strong>{number(Loom.Skiff.fuel_kg(@ship))} / {Loom.Mass.to_kg(
+    <div class="metric">Fuel on board</div><strong>{number(fuel_kg(@ship.vehicle))} / {Loom.Mass.to_kg(
       @ship.vehicle.tank.capacity
     )} kg</strong>
   </div>
@@ -113,9 +113,7 @@
       class="back"
       phx-click="test_low"
       phx-value-id={@ship.id}
-      disabled={
-        @flight == 0 or @ship.activity.phase != :on_route or Loom.Skiff.fuel_kg(@ship) <= 5
-      }
+      disabled={@flight == 0 or @ship.activity.phase != :on_route or fuel_kg(@ship.vehicle) <= 5}
       data-confirm={"Set Skiff #{pad(@ship.id)} to 5 kg? This changes the live ship and requests refueling."}
     >Test · Set to 5 kg</button>
   </header>
@@ -125,7 +123,7 @@
     aria-label="Propellant remaining"
     aria-valuemin="0"
     aria-valuemax={Loom.Mass.to_kg(@ship.vehicle.tank.capacity)}
-    aria-valuenow={Loom.Skiff.fuel_kg(@ship)}
+    aria-valuenow={fuel_kg(@ship.vehicle)}
   >
     <div
       class={if Loom.Skiff.low_fuel?(@ship), do: "low"}
@@ -134,10 +132,10 @@
     </div>
   </div>
   <div class="fuel-caption">
-    <span>{number(Loom.Skiff.fuel_kg(@ship))} kg · {round(
+    <span>{number(fuel_kg(@ship.vehicle))} kg · {round(
       Loom.FuelTank.fraction(@ship.vehicle.tank) * 100
     )}%</span>
-    <span>{number(Loom.Skiff.mass_kg(@ship))} kg total mass</span>
+    <span>{number(Loom.Mass.to_kg(Loom.Skiff.mass(@ship)))} kg total mass</span>
   </div>
   <p>
     <%= cond do %>
@@ -171,7 +169,7 @@
     <span class="mono">{if Loom.Skiff.berth(ship),
       do: "H#{pad(Loom.Skiff.berth(ship))}",
       else: if(@flight, do: Loom.Post.stop(ship), else: "—")}</span>
-    <span>{number(Loom.Skiff.fuel_kg(ship))} kg</span>
+    <span>{number(fuel_kg(ship.vehicle))} kg</span>
     <.icon name="arrow" />
   </.link>
 </section>

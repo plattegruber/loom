@@ -110,6 +110,28 @@ The Skiff exposed two costs of ignoring this rule. A corrupted count could chang
 
 Reconsider a wrapper if it rules out no actual mistake. Revisit the decision inputs if the actor gains a sensor or a new source of information. Existing save and ActorSync encodings remain boundary formats.
 
+### 012 · Vehicle quantities and cargo ownership
+
+**Accepted 2026-12-31.** The vehicle component answers how much fuel remains and how much would fill the tank. It combines dry mass, propellant and an explicit attached mass. The carrier knows which payloads are aboard. A Skiff can therefore answer `Skiff.mass(ship)` using its hold. The Dredger includes the catch until release. A job assignment alone adds no weight.
+
+Return a `Mass.t()` inside the model. Convert at a display, file, radio text or ActorSync boundary. Use `Vehicle.fuel(ship.vehicle)` and `Vehicle.fuel_needed(ship.vehicle)` directly. Introduce a shared interface for carriers if an actual caller needs to handle different kinds of carriers without knowing their shape. [Vehicle](../lib/loom/vehicle.ex) · [Postal mass tests](../test/post_test.exs)
+
+### 013 · Who knows, who grants and who moves
+
+**Accepted 2026-12-31.** An actor may act on its own state, observations and received messages. A service may consult world truth to simulate a sensor. Return only what the actor could learn. Keep the source, observation time and uncertainty when they affect a choice. Mission Control can show both world truth and a character’s belief.
+
+A reservation belongs to Argosy. A pilot learns about it when the grant arrives. Receipt of a transmission, the right to occupy a berth and physical contact are separate facts. A listener may hear a grant without being entitled to use it. Preserve a reservation through a lost reply and retry the same request before making a second commitment. These are design constraints for future radio and radar. Today the watch assigns the reservation directly and the radio log narrates events.
+
+Loom decides to seek fuel, chooses or accepts a berth and records consequences. Unreal owns flight, local safety and physical evidence. The live adapter checks pose and timing before admitting a report. An actor may need to know that an approach is infeasible or an order expired. Only pass maneuver details back when they affect a decision, accounting or verification. Revisit this boundary when a new behavior needs a new observable fact.
+
+[Engineering checks](quality.md) · [Physical recovery](../test/quay_recovery_test.exs) · [Current grant checks](../lib/loom/flight.ex)
+
+### Applying 013 to a future radio
+
+Suppose the Skiff requests fuel and Argosy reserves H02. Interference erases the reply for the Skiff while someone else hears it. Argosy still holds H02. The Skiff knows only that it asked. A listener may infer that a ship is approaching but cannot use its berth. Mission Control should be able to explain each perspective. A radar echo supplies a position estimate at a particular time. It gives no information about the target’s commitments.
+
+This case is a useful acceptance test for a future communications change. The existing watch has no propagation or interception model. For background, see Tarn Adams’s [March 4 development note on rumors](https://www.bay12games.com/dwarves/dev_2014.html) and [simulation principles](https://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter41_Simulation_Principles_from_Dwarf_Fortress.pdf).
+
 ## Maintaining this record
 
 When we agree on a consequential boundary, add the next numbered entry here in the same change as the plan or implementation. Include the date, status, reason, practical consequence, evidence and what would make us reconsider. Update the table above. Keep a proposal in its plan until agreed. To change an accepted decision, link its replacement and mark the older entry superseded so the history remains readable.

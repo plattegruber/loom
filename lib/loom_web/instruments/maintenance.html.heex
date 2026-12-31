@@ -20,7 +20,7 @@
     id={k}
   >
     <% a = crew[k] %>
-    <% kg = Loom.Maintenance.fuel(a) %>
+    <% kg = fuel_kg(a["vehicle"]) %>
     <% maxkg = Loom.Maintenance.capacity(k) %>
     <% bay = Loom.Maintenance.bay(k) %>
     <div class="metric">

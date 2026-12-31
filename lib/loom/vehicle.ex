@@ -13,14 +13,25 @@ defmodule Loom.Vehicle do
     %__MODULE__{dry_mass: dry, tank: tank, burned: burned}
   end
 
+  @spec fuel(t()) :: Mass.t()
+  def fuel(%__MODULE__{tank: tank}), do: tank.remaining
+
+  @spec fuel_needed(t()) :: Mass.t()
+  def fuel_needed(%__MODULE__{tank: tank}), do: FuelTank.space(tank)
+
+  @doc "Set a measured or test quantity without inventing engine burn."
+  @spec with_fuel(t(), Mass.t()) :: t()
+  def with_fuel(%__MODULE__{} = v, amount), do: %{v | tank: FuelTank.new(v.tank.capacity, amount)}
+
+  @doc "The caller supplies the mass currently attached, including a zero mass for an empty hold."
   @spec mass(t(), Mass.t()) :: Mass.t()
-  def mass(v, cargo), do: v.dry_mass |> Mass.add(v.tank.remaining) |> Mass.add(cargo)
+  def mass(v, cargo), do: v.dry_mass |> Mass.add(fuel(v)) |> Mass.add(cargo)
 
   @doc "Only a fresh meter increase costs fuel. Keep metering at zero to avoid charging it again after service."
   @spec meter(t(), Mass.t()) :: t()
   def meter(v, reading) do
     if Mass.to_grams(reading) > Mass.to_grams(v.burned) do
-      spent = Mass.lesser(Mass.subtract(reading, v.burned), v.tank.remaining)
+      spent = Mass.lesser(Mass.subtract(reading, v.burned), fuel(v))
       %{v | tank: FuelTank.debit(v.tank, spent), burned: reading}
     else
       v

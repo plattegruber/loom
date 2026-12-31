@@ -21,6 +21,18 @@ Loom.Watch serializes decisions. One visit holds the reservation. The register p
 
 Maintenance machines keep their own work orders. Dredger 07 reconstructs its vehicle from dispatch, transferred fuel and the ActorSync engine meter. Ice release changes cargo mass. The Argosy tank bank keeps its own identity and uses the shared tank component.
 
+## Vehicle queries
+
+```elixir
+alias Loom.{Skiff, Vehicle}
+
+fuel = Vehicle.fuel(ship.vehicle)
+needed = Vehicle.fuel_needed(ship.vehicle)
+aboard = Skiff.mass(ship)
+```
+
+All three return mass values. The first two are independent of the kind of ship. The last asks which cargo is aboard, then passes that mass to `Vehicle.mass/2`. An empty hold supplies zero explicitly. The dashboard can call `Mass.to_kg(aboard)`.
+
 ## Units
 
 ```elixir

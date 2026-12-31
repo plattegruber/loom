@@ -23,8 +23,7 @@ defmodule Loom.Maintenance do
   def low(_), do: 40
   def rate(@welder), do: 40
   def rate(_), do: 2
-  @spec fuel(map()) :: number()
-  def fuel(a), do: Mass.to_kg(a["vehicle"].tank.remaining)
+  defp low_fuel?(a), do: Mass.at_most?(Vehicle.fuel(a["vehicle"]), Mass.kg(low(a["id"])))
   @spec vehicle(String.t(), non_neg_integer(), non_neg_integer()) :: Vehicle.t()
   def vehicle(k, g, burned),
     do:
@@ -154,7 +153,16 @@ defmodule Loom.Maintenance do
     %{
       "order" =>
         Enum.join(
-          [tag(a), idx(k), a["step"], fuel(a), dry(k), lane(a) || 0, a["jobs"], a["visits"]] ++
+          [
+            tag(a),
+            idx(k),
+            a["step"],
+            Mass.to_kg(Vehicle.fuel(a["vehicle"])),
+            Mass.to_kg(a["vehicle"].dry_mass),
+            lane(a) || 0,
+            a["jobs"],
+            a["visits"]
+          ] ++
             goal(a),
           "/"
         )
@@ -181,7 +189,7 @@ defmodule Loom.Maintenance do
         due_at: nil,
         amount:
           if(phase == :fueling,
-            do: FuelTank.space(a["vehicle"].tank),
+            do: Vehicle.fuel_needed(a["vehicle"]),
             else: a["vehicle"].tank.capacity
           )
       }
@@ -218,7 +226,7 @@ defmodule Loom.Maintenance do
   end
 
   defp pump(w, %{"pump" => stamp, "id" => k} = a, t) when is_integer(stamp) and t > stamp do
-    missing = FuelTank.space(a["vehicle"].tank)
+    missing = Vehicle.fuel_needed(a["vehicle"])
     pump = Loom.Pump.new(Mass.kg(rate(k)))
     amount = Loom.Pump.amount(pump, t - stamp, missing, w.argosy.tank.contents.remaining)
     g = Mass.to_grams(amount)
@@ -257,7 +265,7 @@ defmodule Loom.Maintenance do
           a["step"] == "pump" ->
             pump(state, a, t)
 
-          a["step"] == "rest" and a["next"] <= t and fuel(a) > low(k) ->
+          a["step"] == "rest" and a["next"] <= t and not low_fuel?(a) ->
             move(state, Map.delete(a, "holding"), "transit", t, "Called to #{job(a)}.")
 
           true ->
@@ -271,7 +279,7 @@ defmodule Loom.Maintenance do
         a = state.maintenance[k]
         others = Enum.count(state.maintenance, fn {_, b} -> member?(b) end)
 
-        if a["step"] in ~w(transit rest) and fuel(a) <= low(k) and
+        if a["step"] in ~w(transit rest) and low_fuel?(a) and
              (not drone?(a) or others == 3) do
           move(
             state,
