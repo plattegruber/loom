@@ -7,6 +7,7 @@ defmodule LoomWeb.Router do
     only: [protect_from_forgery: 2, put_secure_browser_headers: 2, put_root_layout: 2]
 
   pipeline :browser do
+    plug :fetch_query_params
     plug :fetch_session
     plug :protect_from_forgery
     plug :put_secure_browser_headers

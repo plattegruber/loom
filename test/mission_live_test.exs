@@ -19,6 +19,12 @@ defmodule LoomWeb.MissionLiveTest do
     %{clock: now}
   end
 
+  test "the replay deep link serves the recording even before LiveView connects" do
+    page = build_conn() |> get("/ashgrove?view=pickup") |> html_response(200)
+    assert page =~ ~s(id="ring-film")
+    refute page =~ ~s(id="ring-state")
+  end
+
   test "watching Ring Eight or seeking the film cannot start a job", %{tmp_dir: dir} do
     path = Path.join(dir, "commission")
     station = start_supervised!({Loom.RingStation, key: "local-test", path: path, port: 0})
