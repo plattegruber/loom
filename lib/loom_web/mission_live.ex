@@ -50,7 +50,7 @@ defmodule LoomWeb.MissionLive do
              |> observe()}
         end
 
-      :returns ->
+      action when action in [:returns, :refinery] ->
         {:noreply, assign(socket, selected: nil, projection: nil)}
 
       :forecast ->

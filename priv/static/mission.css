@@ -369,3 +369,43 @@ article:first-child p { color:var(--text) }
 @media(max-width:1190px){.mast-title{display:none}nav{gap:16px}.stats07{grid-template-columns:1fr 1fr}}
 @media(max-width:840px){nav{gap:8px}.instructions07{grid-template-columns:1fr}.returns header{background-size:cover,auto 90%;background-position:center,130% 30%}}
 @media(max-width:520px){nav a{font-size:12px}.returns header{background-size:cover,auto 68%;background-position:center,150% 45%}.returns header .metric{font-size:10px}.returns h1{font-size:30px}.path07 .metric{font-size:10px}}
+
+/* Argosy fuel works */
+.works header{background:linear-gradient(90deg,#060a0f 0%,#060a0fdb 25%,#060a0f11 78%),url(/art/reserve.webp) center 48%/cover;padding:clamp(24px,3vw,48px) var(--pad)}
+.works h1{font-size:clamp(46px,4.5vw,74px);margin:10px 0 24px}
+.works b,.plant-link,.plant-ledger b{font-weight:500;color:var(--amber)}
+.process,.plant-ledger>.metric,.plant-ledger>p,.assay{padding:var(--pad)}
+.process b,.plant-stock>div:nth-child(2) strong{color:var(--mint)}
+.reel,.fractions{display:flex;background:#343e49;overflow:hidden;border-radius:3px;height:6px;margin:15px 0 10px}
+.reel i,.fractions i{height:100%;border-radius:0}
+.reel i,.fractions i:first-child,.outputs span:first-child i{background:var(--mint)}
+.works .axis{justify-content:space-between;font:12px var(--mono);color:var(--dim)}
+.process p,.assay p,.plant-ledger>p{color:var(--soft);font-size:13px;line-height:1.6}
+.process p{margin-top:15px}
+.plant-stock,.outputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.plant-stock>div{padding:var(--pad);border-top:1px solid var(--edge)}
+.plant-stock>div+div{border-left:1px solid var(--edge)}
+.plant-stock strong{display:block;margin-top:9px;font:clamp(16px,1.48vw,24px) var(--mono)}
+.plant-ledger summary{display:flex;align-items:center;cursor:pointer;padding:16px var(--pad);gap:12px;border-top:1px solid var(--edge)}
+.plant-ledger summary::before{content:'+';color:var(--amber)}
+.plant-ledger details[open] summary::before{content:'−'}
+.plant-ledger summary span:last-child{margin-left:auto;color:var(--soft);font:12px var(--mono);text-transform:uppercase}
+.assay{padding-top:0}
+.assay h2{margin:18px 0 10px;font-weight:500;font-size:18px}
+.fractions{height:10px;gap:2px}
+.fractions i:nth-child(2),.outputs span:nth-child(2) i{background:var(--amber)}
+.fractions i:last-child,.outputs span:last-child i{background:#718395}
+.outputs{margin:16px 0;color:var(--soft);font-size:13px}
+.outputs i{display:inline-block;height:8px;width:8px;border-radius:50%;margin-right:6px}
+.outputs strong{display:block;font:15px var(--mono);color:var(--text);margin-top:6px}
+@media(max-width:1280px){nav{gap:14px}.mast-title{display:none}}
+@media(max-width:1010px) and (min-width:736px){nav a .icon{display:none}}
+@media(max-width:640px){
+ nav{gap:5px}nav a .icon{display:none}
+ .plant-stock,.outputs{grid-template-columns:1fr}
+ .plant-stock>div,.outputs span{display:flex;align-items:center}
+ .plant-stock>div+div{border-left:none}.plant-stock strong,.outputs strong{margin:0 0 0 auto}
+ .outputs{gap:10px}.works .axis,.plant-ledger .metric{font-size:10px}
+ .plant-ledger summary{font-size:12px;gap:6px}.plant-ledger summary span:last-child{font-size:10px}
+}
+@media(max-width:376px){nav a{font-size:10px}.works .axis{font-size:9px}}

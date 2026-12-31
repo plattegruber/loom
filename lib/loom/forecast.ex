@@ -1,6 +1,6 @@
 defmodule Loom.Forecast do
   @moduledoc """
-  A three-minute projection of an observed shift assuming no new supply.
+  A three-minute projection of an observed shift including booked ice and no manual deliveries.
   Only the immutable input is used. The watch and its clock keep running independently.
   """
   alias Loom.{Argosy, BerthRegister}

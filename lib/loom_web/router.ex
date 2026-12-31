@@ -19,6 +19,7 @@ defmodule LoomWeb.Router do
     live "/fleet/:id", LoomWeb.MissionLive, :fleet
     live "/map", LoomWeb.MissionLive, :map
     live "/map/:id", LoomWeb.MissionLive, :map
+    live "/refinery", LoomWeb.MissionLive, :refinery
     live "/returns", LoomWeb.MissionLive, :returns
     live "/forecast", LoomWeb.MissionLive, :forecast
   end

@@ -119,7 +119,7 @@ The first calibration uses 3 TW aggregate optical power, one-second ramps, 96% i
 
 The short-window control starts a 65,645 kg tug at 26 m/s with 15,645 kg aboard. Across 20 s, full light produces 31.435 m/s, delaying ten seconds gives 28.576 m/s, and a dark bank leaves 26.000 m/s. All three keep the same engine meter during exposure. The test begins after the tug has paid for the outbound burn. Only the separate boundary rehearsal advances the distant clock.
 
-## What passes to 6B
+## What passes to [6B](6b-refinery.md)
 
 A raw lot records catch ID, measured mass, recoverable fraction, plant efficiency, acceptance time and processing state. Argosy takes several simulation days to process it, independently of its Dredger. Limit the plant by throughput and concurrent capacity. A queue may delay the next lot. Persist start and finish, residual material, recoverable mass and remaining output. Never credit before completion. Make settlement retry-safe through a restart, including an outage that spans completion.
 

@@ -76,3 +76,7 @@ At separation preserve each piece’s world pose and give it the velocity of its
 ## Maintaining this record
 
 When we agree on a consequential boundary, add the next numbered entry here in the same change as the plan or implementation. Include the date, status, reason, practical consequence, evidence and what would make us reconsider. Update the table above. Keep a proposal in its plan until agreed. To change an accepted decision, link its replacement and mark the older entry superseded so the history remains readable.
+
+## 6B · Ice belongs to Argosy after intake
+
+**Accepted 2026-12-30.** The watch owns the process queue, recovery, intermediate storage and numbered deposits into TK-01. The flight receipt supplies identity, mass, composition and acceptance time. Neither a departing Dredger nor a renderer outage pauses the plant. Only deposited fuel can back a berth reservation. The manual refill control remains a separate test input. [Line rules and recovery](plans/6b-refinery.md) · [Mission Control](https://control.loom.voyage/refinery)

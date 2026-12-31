@@ -190,7 +190,7 @@
     <p>
       {cond do
         @tug.accepted ->
-          "One raw lot at Argosy. No fuel credited from ice."
+          "Argosy received this catch at the stern."
 
         @tug.released ->
           if(@tug.fragment_y >= 266.67,
@@ -240,6 +240,8 @@
     <div class="metric">Expedition pool</div>
     <h2>20,000 away</h2>
     <p :if={@expedition["due"]}>Next approach expected at {utc(@expedition["due"])} UTC.</p>
-    <p>{@expedition["last"]["ice"]} remains at Argosy as raw ice.</p>
+    <p>
+      <.link class="plant-link" patch="/refinery">Track {@expedition["last"]["ice"]} at the refinery →</.link>
+    </p>
   </div>
 </section>

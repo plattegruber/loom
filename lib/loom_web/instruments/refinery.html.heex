@@ -1,0 +1,104 @@
+<% lots = Loom.Refinery.lots(@world) %>
+<% line = Enum.find(lots, &(&1["state"] == "refining")) %>
+<% waiting = Enum.filter(lots, &(&1["state"] == "queued")) %>
+<% ready = Enum.sum(Enum.map(lots, & &1["pending_g"])) %>
+<% available = Loom.Propellant.grams(@world.tank.fuel_kg) - Loom.Propellant.grams(@promised) %>
+<section class="panel works" aria-label="Argosy refinery">
+  <header>
+    <div class="eyebrow">Argosy &nbsp; / &nbsp; Fuel works</div>
+    <h1>Refinery</h1>
+    <p :if={line}><b>{line["id"]}</b> · {catch_name(line)}</p>
+    <p :if={!line}>Line idle · {if ready > 0, do: "Product in storage", else: "Awaiting ice"}</p>
+  </header>
+  <div :if={line} class="process">
+    <div class="metric">
+      <b>Refining</b> <span>{duration_left(line["finish_at"] - @now)} remaining</span>
+    </div>
+    <div
+      class="reel"
+      role="progressbar"
+      aria-label="Processing time elapsed"
+      aria-valuenow={Float.round(plant_progress(line, @now) * 1.0, 2)}
+    >
+      <i style={"width:#{plant_progress(line,@now)}%"}></i>
+    </div>
+    <div class="axis">
+      <span>{plant_date(line["start_at"])}</span><span>{plant_date(line["finish_at"])}</span>
+    </div>
+    <p>
+      Expected output is {plant_mass(line["yield_g"])} kg. TK-01 takes what fits when processing finishes. The rest waits in storage.
+    </p>
+  </div>
+  <div class="plant-stock">
+    <div>
+      <div class="metric">TK-01 · on hand</div><strong>{plant_mass(
+        Loom.Propellant.grams(@world.tank.fuel_kg)
+      )} kg</strong>
+    </div>
+    <div>
+      <div class="metric">Unreserved</div><strong>{plant_mass(available)} kg</strong>
+    </div>
+    <div>
+      <div class="metric">Awaiting space</div><strong>{plant_mass(ready)} kg</strong>
+    </div>
+  </div>
+</section>
+<section class="panel plant-ledger">
+  <div class="metric">One line · 100 t per 72 h <span>{length(waiting)} queued</span></div>
+  <p :if={lots == []}>The next catch enters the line after stern acceptance.</p>
+  <details
+    :for={lot <- lots}
+    id={"lot-"<>lot["id"]}
+    open={lot == line || (!line && lot == List.last(lots))}
+  >
+    <summary>
+      <span><b>{lot["id"]}</b> · {catch_name(lot)}</span>
+      <span>{Map.fetch!(
+        %{
+          "queued" => "Queued",
+          "refining" => "Refining",
+          "pending" => "Awaiting space",
+          "settled" => "Delivered"
+        },
+        lot["state"]
+      )}</span>
+    </summary>
+    <div class="assay">
+      <p>{lot["visit"]} · received {plant_date(div(lot["accepted_at"], 1000))}</p>
+      <p :if={lot["state"] == "queued"}>
+        Line occupied. Scheduled to start {plant_date(lot["start_at"])}.
+      </p>
+      <p :if={lot["state"] in ["pending", "settled"]}>
+        Finished {plant_date(lot["finish_at"])} · {lot["portions"]} transfers to TK-01
+      </p>
+      <h2>{plant_mass(lot["input_g"])} kg of ice</h2>
+      <div class="fractions" aria-hidden="true">
+        <i style={"flex:#{lot["yield_g"]}"}></i>
+        <i style={"flex:#{lot["recoverable_g"]-lot["yield_g"]}"}></i>
+        <i style={"flex:#{lot["input_g"]-lot["recoverable_g"]}"}></i>
+      </div>
+      <div class="outputs">
+        <span><i></i>{if lot["state"] in ["refining", "queued"],
+          do: "Expected fuel",
+          else: "Fuel produced"}<strong>{plant_mass(lot["yield_g"])} kg</strong></span>
+        <span><i></i>Process loss<strong>{plant_mass(lot["recoverable_g"] - lot["yield_g"])} kg</strong></span>
+        <span><i></i>Inert material<strong>{plant_mass(lot["input_g"] - lot["recoverable_g"])} kg</strong></span>
+      </div>
+      <p>
+        {number(100 * lot["recoverable"])}% recoverable · {plant_mass(lot["recoverable_g"])} kg at {number(
+          lot["efficiency_bp"] / 100
+        )}% plant efficiency
+      </p>
+      <p>
+        Transferred to TK-01 · {plant_mass(lot["credited_g"])} kg &nbsp; / &nbsp; Awaiting space · {plant_mass(
+          lot["pending_g"]
+        )} kg
+      </p>
+      <p :if={lot["last_portion"]}>
+        Last transfer · batch {lot["last_portion"]["batch"]} · {plant_mass(
+          lot["last_portion"]["grams"]
+        )} kg at {plant_date(lot["last_portion"]["at"])}
+      </p>
+    </div>
+  </details>
+</section>

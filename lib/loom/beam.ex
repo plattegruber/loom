@@ -233,7 +233,7 @@ defmodule Loom.Beam do
         after_trip,
         "away",
         now,
-        "#{t.visit} off watch. Beam released. No fuel credited from ice."
+        "#{t.visit} off watch. Beam released. Argosy retains the catch receipt."
       )
     else
       w

@@ -6,6 +6,48 @@ defmodule LoomWeb.Instruments do
   @doc "Format a Unix second for the UTC clock."
   @spec utc(integer()) :: String.t()
   def utc(at), do: at |> DateTime.from_unix!() |> Calendar.strftime("%H:%M:%S")
+
+  def plant_status(w) do
+    lots = Loom.Refinery.lots(w)
+
+    case Enum.find(lots, &(&1["state"] == "refining")) do
+      nil ->
+        if Enum.any?(lots, &(&1["state"] == "pending")),
+          do: "Awaiting tank space",
+          else: "Line idle"
+
+      lot ->
+        lot["id"] <> " · finishes " <> plant_date(lot["finish_at"])
+    end
+  end
+
+  defp plant_date(at), do: at |> DateTime.from_unix!() |> Calendar.strftime("%d %b %H:%M UTC")
+
+  defp plant_mass(g) do
+    whole = number(div(g, 1000))
+    part = rem(g, 1000)
+
+    if part == 0,
+      do: whole,
+      else: whole <> "." <> String.pad_leading(Integer.to_string(part), 3, "0")
+  end
+
+  defp duration_left(seconds) do
+    minutes = div(max(seconds, 0) + 59, 60)
+    hours = div(minutes, 60)
+    days = div(hours, 24)
+
+    cond do
+      days > 0 -> "#{days}d #{rem(hours, 24)}h #{rem(minutes, 60)}m"
+      hours > 0 -> "#{hours}h #{rem(minutes, 60)}m"
+      true -> "#{minutes}m"
+    end
+  end
+
+  defp plant_progress(l, now),
+    do: max(0, min(100, 100 * (now - l["start_at"]) / (l["finish_at"] - l["start_at"])))
+
+  defp catch_name(l), do: l["name"] || String.replace(l["variant"], ~r/([a-z])([A-Z])/, "\\1 \\2")
   defp pad(id), do: String.pad_leading(to_string(id), 2, "0")
 
   defp number(kg) when is_float(kg) do

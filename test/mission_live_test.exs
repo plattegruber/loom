@@ -19,6 +19,34 @@ defmodule LoomWeb.MissionLiveTest do
     %{clock: now}
   end
 
+  test "refinery shows an accepted lot, isolates held output and never mutates the watch on read",
+       %{clock: clock} do
+    {:ok, 1000} = GenServer.call(Loom.Watch, {:reserve_stern, "D07-0001", 1000})
+
+    catch1 = %{
+      id: "ICE-0001",
+      name: "Split Keel",
+      mass_kg: 100_000,
+      variant: "SplitKeel",
+      recoverable: 0.6,
+      accepted_at: 0
+    }
+
+    :ok = GenServer.call(Loom.Watch, {:stern_stage, "D07-0001", "accepted", catch1})
+    before = Loom.Watch.read()
+    {:ok, view, _} = live(build_conn(), "/refinery")
+    assert has_element?(view, ".works", "Split Keel")
+    assert has_element?(view, "#lot-ICE-0001", "45,000 kg")
+    assert has_element?(view, "#lot-ICE-0001", "Transferred to TK-01 · 0 kg")
+    assert Loom.Watch.read() == before
+    :atomics.put(clock, 1, 259_200)
+    Loom.Watch.tick()
+    send(view.pid, :refresh)
+    assert has_element?(view, "#lot-ICE-0001", "Delivered")
+    assert has_element?(view, "#lot-ICE-0001", "Transferred to TK-01 · 45,000 kg")
+    assert has_element?(view, "#lot-ICE-0001", "batch 1")
+  end
+
   test "map is read-only and offers no fake flight when Unreal is offline" do
     before = Loom.Watch.read()
     {:ok, view, _} = live(build_conn(), "/map/1")

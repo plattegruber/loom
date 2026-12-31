@@ -30,7 +30,7 @@ defmodule Loom.Watch do
     clock = Keyword.get(opts, :clock, fn -> System.system_time(:second) end)
     now = clock.()
     physical = Keyword.get(opts, :physical, false)
-    world = step(Snapshot.load!(path, now), now, physical)
+    world = Snapshot.load!(path, now) |> Loom.Refinery.book() |> step(now, physical)
     Snapshot.save!(path, world)
     if Keyword.get(opts, :automatic, true), do: schedule()
     {:ok, %{world: world, path: path, clock: clock, physical: physical}}
@@ -113,6 +113,7 @@ defmodule Loom.Watch do
             "id" => ice.id,
             "visit" => visit,
             "variant" => ice.variant,
+            "name" => ice.name,
             "revision" => "E",
             "mass_kg" => ice.mass_kg,
             "recoverable" => ice.recoverable,
@@ -126,6 +127,8 @@ defmodule Loom.Watch do
             "Argosy",
             "#{ice.name} received. Raw ice only. No fuel credited."
           )
+          |> Loom.Refinery.book()
+          |> step(state.clock.(), state.physical)
         else
           w
         end

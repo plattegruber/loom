@@ -8,14 +8,14 @@
         type="button"
         id="refill"
         aria-label={if full, do: "Argosy tank full", else: "Refill Argosy"}
-        title={"Refill Argosy to #{number(@world.tank.capacity_kg)} kg"}
+        title={"Manual test supply · fill to #{number(@world.tank.capacity_kg)} kg independently of ice processing"}
         phx-click="refill"
         phx-value-batch={@world.batch + 1}
         phx-disable-with="Filling…"
         disabled={full}
       >
         <.icon name={if full, do: "check", else: "plus"} />
-        {if full, do: "Full", else: "Refill"}
+        {if full, do: "Full", else: "Refill (test)"}
       </button>
     </div>
     <div class="value">

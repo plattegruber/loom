@@ -3,7 +3,7 @@ defmodule Loom.Argosy do
   Pure rules for one refueling quay. Events at a given second finish in hull order
   before the watch issues clearances. A later request cannot jump a stalled queue.
   """
-  alias Loom.{BerthRegister, Skiff, Tank}
+  alias Loom.{BerthRegister, Refinery, Skiff, Tank}
 
   @derive Jason.Encoder
   @enforce_keys [:at, :skiffs, :gauge]
@@ -57,12 +57,15 @@ defmodule Loom.Argosy do
   def advance(world, target) do
     case next_deadline(world) do
       at when is_integer(at) and at <= target ->
-        world.skiffs
-        |> Enum.filter(&(&1.due_at == at))
+        due = Enum.filter(world.skiffs, &(&1.due_at == at))
+        callers = for s <- due, s.phase == :on_route, do: s.id
+
+        due
         |> Enum.sort_by(& &1.id)
-        |> Enum.reduce(%{world | at: at}, &arrive/2)
+        |> Enum.reduce(%{world | at: max(world.at, at)}, &arrive/2)
+        |> Refinery.advance(at)
         |> assign_hangars()
-        |> acknowledge_waiting()
+        |> acknowledge_waiting(callers)
         |> advance(target)
 
       _ ->
@@ -73,7 +76,9 @@ defmodule Loom.Argosy do
   @doc "Earliest pending transition, or nil when all vessels are waiting for supply."
   @spec next_deadline(t()) :: integer() | nil
   def next_deadline(world) do
-    world.skiffs |> Enum.map(& &1.due_at) |> Enum.reject(&is_nil/1) |> Enum.min(fn -> nil end)
+    [Refinery.deadline(world) | Enum.map(world.skiffs, & &1.due_at)]
+    |> Enum.reject(&is_nil/1)
+    |> Enum.min(fn -> nil end)
   end
 
   @doc """
@@ -104,21 +109,24 @@ defmodule Loom.Argosy do
         {:error, :tank_full}
 
       true ->
-        tank = %{
-          world.tank
-          | fuel_kg:
-              Loom.Propellant.kg(
-                Loom.Propellant.grams(world.tank.fuel_kg) + Loom.Propellant.grams(kg)
-              )
-        }
-
         updated =
-          %{world | tank: tank, batch: number, at: max(world.at, at)}
-          |> transmit(nil, "Refinery", "Batch #{number} received · #{kg} kg")
+          world
+          |> credit(number, Loom.Propellant.grams(kg), at)
+          |> transmit(nil, "Supply test", "Batch #{number} received · #{kg} kg")
           |> assign_hangars()
 
         {:ok, updated}
     end
+  end
+
+  @doc false
+  def credit(w, number, grams, at)
+      when number == w.batch + 1 and is_integer(grams) and grams > 0 do
+    total = Loom.Propellant.grams(w.tank.fuel_kg) + grams
+    true = total <= Loom.Propellant.grams(w.tank.capacity_kg)
+    tank = %{w.tank | fuel_kg: Loom.Propellant.kg(total)}
+    stamp = max(w.at, at)
+    %{w | tank: tank, batch: number, at: stamp, gauge: Tank.read_gauge(tank, stamp)}
   end
 
   defp arrive(%{phase: :on_route} = skiff, world) do
@@ -202,10 +210,10 @@ defmodule Loom.Argosy do
     end
   end
 
-  defp acknowledge_waiting(world) do
+  defp acknowledge_waiting(world, callers) do
     world.skiffs
     |> BerthRegister.queue()
-    |> Enum.filter(&(&1.requested_at == world.at))
+    |> Enum.filter(&(&1.id in callers))
     |> Enum.reduce(world, fn caller, current ->
       transmit(
         current,

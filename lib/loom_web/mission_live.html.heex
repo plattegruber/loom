@@ -9,6 +9,7 @@
       <.link patch={"/fleet/#{@selected || 1}"} aria-current={@live_action == :fleet && "page"}><.icon name="ship" />Fleet</.link>
       <.link patch={"/map/#{@selected || 1}"} aria-current={@live_action == :map && "page"}><.icon name="map" />Map</.link>
       <.link patch="/returns" aria-current={@live_action == :returns && "page"}><.icon name="ship" />Returns</.link>
+      <.link patch="/refinery" aria-current={@live_action == :refinery && "page"}><.icon name="fuel" />Refinery</.link>
       <.link patch="/forecast" aria-current={@live_action == :forecast && "page"}><.icon name="plot" />Forecast</.link>
     </nav>
     <div class="system">
@@ -35,6 +36,9 @@
             Dredger 07 · Off watch <span>Departure receipt →</span>
           </.link>
           <.reserves world={@world} promised={@promised} />
+          <.link :if={map_size(@world.raw_ice) > 0} class="panel return-call" patch="/refinery">
+            Argosy refinery <span>{plant_status(@world)} →</span>
+          </.link>
           <.register lanes={@lanes} now={@now} />
           <.queue queue={@queue} hold={@hold} now={@now} />
         <% :fleet -> %>
@@ -56,6 +60,8 @@
             desk={@world}
             ship={Enum.find(@world.skiffs, &(&1.id == @hull))}
           />
+        <% :refinery -> %>
+          <.refinery world={@world} now={@now} promised={@promised} />
         <% :returns -> %>
           <.returns tug={@tug} expedition={@world.expedition} />
         <% :forecast -> %>

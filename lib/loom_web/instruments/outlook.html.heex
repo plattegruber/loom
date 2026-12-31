@@ -1,11 +1,11 @@
 <% sample = Enum.at(@projection.samples, @offset) %>
-<% ceiling = hd(@projection.samples).stock %>
+<% ceiling = Enum.max(Enum.map(@projection.samples, & &1.stock)) %>
 <% floor = max(0, Enum.min(Enum.map(@projection.samples, & &1.available)) - 50) %>
 <% ceiling = max(ceiling, floor + 100) %>
 <section class="panel outlook">
   <div class="forecast-head">
     <div>
-      <div class="eyebrow">Argosy &nbsp; / &nbsp; No resupply</div><h1>Traffic forecast</h1>
+      <div class="eyebrow">Argosy &nbsp; / &nbsp; Scheduled supply</div><h1>Traffic forecast</h1>
     </div>
     <button class="back" type="button" phx-click="project"><.icon name="reset" /> Recalculate</button>
   </div>

@@ -139,7 +139,11 @@ defmodule Loom.Flight do
     %{world | skiffs: ships}
   end
 
-  def advance(world, now), do: Loom.Propellant.advance(world, now)
+  def advance(world, now) do
+    pumped = Loom.Propellant.advance(world, now)
+    w = Loom.Refinery.advance(pumped, now)
+    if w.batch == pumped.batch, do: w, else: w |> Argosy.assign_hangars() |> hold()
+  end
 
   def id(n), do: "skiff-" <> String.pad_leading(to_string(n), 2, "0")
   # Keep the v2 transport fields and the original nine telemetry positions.
