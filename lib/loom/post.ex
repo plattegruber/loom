@@ -17,14 +17,13 @@ defmodule Loom.Post do
   @spec parcel(Universe.t(), Skiff.t()) :: Payload.t()
   def parcel(w, s), do: s.cargo.payload || Map.fetch!(w.post_a, label(s))
   @spec stop(Skiff.t()) :: String.t() | nil
-  def stop(%{current_delivery: nil}), do: nil
-
-  def stop(s),
-    do:
-      if(loaded?(s),
-        do: s.current_delivery.directive.destination,
-        else: s.current_delivery.directive.pickup
-      )
+  def stop(s) do
+    case Skiff.mail_action(s) do
+      :await_order -> nil
+      {:collect, order} -> order.pickup
+      {:deliver, order} -> order.destination
+    end
+  end
 
   # The desk seeds one short, repeatable job per courier. Identity and mass are
   # fixed when a parcel is issued. An interrupted visit never draws a new job.

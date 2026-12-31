@@ -94,9 +94,21 @@ The universe owns the roster, posts and communications. Argosy owns the refinery
 
 ### 010 · Mass and flow carry their units
 
+The [domain type policy](#011--domain-types-and-actor-decisions) generalizes this first application.
+
 **Accepted 2026-12-31.** Use one opaque mass value with explicit gram and kilogram constructors. Normalize to whole grams on entry. Capacity, remaining propellant, dry mass, engine burn and payload mass use that value. Pumps have a distinct mass-per-second rate. Exact addition prevents a rounding error from denying a caller the last available berth.
 
 Name the units at storage and transport boundaries. Keep the v1 snapshot and ActorSync schemas compatible. [Model and recovery](domain-model.md) · [Quantity and custody tests](../test/domain_test.exs). Revisit precision when a measured use case needs subgram accounting.
+
+### 011 · Domain types and actor decisions
+
+**Accepted 2026-12-31.** Apply the same care to identities, time, locations, instructions, permissions, counts and state transitions as to mass and flow. Give values with different meanings distinct representations when an accidental substitution could change a decision. Give even simple counts an explicit range and validate them where they enter. A typespec documents the expectation. Constructors, pattern matching and boundary checks enforce it.
+
+An actor decides from facts it can know. A decision can express a request. Only the owner of a resource can grant it. A physical action can be choreographed in Unreal. An animation finishing cannot settle custody, charge a tank or vacate a berth. The watch commits accepted evidence once. Derive the next action from state unless there is a promise that must survive a restart.
+
+The Skiff exposed two costs of ignoring this rule. A corrupted count could change the next parcel identity. A display still expected a deleted transfer field and failed only during refueling. [Engineering review guide](quality.md) · [Skiff policy](../lib/loom/skiff.ex) · [Repeatable trip](../test/skiff_replay_test.exs).
+
+Reconsider a wrapper if it rules out no actual mistake. Revisit the decision inputs if the actor gains a sensor or a new source of information. Existing save and ActorSync encodings remain boundary formats.
 
 ## Maintaining this record
 

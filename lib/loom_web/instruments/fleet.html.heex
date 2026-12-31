@@ -128,7 +128,7 @@
     aria-valuenow={Loom.Skiff.fuel_kg(@ship)}
   >
     <div
-      class={if Loom.Skiff.fuel_kg(@ship) <= Loom.Propellant.low(), do: "low"}
+      class={if Loom.Skiff.low_fuel?(@ship), do: "low"}
       style={"width:#{Loom.FuelTank.fraction(@ship.vehicle.tank)*100}%"}
     >
     </div>
@@ -144,7 +144,7 @@
       <% @ship.activity.phase == :fueling -> %>
         Connected to H{pad(Loom.Skiff.berth(@ship))} · {if @ship.activity.due_at,
           do: "Pumping #{Loom.Propellant.rate()} kg/s",
-          else: "Pump paused"} · {number(@ship.loaded_g / 1000)} kg received
+          else: "Pump paused"} · {number(Loom.Mass.to_kg(@ship.activity.transfer.loaded))} kg received
       <% @ship.activity.phase == :waiting -> %>
         Refuel requested · Waiting for clearance
       <% @ship.activity.phase == :approaching -> %>

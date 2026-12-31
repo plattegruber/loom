@@ -1,6 +1,6 @@
 # Loom · Engineering principles
 
-[Decision log](docs/decisions.md) · [Step 6A plan](docs/plans/6a-dredger.md) · [Run Argosy v0.0.1](RUNNING.md) · [Domain model](docs/domain-model.md) · [Universe](lib/loom/universe.ex) · [See the tests](test/argosy_test.exs)
+[Decision log](docs/decisions.md) · [Step 6A plan](docs/plans/6a-dredger.md) · [Run Argosy v0.0.1](RUNNING.md) · [Domain model](docs/domain-model.md) · [Review a rule](docs/quality.md) · [Universe](lib/loom/universe.ex) · [See the tests](test/argosy_test.exs)
 
 Loom is a persistent universe written in Elixir. People should be able to read its source and understand why something happened in that universe.
 
@@ -68,6 +68,8 @@ Start with one working interaction. Add detail when it changes a decision, a con
 Before introducing a framework, macro or dependency, show the concrete problem that ordinary functions and existing tools cannot solve clearly. Remove obsolete paths when replacing them.
 
 ## Before merge
+
+- [ ] [Review the rule](docs/quality.md). Identify what the actor knows, the decision it can make and who can commit the result. Validate domain values at entry. Test a boundary case, a refusal and the relevant restart points.
 
 - [ ] A reader can trace the change from a domain operation to its rule and test.
 - [ ] Each new piece of state has an owner and a recovery policy. Changes to stored data explain how existing worlds will load.

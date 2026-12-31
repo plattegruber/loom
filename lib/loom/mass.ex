@@ -33,6 +33,9 @@ defmodule Loom.Mass do
   @spec subtract(t(), t()) :: t()
   def subtract(a, b), do: grams(to_grams(a) - to_grams(b))
 
+  @spec at_most?(t(), t()) :: boolean()
+  def at_most?(mass, limit), do: to_grams(mass) <= to_grams(limit)
+
   @spec lesser(t(), t()) :: t()
   def lesser(a, b), do: grams(min(to_grams(a), to_grams(b)))
 end

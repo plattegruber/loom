@@ -1,6 +1,16 @@
 defmodule Loom.Skiff do
   @moduledoc "A courier. Its current delivery and physical cargo survive a change of activity."
-  alias Loom.{CargoHold, Delivery, FuelTank, MailRun, Mass, Refueling, Vehicle}
+  alias Loom.{
+    CargoHold,
+    Delivery,
+    Directive,
+    FuelTank,
+    MailRun,
+    Mass,
+    Payload,
+    Refueling,
+    Vehicle
+  }
 
   defmodule Pilot do
     @moduledoc "The rack approach is stable. The last berth is a preference for the next fuel stop."
@@ -48,6 +58,54 @@ defmodule Loom.Skiff do
       pilot: %Pilot{rack_approach: if(id <= 4, do: 1, else: 4)}
     }
   end
+
+  @reserve Mass.kg(90)
+  @type mail_action :: :await_order | {:collect | :deliver, Directive.t()}
+  @type action ::
+          mail_action()
+          | {:request_fuel, :low_reserve}
+          | :wait_for_berth
+          | {:approach | :stay_connected | :clear_lane, Refueling.Reservation.t()}
+
+  @spec reserve() :: Mass.t()
+  def reserve, do: @reserve
+
+  @spec low_fuel?(t()) :: boolean()
+  def low_fuel?(s), do: Mass.at_most?(s.vehicle.tank.remaining, reserve())
+
+  @doc "The live pilot's next action uses only facts aboard. A service visit takes priority until clearance."
+  @spec next_action(t()) :: action()
+  def next_action(%__MODULE__{activity: %MailRun{}} = s) do
+    if low_fuel?(s), do: {:request_fuel, :low_reserve}, else: mail_action(s)
+  end
+
+  def next_action(%__MODULE__{activity: %Refueling{phase: :waiting}}), do: :wait_for_berth
+
+  def next_action(%__MODULE__{
+        activity: %Refueling{phase: phase, reservation: %Refueling.Reservation{} = berth}
+      }) do
+    case phase do
+      :approaching -> {:approach, berth}
+      :fueling -> {:stay_connected, berth}
+      :departing -> {:clear_lane, berth}
+    end
+  end
+
+  @doc "The parcel obligation remains visible even while the pilot is busy at Argosy."
+  @spec mail_action(t()) :: mail_action()
+  def mail_action(%__MODULE__{current_delivery: nil}), do: :await_order
+
+  def mail_action(%__MODULE__{
+        current_delivery: %Delivery{directive: order},
+        cargo: %CargoHold{payload: nil}
+      }),
+      do: {:collect, order}
+
+  def mail_action(%__MODULE__{
+        current_delivery: %Delivery{directive: order},
+        cargo: %CargoHold{payload: %Payload{}}
+      }),
+      do: {:deliver, order}
 
   @spec mass_kg(t()) :: number()
   def mass_kg(s), do: Mass.to_kg(Vehicle.mass(s.vehicle, CargoHold.mass(s.cargo)))

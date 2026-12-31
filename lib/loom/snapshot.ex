@@ -119,8 +119,8 @@ defmodule Loom.Snapshot do
       tank: tank,
       gauge: fields!(w["gauge"], [:fuel_kg, :at]),
       delivered: Mass.kg(w["delivered_kg"]),
-      batch: Map.fetch!(w, "batch"),
-      departures: Map.fetch!(w, "departures"),
+      batch: count!(w, "batch"),
+      departures: count!(w, "departures"),
       raw_ice: Map.get(w, "raw_ice", %{}),
       stern: w["stern"]
     }
@@ -141,6 +141,14 @@ defmodule Loom.Snapshot do
   end
 
   defp decode!(_), do: raise(ArgumentError, "unsupported Loom snapshot format")
+
+  # A missing legacy counter can have a default. Never repair a corrupt ledger by rounding or clamping it.
+  defp count!(row, key) do
+    case Map.fetch!(row, key) do
+      n when is_integer(n) and n >= 0 -> n
+      _ -> raise ArgumentError, "expected a nonnegative whole number for #{key}"
+    end
+  end
 
   defp decode_ship(row, trays_b) do
     base = Skiff.new(row["id"])
@@ -188,7 +196,7 @@ defmodule Loom.Snapshot do
       | activity: activity,
         vehicle: vehicle,
         pilot: pilot,
-        deliveries: Map.get(row, "deliveries", 0),
+        deliveries: count!(Map.put_new(row, "deliveries", 0), "deliveries"),
         last_receipt: last
     }
 

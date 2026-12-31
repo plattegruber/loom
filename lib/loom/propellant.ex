@@ -9,7 +9,7 @@ defmodule Loom.Propellant do
   @spec rate() :: pos_integer()
   def rate, do: @rate
   @spec low() :: pos_integer()
-  def low, do: 90
+  def low, do: Mass.to_kg(Skiff.reserve())
 
   @spec kg(non_neg_integer()) :: number()
   def kg(g), do: g |> Mass.grams() |> Mass.to_kg()
@@ -90,10 +90,9 @@ defmodule Loom.Propellant do
     decide(%{w | skiffs: ships}, t)
   end
 
-  # Only an unassigned ship can accept a new task. Requests stay latched
-  # through queueing, physical approach, pumping, and departure.
+  # Collect the pilots' requests before Argosy allocates any lanes.
   defp decide(w, t) do
-    due = Enum.filter(w.skiffs, &(&1.activity.phase == :on_route and Skiff.fuel_kg(&1) <= low()))
+    due = Enum.filter(w.skiffs, &(Skiff.next_action(&1) == {:request_fuel, :low_reserve}))
 
     if due == [] do
       w
