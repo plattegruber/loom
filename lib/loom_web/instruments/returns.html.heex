@@ -1,6 +1,19 @@
-<section :if={@tug} class="panel returns" id="return-07" aria-label="Dredger approach">
-  <header>
-    <div class="metric">Expedition {@tug.visit} · Argosy stern</div>
+<section :if={@tug} class="panel returns" id="return-07" aria-label="Dredger flight">
+  <header data-stage={
+    cond do
+      @tug.beam && @tug.beam.sail >= 0.99999 -> "sail"
+      @tug.service == "fueling" -> "pump"
+      @tug.released -> "clear"
+      true -> "inbound"
+    end
+  }>
+    <div class="metric">
+      Expedition {@tug.visit} · {cond do
+        @tug.beam -> "Outbound"
+        @tug.service -> "Gallery"
+        true -> "Argosy stern"
+      end}
+    </div>
     <h1>Dredger 07</h1>
     <div class="status07"><i class={@tug.physics && "active"}></i>{@tug.status}</div>
     <div class="distance07">
@@ -192,6 +205,14 @@
     <p>{number(@tug.fleet.away)} expeditions away · {@tug.fleet.local} local</p>
   </div>
 </section>
+<section :if={!@tug && @expedition["last"]} class="panel returns">
+  <header data-stage="sail">
+    <div class="metric">Expeditions · Argosy</div>
+    <h1>Dredger 07</h1>
+    <div class="status07"><i></i>Off watch</div>
+    <div class="distance07">64 km <span>boundary cleared</span></div>
+  </header>
+</section>
 <section :if={!@tug} class="panel instructions07">
   <div :if={!@expedition["last"]}>Awaiting a local Dredger track.</div>
   <div :if={@expedition["last"]} id="off-watch">
@@ -199,6 +220,11 @@
       {@expedition["last"]["visit"]} · {utc(@expedition["last"]["at"])} UTC
     </div>
     <h2>Beyond the boundary</h2>
+    <p>
+      {div(@expedition["last"]["elapsed"], 60)} min from clearance · {number(
+        round(@expedition["last"]["burn"])
+      )} kg burned
+    </p>
     <p>
       Departed at {Float.round(@expedition["last"]["speed"] * 1.0, 2)} m/s with {number(
         round(@expedition["last"]["fuel"])

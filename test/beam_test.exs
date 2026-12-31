@@ -93,9 +93,30 @@ defmodule Loom.BeamTest do
     assert row["entity_id"] != "dredger-07"
     assert row["group"] == row["entity_id"]
     t2 = Return.survey(%{entities: %{row["entity_id"] => row}, owners: %{}})
+    assert render_panel(t2, next.expedition) =~ ~s(data-stage="inbound")
+
+    assert render_panel(
+             %{t2 | released: true, accepted: true, fragment_y: 204.0},
+             next.expedition
+           ) =~ ~s(data-stage="clear")
+
+    assert render_panel(
+             %{t2 | released: true, accepted: true, fragment_y: 204.0, service: "fueling"},
+             next.expedition
+           ) =~
+             ~s(data-stage="pump")
+
+    assert render_panel(nil, away.expedition) =~ "Off watch"
+    assert render_panel(nil, away.expedition) =~ "ICE-0001"
     assert t2.visit == next.stern["visit"]
     assert t2.ice.id == "ICE-0002"
     assert row["fields"]["dispatch"] =~ "ICE-0002"
     assert next.stern["entry_bp"] in 1000..2000
+  end
+
+  defp render_panel(tug, e) do
+    LoomWeb.Instruments.returns(%{tug: tug, expedition: e, __changed__: nil})
+    |> Phoenix.HTML.Safe.to_iodata()
+    |> IO.iodata_to_binary()
   end
 end

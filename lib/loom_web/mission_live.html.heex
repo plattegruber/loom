@@ -27,6 +27,13 @@
           <span>{if @tug.service == "fueling",
             do: "#{round(@tug.received)} / 12,000 kg",
             else: "#{Float.round(@tug.distance / 1000, 2)} km"} →</span></.link>
+          <.link
+            :if={!@tug && @world.expedition["last"]}
+            patch="/returns"
+            class="panel return-call"
+          >
+            Dredger 07 · Off watch <span>Departure receipt →</span>
+          </.link>
           <.reserves world={@world} promised={@promised} />
           <.register lanes={@lanes} now={@now} />
           <.queue queue={@queue} hold={@hold} now={@now} />
