@@ -41,7 +41,7 @@ defmodule LoomWeb.MissionLive do
            projection: nil,
            ring: Loom.RingWatch.read(),
            freight: params["view"] == "freight",
-           bay: Enum.find(-23..1, -6, &(to_string(&1 + 24) == params["bay"])),
+           bay: Enum.find(-23..1, -7, &(to_string(&1 + 24) == params["bay"])),
            review: params["view"] == "pickup"
          )}
 

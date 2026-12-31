@@ -62,18 +62,39 @@ defmodule Loom.RingHost do
   def load({path, :workfront}) do
     data = load({path, true})
 
+    data =
+      update_in(
+        data.entities,
+        &Map.put_new_lazy(&1, Loom.RingLine.id(), fn ->
+          e = initial(System.system_time(:millisecond))
+
+          %{
+            e
+            | "entity_id" => Loom.RingLine.id(),
+              "group" => Loom.RingLine.id(),
+              "type" => "workfront",
+              "fields" => Loom.RingLine.initial_fields(),
+              "motion" => %{e["motion"] | "p" => [0, 0, 0]}
+          }
+        end)
+      )
+
     update_in(
       data.entities,
-      &Map.put_new_lazy(&1, Loom.RingLine.id(), fn ->
+      &Map.put_new_lazy(&1, Loom.OldTown.id(), fn ->
         e = initial(System.system_time(:millisecond))
 
         %{
           e
-          | "entity_id" => Loom.RingLine.id(),
-            "group" => Loom.RingLine.id(),
-            "type" => "workfront",
-            "fields" => Loom.RingLine.initial_fields(),
-            "motion" => %{e["motion"] | "p" => [0, 0, 0]}
+          | "entity_id" => Loom.OldTown.id(),
+            "group" => Loom.OldTown.id(),
+            "type" => "dipole",
+            "fields" => %{"order" => "waiting", "progress" => "ready"},
+            "motion" => %{
+              e["motion"]
+              | "p" => Loom.OldTown.dock(),
+                "q" => Loom.OldTown.rotation()
+            }
         }
       end)
     )

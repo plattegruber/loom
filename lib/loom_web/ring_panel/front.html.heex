@@ -14,7 +14,8 @@
           {cond do
             enclosed == 25 -> "Front enclosed"
             !@line.online -> "Work on hold"
-            true -> "#{active} bays working"
+            active > 0 || @line.phase == 11 -> @line.magnet
+            true -> "Waiting for dispatch"
           end}
         </h2>
         <p>
@@ -26,7 +27,7 @@
               "Open Fly-Live-Ashgrove.cmd to resume construction in Unreal."
 
             true ->
-              "Each crew waits for its tools and the preceding operation. Select a bay to see the work order."
+              "Old Town dispatches each product from a dedicated factory. Select a bay to see its next order."
           end}
         </p>
         <small>Unreal still</small>
@@ -39,6 +40,9 @@
         end}</span>
       </div>
     </section>
+    <.link patch="/ashgrove?bay=17" class="panel return-call" id="magnet-works">
+      Old Town · Magnet works → Bay 17 <span>{@line.magnet} →</span>
+    </.link>
     <section id="yard-board" class="panel r-inner">
       <h2>Assembly line <span>{enclosed} / 25 enclosed</span></h2>
       <div class="yard-axis"><span>Earlier bays</span><span>Advancing end →</span></div>
@@ -81,9 +85,12 @@
     <section class="panel r-inner" id="yard-detail">
       <h2>Bay {number(@bay + 24)} <span>{number(max(0, selected.op - 17))} / 29 trays</span></h2>
       <h3>{selected.name}</h3>
-      <div :if={selected.ms > 0} class="r-track">
-        <div style={"width: #{100*selected.elapsed/selected.ms}%"}></div>
-      </div>
+      <p :if={selected.site} class="r-note">
+        Old Town · {String.replace_prefix(selected.site, "OT_", "") |> String.capitalize()} works
+        · Order {1 + Enum.find_index(@line.queues[selected.site], fn {i, _} -> i == @bay end)} of {length(
+          @line.queues[selected.site]
+        )}
+      </p>
       <p id="yard-why">
         {cond do
           selected.op < 0 ->
@@ -92,14 +99,17 @@
           selected.op == 46 ->
             "This bay has passed its local checks. Its field remains off."
 
-          selected.ms == 0 ->
-            "All matching tools are assigned. The foreman will release one after the current fixture clears."
+          @bay == -7 && selected.op == 5 ->
+            if @line.online, do: @line.magnet, else: "Magnet works reserved. Waiting for Unreal."
 
-          !@line.online ->
-            "Waiting for Unreal. Only the work already recorded here counts."
+          selected.op in [0, 1] ->
+            "The joint is seated. The welding and inspection crew has not been dispatched."
+
+          selected.op == 5 ->
+            "The first magnet crew is assigned to Bay 17. This order is waiting."
 
           true ->
-            "#{round(selected.elapsed / 1000)} of #{div(selected.ms, 1000)} s on the fixture. The next operation needs a seated tool and a complete stroke."
+            "This factory’s freight route is pending. Parts only count after delivery."
         end}
       </p>
       <div class="yard-order">

@@ -25,7 +25,7 @@ Start here when a change crosses Loom, ActorSync, Unreal or a flight library. Th
 | Can a camera change an outcome? | No | The Director and flight map observe. Explicit operator commands are separate, named actions. |
 | What should a simulation test predict? | The actor’s rule and the obligations it creates | Vary what the actor can learn. Protect custody, authority and accounting across possible histories. See decision 015. |
 | What defines Ashgrove’s construction front? | Ring Eight component handoffs and Loom’s installation record | Use native part frames and persist the occupied slots. Old Town is an independent rebuild. See decision 016. |
-| Who advances the line? | The foreman allocates scarce fixtures. Unreal operates each head. | Only the outer ring accepts jobs. A truss receipt, a finished bay and an operating ring are three separate facts. See decision 017. |
+| Who advances the line? | Loom commissions cargo from its own factory. Unreal flies the load and operates the receiver. | Only the outer ring accepts jobs. A truss receipt, a finished bay and an operating ring are three separate facts. See decisions 017 and 018. |
 
 ## Accepted decisions
 
@@ -161,7 +161,13 @@ Loom keeps a durable record of what occupies each position. Unreal can change re
 
 The seven inner rings are closed. The workfront has a single persistent identity, separate from the flying truss. Individual bay operations have stable addresses within that front. A fixture can serve only one job at a time. The foreman can give another bay a different tool while it waits. A local electrical check does not activate the collector. Districts stay dark until the entire ring closes.
 
-One ActorSync group covers the guided machinery of Front A. The authority boundary is the work stroke. Loom grants a named operation and owns the installation record. Unreal reports actual fixture progress and final seating. When a part needs a free flight it should acquire its own payload identity and pilot like B1. Reconsider grouping if fixtures can leave the frame or separate physics hosts must operate the same front. [Front A](plans/7a-ashgrove.md#front-a)
+The original fixture study used measured tool strokes. Its scheduling tests remain an offline capacity exercise. The live freight watch now advances through specific commissions under decision 018.
+
+### 018 · Each product has a home in Old Town
+
+Each Ring Eight product family has its own factory identity, dispatch gate and queue. The [sixteen-site register](plans/old-town-factories.csv) is the contract with the city team. A left and right bridge can share a works. A cowl frame and its different trays can share a works. A welder, scanner and pin stroke are actions. A factory makes the tool or the part. A work order at the ring decides when to use it.
+
+A payload retains its identity from the rack to its permanent seat. Free DT-01s use FlightWeave and trim. The attached load uses JetSelect with the main engines of the drones on its own sockets. The receiver takes the weight before withdrawal, then closes and locks after clearance. Only the active grant, matching order, released crew, completed mechanism and in-tolerance pose can give Loom a receipt. Time spent in flight alone cannot install cargo. An unimplemented route stays pending. See [Old Town](plans/7a-old-town.md).
 
 ## Maintaining this record
 

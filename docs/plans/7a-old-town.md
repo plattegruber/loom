@@ -1,35 +1,55 @@
-# Old Town · Freight interface for Ring Eight
+# Old Town · sixteen factories for Ring Eight
 
-**For the Old Town modeling team.** Keep designing the city from scratch. Reserve an open edge where a finished truss could be handed to eight DT-01s. A clear route off the city is the only layout request at this stage. The team has freedom over the architecture, site and visual design. The first local construction trial takes place at Ring Eight independently.
+**First review requested from the city team** — a district plan with sixteen labelled factory sites, plus one working blockout of the magnet works. Send the plan and the magnet gate in closed and open poses before detailing. The active Unreal scene uses stand-ins. Choose the city layout, architectural style and distances.
 
-[B1 receiving truss](https://loom.voyage/asset-diary/collimator/receiving-truss/) · [DT-01](https://loom.voyage/asset-diary/drone-thruster/dt-01/) · [Machine-readable contact and fit data](7a-b1.json)
+[Magnet clearance drawing](old-town-magnet.svg) · [Factory register](old-town-factories.csv) · [B1 contact data](7a-b1.json) · [Construction plan](7a-ashgrove.md)
 
-## Block out the departure
+![Unreal blockout with both leaves retracted and the load on its cradle](old-town-blockout.jpg)
 
-Picture a truss sitting outboard of a freight terrace. The crew approaches from above and below. Four drones on each side put their shoes on the frame. The supports give up the load. The truss clears the city without threading its engines through a doorway. An open cantilever is one way to stage this. A clear exterior transfer position is enough for now.
+*Temporary Unreal clearance test. The team owns the architecture. The white roof stripes and shipping-cell proportions outside the opening are expendable.*
 
-Use metres at unit scale. Centre a local frame on the truss. X runs along its length, Y across its width and Z through the two pickup faces. The local frame can turn as a unit to suit the city.
+![Dimensioned plan and section of the departure opening](old-town-magnet.svg)
 
-| B1 G05 v01 | Measured limits relative to truss centre |
-| --- | --- |
-| Length including the joint hardware | X −32.299 to +32.299 m, rounded out |
-| Width | Y −12.36 to +12.36 m |
-| Height including raised fittings | Z −11.22 to +12.11 m |
-| Four shoe centres on each face | Each combination of X ±14 m and Y ±9 m at Z +11.22 or −11.22 m |
-| Departure from each pad | Along its outward normal. The studio study tested 12 m of straight withdrawal. |
+## What should read on camera
 
-The nominal frame is 60 m long. The complete rigid article spans **64.60 × 24.72 × 23.33 m** including hardware. These are cargo dimensions only. Leave room for drones, moving shoes, bell tilt, maneuvering and exhaust. Avoid framing a door to these exact dimensions. Vehicle flight and plume clearance will be checked in Unreal.
+Somewhere in the city a seam of amber lights wakes up. The roof splits. A copper magnet sits in a dark dispatch cell with clear space along both flanks. Eight DT-01s approach, grip it and lift it through the opening. A camera on the sill sees the underside slide overhead. The bay goes dark behind the departing load. At the ring the receiver closes around it. The same part stays there.
 
-## What to hand back
+Each **product family** has its own factory, own dispatch point and independent door and lighting controls. Use the sixteen stable IDs in the register. Both bridge halves come from the bridge works. The armour works produces the frame and its 29 tray variants. The saddle works supplies the jaws and pins with the saddle. The test shop produces hardware. The continuity test itself, welding, scanning and locking are work at the destination. The camp and carriage are reusable equipment. Avoid a generic launch hall shared by the entire city.
 
-- During blockout, provide a single view with a dimensioned freight volume and an arrow showing the clear exit. Flag any conflicting structure before detailing it.
-- If the freight area is included in this build, add an empty named `Freight_Seat` at the truss centre and `Freight_Clear` at a clear departure pose. Match local axes and give both unit scale. Keep the cargo and drones independent of the city mesh.
-- If you add working supports later, separate moving pieces at their pivots. Show the loaded and withdrawn poses with all eight pickup paths open. We can decide on that hardware after the layout review.
+Factories can share utilities, roof modules and architectural language. Make them legible from orbit through proportion and process. A long truss hall, a deep magnet pit, folded radiator racks and a lit district outfitting dock should look different in silhouette. Give the approach side light and a dark interior for contrast. Concentrate detail at the threshold, track pockets, service access, lights, stops and cargo supports. A human-sized access door or grated catwalk belongs in the same shot as the load. Keep the departure volume free of overhead cranes, cables, pipes, signs and scenery.
 
-The shared drive has the authoritative source under `04 Studio/Ashgrove/studio/handoffs/Receiving-truss-B1-G05-v01/`. Open `index.html` for Blender and OBJ links. Use `Contacts.csv` in that directory. Its first XYZ triplet is relative to the truss. The second locates the part at Ring Eight and has no bearing on Old Town’s placement. The DT-01 source is `02 Fleet/Drone Thruster/DT-01/DT-01.blend`. Mate the Grip marker to a pad, with the bell facing away from the load.
+## Magnet works · first physical interface
 
-## Later modeling priorities
+All figures below are metres in the factory's local frame, before the Blender to Unreal conversion. Origin is the centre of the seated **cargo**. X follows its long axis, Y crosses the two drone banks, +Z points out to space. The entire factory can be rotated in the city. The dimensions are the current integration proposal. Keep the clear volumes or send an alternative for a swept test before final surfacing.
 
-1. Review the freight supports once the city layout is clear. Commission a separate load cradle only if the existing design cannot physically support and release the truss.
-2. Fit the existing Ring Eight carriage and rail against the advancing end before commissioning more worksite hardware. Keep the bearing bridge out until the seam locks and the drones clear.
-3. When we start magnet handling, check the lifting fixture against the magnet’s own pickup points. The B1 eight-pad arrangement belongs to the truss. A heavy-lift fixture and its connection to the service deck remain open design questions.
+- The approved R8-pack is **46 × 10 × 18**. Use one linked proxy only in a review collection. The cargo and drones are spawned separately at runtime. Keep their scale at one.
+- Use a **60 × 64 clear aperture** in the XY plane at Z = +17. Split the roof along X = 0. Slide each half outward in X until its inner edge clears ±30. Allow a pocket for each leaf, roughly 31 m plus stops. This gives a nominal 122 m overall roof span including pockets. Two telescoping leaves per side are fine if their travel is supplied.
+- Leave X ±30, Y ±32 open from Z = −9 up to +60. Only the shut doors may cut this volume. At Z = −9 support the pack from underneath. No side clamps across the two Y faces. Park eight drones in the free side galleries, four per side. Each drone needs a 12 m straight approach along its face normal. The trial contact points are X ±10, Y ±5, Z ±5.4, relative to the pack. These are **trial** points. Do not drill the hero asset or add B1 sockets.
+- Reserve a straight approach above the roof through Z = +100, then a turn into an open flight lane. Keep the marked plume corridors clear of balconies and other outlets. Separate neighbouring simultaneous exits or mark a shared traffic lane for scheduling. Provide a simple collision proxy for every solid intrusion. No modeler needs to solve the flight.
+- Preserve the ring team's independent receiver. The 46 m load seats on ceramic pads, the drones clear, the two retainers close and four witness pins drive home. The factory has no part in that final animation.
+
+**Lessons from flight tests.** The original 7.4 m vertical spacing between adjacent drones left no room beyond FlightWeave's required separation. Keep the revised 10.8 m pitch. Allow the *entire width of each leaf* to disappear into its pocket. Half travel obstructs the pack ends. The temporary rig travels 30.48 m per side. Its gate controller checks the opening from the moving meshes. At full travel the 46 m article has 7 m to spare at each end inside the 60 m throat. A full plume and moving-structure check still belongs to the city integration.
+
+## Every factory handoff
+
+Use the same names under each unique root, with the factory ID in place of the example. On export preserve local matrices, pivots, metre units, handedness notes and applied scale. Mark all review-only geometry as excluded from the runtime collection.
+
+| Name under OT_pack | Purpose |
+|---|---|
+| Freight_Seat | Finished product origin and orientation in the rack |
+| Freight_Clear | Safe departure pose on the exit normal with the **whole** load clear |
+| Gate_L, Gate_R | Separate rigid meshes with closed and open transforms, stops and time in seconds |
+| Lamp_Hold, Lamp_Clear, Lamp_Work | Separately addressable emissive groups for warning, permission and interior light |
+| Keepout_Solid, Keepout_GateSweep | Simple collision shapes for fixed and moving structure |
+| Lane_Exit, Lane_Return | Non-rendering direction markers for the load and returning drones |
+| Camera_Sill | Optional suggested composition with a human scale reference |
+
+Deliver a .blend with source collections, a lightweight export, transforms for all moving groups, parent and socket list, and a plan plus side section showing the loaded, fully open and clear poses. Flag any mirrored or nonuniform transforms. Never bake the drones, cargo, plumes, status lights or flight timing into the city. Drive doors and visual signals from Unreal. Loom owns output queues, reservations and permission to depart. Check simultaneous neighbouring egress at blockout.
+
+## Truss factory · second interface
+
+Keep the [B1 receiving truss](https://loom.voyage/asset-diary/collimator/receiving-truss/) departure open on both Z faces. The article including joints spans **64.60 × 24.72 × 23.33 m**. Use the measured grip planes at Z ±11.22 with X ±14 and Y ±9. Leave 12 m of withdrawal beyond each drone's attached origin. A narrow central cradle and split or retractable floor leave the underside accessible. Reserve at least 76 × 42 m across the exit and 30 m on both Z sides for the initial check. Allow additional space for the approach fan. Keep the active truss origin at the frame datum, including the asymmetric hardware. Do not use the magnet layout here.
+
+## Source and scope
+
+The synced source lives under `Loom/04 Studio/Ashgrove/studio/handoffs`. See `Ring-Eight-G05-v01`, `Magnet-and-supports-G05-v01` and `Receiving-truss-B1-G05-v01`. Dimensions in the register describe the current geometry. In particular, deployed spans and distributed services are not necessarily shipping sizes. Block out flexible service envelopes for the other factories. Wait for a per-product pickup and exhaust check before freezing any other door size. No changes requested to the historic station, ring curvature or finished component masters.

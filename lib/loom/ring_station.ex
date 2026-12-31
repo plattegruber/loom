@@ -31,7 +31,9 @@ defmodule Loom.RingStation do
       RingHost.options({path <> ".flight", true}, Keyword.fetch!(opts, :key))
       |> Keyword.put(:store, {path <> ".flight", :workfront})
       |> Keyword.update!(:types, fn types ->
-        Map.put(types, "workfront", %{types["chord"] | events: %{}})
+        types
+        |> Map.put("workfront", %{types["chord"] | events: %{}})
+        |> Map.put("dipole", %{types["chord"] | events: %{}})
       end)
       |> Keyword.put(:transport, :tls_tunnel)
       |> Keyword.put(:port, Keyword.get(opts, :port, 14474))
@@ -108,7 +110,7 @@ defmodule Loom.RingWatch do
     status = ActorSync.status(Loom.RingSync)
     {ring, row} = sample(prior.ring, status)
     clear = is_list(row.withdrawal_m) and ring.installed[1] == Ring.part()
-    {line, projection} = RingLine.observe(prior.line, status, clear)
+    {line, projection} = Loom.OldTown.observe(prior.line, status, clear)
 
     pickup =
       if row.order == "secured/" <> Ring.grant(1) and is_nil(prior.pickup),
@@ -123,7 +125,12 @@ defmodule Loom.RingWatch do
 
     :ets.insert(__MODULE__, {:view, System.monotonic_time(:millisecond), view})
     dispatch(ring, row)
-    target = RingLine.order(line)
+    target = Loom.OldTown.survey(line)
+
+    if projection.dispatch do
+      :ok =
+        ActorSync.put_fields(Loom.RingSync, Loom.OldTown.id(), %{"order" => Loom.OldTown.visit()})
+    end
 
     if status.entities[RingLine.id()]["fields"]["order"] != target do
       :ok = ActorSync.put_fields(Loom.RingSync, RingLine.id(), %{"order" => target})

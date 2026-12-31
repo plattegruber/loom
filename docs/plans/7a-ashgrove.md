@@ -1,10 +1,10 @@
 # 7A · Who takes the first chord?
 
-**One powered commission.** Give the foreman one standing instruction to extend the outer ring. Leave currency, motivation systems and a fixed production rate out of 7A. Use the [new Ring Eight parts exclusively](../decisions.md#016--ashgrove-grows-from-installed-parts). Old Town is being rebuilt separately.
+**Two independent powered commissions.** Give the foreman one standing instruction to extend the outer ring. Leave currency, motivation systems and a fixed production rate out of 7A. Use the [new Ring Eight parts exclusively](../decisions.md#016--ashgrove-grows-from-installed-parts). Old Town is being rebuilt separately.
 
 ## Mission Control
 
-Open [Ashgrove](https://control.loom.voyage/ashgrove), then launch `Fly-Live-Ashgrove.cmd` in Perijove. The first Unreal grant starts the call. The hosted foreman owns one persistent job. Closing Unreal puts flight on hold. Reopening joins that same job, including its completed state. Opening the web page grants nothing. The [pickup replay](https://control.loom.voyage/ashgrove?view=pickup) follows the recorded trial, with separate pad timestamps and fuel readings.
+Open [Ashgrove](https://control.loom.voyage/ashgrove), then launch `Fly-Live-Ashgrove.cmd` in Perijove. The first Unreal grant starts the call. The hosted foreman tracks a truss for Bay 25 and a magnet for Bay 17. Closing Unreal puts flight on hold. Reopening joins that same job, including its completed state. Opening the web page grants nothing. The [pickup replay](https://control.loom.voyage/ashgrove?view=pickup) follows the recorded trial, with separate pad timestamps and fuel readings.
 
 Ring Eight runs alongside Argosy in its own ActorSync world. The workstation forwards loopback 14474 through the private network to 14475. The server keeps the flight checkpoint and foreman journal beside the snapshot with suffixes `.ring.flight` and `.ring.foreman`. The journal records the eight contacts before the foreman releases the rack. The web view reads a cached observation and shows missing samples as unavailable. For isolated development enable `LOOM_RING=1` with a local flight key. Stop any other Ring Eight launcher before using the same local port.
 
@@ -12,11 +12,19 @@ Ring Eight runs alongside Argosy in its own ActorSync world. The workstation for
 
 [Construction overview](https://control.loom.voyage/ashgrove) · [Truss delivery](https://control.loom.voyage/ashgrove?view=freight) · [Work orders](../../lib/loom/ring_line.ex)
 
-The overview covers a finite worksite of 25 adjacent bays at one of the four advancing ends. The first 24 have an initial survey of installed parts and partly travelled tools. Bay 24 holds B1-0001. Bay 25 is the incoming B1-0002 at socket 01. It needs acceptance of the joint and clearance of every drone before the welder may start. No other ring receives jobs. The kit advances at 0.12 degrees per pitch. The native 63.443 m spacing places the magnet datum at about 30.29 km radius. Two 60 degree spans are the starting geometry.
+The overview covers a finite worksite of 25 adjacent bays at one of the four advancing ends. The first 24 have an initial survey of installed parts. Bay 24 holds B1-0001. Bay 25 is the incoming B1-0002 at socket 01. It needs acceptance of the joint and clearance of every drone before the welder may start. No other ring receives jobs. The kit advances at 0.12 degrees per pitch. The native 63.443 m spacing places the magnet datum at about 30.29 km radius. Two 60 degree spans are the starting geometry.
 
-Each station records its first outstanding operation. The work order contains the cursor and granted duration for each station, in bay order. Zero duration means no tool. The Unreal return contains the matching cursor, elapsed milliseconds and remaining micrometres. Only the current workfront grant, matching order, completed stroke and a final error of at most 1.5 mm can add an acceptance. The journal saves each receipt under its bay and operation before publishing the next order. Grant loss pauses the fixtures. Occupied bays do not reset on view changes. The previous single-truss save upgrades in place, preserving its original order, flight and receipts.
+The hosted survey retains every recorded bay and receipt. The original guided fixture run is an offline scheduling study. The live launcher has retired the cranes. Parts wait for a real delivery. A truss receipt records one pinned seam. Welding and inspection still need their own crews. Other routes remain pending.
 
-The receiving yoke is welded and scanned, followed by the two bridges, saddle, magnet, retainers, cold lines and bus. The trial spaces chillers and radiators every four bays, docks every six and unoccupied districts every three. The local test, service plate, hatch and cowl frame precede the 29 individually addressed trays. Guided equipment uses kinematic strokes. Welding and continuity are tool passes, with no structural or electrical analysis. The only independent cargo flight in this watch is B1. There is no automatic fabrication, restocking or generation of another front on completion.
+## Old Town magnet works
+
+[City team handoff](7a-old-town.md) · [Bay 17](https://control.loom.voyage/ashgrove?bay=17)
+
+The temporary OT_pack cell is 330 m along +Y from the receiving saddle. It is an interface test. Old Town's eventual location is open. The finished magnet starts inside with a separate eight-vehicle crew. Loom issues OT_pack/17/001 to r8-pack-001. The moving body, including the eight DTs, starts at a provisional 176 tonnes. The pilot meters fuel from actual commands. There is no manufacturing clock, replenishment or shared drone pool yet.
+
+The doors open. Each bank approaches the Y face at X ±10, Z ±5.4 with FlightWeave and small jets. The shoe moves for two seconds, the catch for 1.5. Only then may the main engines fire. JetSelect drives the compound body out to +100 m, across to the ring, down to the 26 m hold and into the receiver. Braking ends in a constrained seat once alignment, speed and angular rate pass. The drones reverse the 3.5 second attachment cycle, withdraw 12 m, then the G05 retainers and four pins close. Loom verifies a 1.5 mm position bound, speed, orientation, order and crew evidence before crediting both operations. The temporary hall uses analytical clearance checks and has no collision response. Receiver strength and exhaust impingement have not been certified.
+
+Use 5 for the factory, 6 to follow the whole journey, 7 for the saddle and 9 for the locks. 4 shows the workfront, 8 the horn, and Left Ctrl plus 1–7 the detailed inspection sectors. 1 returns to the truss.
 
 Rings One to Five collect, Six and Seven are closed and idle. The taper and inner pitch counts are provisional. Each inner ring has a detailed inspection sector and a lower detail circumferential model. No legacy whole-station mesh is loaded. The diagram in Mission Control shows the entire selected workfront. Its counts exclude the rest of the station.
 

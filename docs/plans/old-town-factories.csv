@@ -1,0 +1,17 @@
+factory_id,product,local_span_x_m,local_span_y_m,local_span_z_m,measurement_basis,output
+OT_carriage,Pilot carriage,11.00,2.70,3.48,grip assembly only,Reusable carriage and rail hardware
+OT_chord,Receiving truss,64.60,24.72,23.33,including joints,B1 truss
+OT_bridge,Bearing bridge,31.61,33.22,32.31,one half in service layout,Port and starboard halves
+OT_pack,Magnet,46,10,18,sealed pack,One dipole
+OT_saddle,Saddle and retainers,60.18,9.13,23.92,seated assembly,Jaws and pins included
+OT_lines,Insulated lines,63.44,4.97,7.06,installed run,Cold lines
+OT_plant,Refrigeration plant,16.80,16.59,8.42,skid and pump,Chiller
+OT_bus,Power bus,63.65,0.97,1.92,installed run,Bus and isolators
+OT_test,Test instruments,4.62,1.53,2.71,installed assembly,Case probe beacon and needle
+OT_radiator,Radiator,16.35,9.31,8.98,rest position,Radiator and feet
+OT_plate,Service plate,61.26,3.14,2.68,installed span,Service plates
+OT_hatch,Inspection hatch,9.67,0.34,2.66,closed,Shutters track latch
+OT_camp,Travelling camp,37.51,14.03,13.41,train only,Reusable camp
+OT_dock,Service dock,11.36,16.81,6.95,landing and seal,Dock kit
+OT_district,District,61.95,13.38,34.66,assembled envelope,Foundation and court
+OT_cowl,Magnet armour,40.28,10.70,15.76,frame only,Frame and 29 tray variants

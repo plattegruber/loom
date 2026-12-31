@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 780" width="1200" height="780">
+<defs>
+ <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M0 40V0H40" stroke="#203641" fill="none"/></pattern>
+ <g id="pod" fill="#7ddfd1" stroke="#7ddfd1"><rect x="-8" y="-5" width="16" height="10" rx="2"/><path d="M-4 5L-6 9H6L4 5Z"/></g>
+ <g id="bank"><use href="#pod" x="-40" y="27"/><use href="#pod" x="40" y="27"/><path stroke="#7ddfd1" stroke-dasharray="4 3" d="M-40 36V70M40 36V70"/><use href="#pod" x="-40" y="75" opacity=".45"/><use href="#pod" x="40" y="75" opacity=".45"/></g>
+</defs>
+<rect width="1200" height="780" fill="#091822"/><rect x="24" y="112" width="1152" height="468" fill="url(#grid)"/>
+<g fill="#e2eff1" font-family="Segoe UI, sans-serif" font-size="18">
+<text x="40" y="55" font-size="32" font-weight="bold">OLD TOWN   /   Magnet works</text><text x="40" y="88" fill="#87b1c3">OT_pack     •     Dispatch cell     /     concept clearance study     /     metres     /     4 px per metre</text>
+<text x="45" y="150">01   PLAN    /    X horizontal · Y vertical</text><text x="661" y="150">02   SECTION    /    Y horizontal · +Z up</text>
+<g transform="translate(314,357)">
+<path d="M-120 -128H-244V128H-120ZM120 -128H244V128H120Z" fill="#203948" stroke="#668a9d"/>
+<rect x="-120" y="-128" width="240" height="256" fill="none" stroke="#7ddfd1" stroke-width="2"/>
+<path d="M0 -128V128" stroke="#fff" stroke-dasharray="6 5"/>
+<rect x="-92" y="-20" width="184" height="40" fill="#8c4227" stroke="#fbae73"/><use href="#bank"/><use href="#bank" transform="scale(1,-1)"/>
+<g text-anchor="middle"><text y="-142">60 clear in X</text><text y="6">46 × 10 pack</text><text x="-181" y="6">← pocket</text><text x="181" y="6">pocket →</text><text y="155">64 clear in Y</text></g></g>
+<g transform="translate(886,451)">
+<path d="M-128 -240V36H128V-240" fill="none" stroke="#7ddfd1" stroke-dasharray="7 4"/><path d="M-128 -68H128" stroke="#ffc279" stroke-dasharray="7 6"/>
+<path d="M-173 -68H-128V36H128V-68H173" fill="none" stroke="#69879a" stroke-width="8"/>
+<rect x="-20" y="-36" width="40" height="72" fill="#8c4227" stroke="#fbae73"/>
+<use href="#bank" transform="rotate(90) scale(.54 1)"/><use href="#bank" transform="rotate(-90) scale(.54 1)"/>
+<path d="M0 -45V-220M-8 -209L0 -221L8 -209" fill="none" stroke="#7ddfd1" stroke-width="2"/>
+<text x="14" y="-210">Exit</text><text x="11" y="-96">+17 roof</text><text x="-45" y="66">−9 seat</text><text x="-117" y="-5" font-size="15">12</text><text x="106" y="-5" font-size="15">12</text></g>
+<text x="42" y="629" fill="#7ddfd1">Eight DT-01s    /    two banks, two levels    /    ghost poses indicate standby 12 m outboard</text>
+<text x="42" y="673">Keep the roof opening clear of lights, rails and gantries. Reserve straight egress through Z +100.</text>
+<text x="42" y="715" fill="#87b1c3">The cargo dimensions are measured. Gate pockets, drone approaches and turn space are provisional.</text>
+</g></svg>
