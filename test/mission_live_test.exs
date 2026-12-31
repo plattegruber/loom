@@ -19,6 +19,28 @@ defmodule LoomWeb.MissionLiveTest do
     %{clock: now}
   end
 
+  test "watching Ring Eight or seeking the film cannot start a job", %{tmp_dir: dir} do
+    path = Path.join(dir, "commission")
+    station = start_supervised!({Loom.RingStation, key: "local-test", path: path, port: 0})
+    {_, pid, _, _} = List.keyfind(Supervisor.which_children(station), Loom.RingWatch, 0)
+    before = :sys.get_state(pid)
+    {:ok, viewer, _} = live(build_conn(), "/")
+    viewer |> element("#ring-link") |> render_click()
+    assert_patch(viewer, "/ashgrove")
+    assert has_element?(viewer, "#ring-state", "Waiting for Unreal")
+    assert has_element?(viewer, "#ring-pad-6", "Standby")
+    assert has_element?(viewer, "#ring-pad-6", "110.00 kg")
+    viewer |> element("#pickup-review") |> render_click()
+    assert_patch(viewer, "/ashgrove?view=pickup")
+    assert has_element?(viewer, "#ring-film video[src='/art/ring-pickup.mp4']")
+    refute has_element?(viewer, "#ring-state")
+    viewer |> element(".r-switch a[href='/ashgrove']") |> render_click()
+    send(viewer.pid, :refresh)
+    assert has_element?(viewer, "#ring-state", "Waiting for Unreal")
+    assert :sys.get_state(pid) == before
+    refute File.exists?(path <> ".foreman")
+  end
+
   test "receiver tuning and the five-caller drill are local to a viewer" do
     before = Loom.Watch.read()
     {:ok, viewer, _} = live(build_conn(), "/")

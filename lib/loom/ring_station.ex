@@ -1,0 +1,190 @@
+defmodule Loom.RingStation do
+  @moduledoc """
+  Supervises the persistent freight watch separately from Argosy. A private
+  tunnel carries the Ring Eight protocol. The web endpoint only observes it.
+  """
+  use Supervisor
+  alias Loom.{RingHost, RingWatch}
+
+  @spec children(binary() | nil) :: [Supervisor.child_spec() | {module(), keyword()}]
+  def children(key) do
+    if key && (System.get_env("FLY_MACHINE_ID") || System.get_env("LOOM_RING") == "1") do
+      [
+        {__MODULE__,
+         key: key,
+         path: Application.fetch_env!(:loom, :snapshot) <> ".ring",
+         private: !!System.get_env("FLY_MACHINE_ID")}
+      ]
+    else
+      []
+    end
+  end
+
+  def start_link(opts), do: Supervisor.start_link(__MODULE__, opts)
+
+  @impl true
+  def init(opts) do
+    path = Keyword.fetch!(opts, :path)
+    RingWatch.prepare()
+
+    sync =
+      RingHost.options({path <> ".flight", true}, Keyword.fetch!(opts, :key))
+      |> Keyword.put(:transport, :tls_tunnel)
+      |> Keyword.put(:port, Keyword.get(opts, :port, 14474))
+
+    ingress = if opts[:private], do: [{Loom.FlightPort, private: 14475, host: 14474}], else: []
+
+    Supervisor.init([{ActorSync, sync}, {RingWatch, path: path <> ".foreman"}] ++ ingress,
+      strategy: :rest_for_one
+    )
+  end
+end
+
+defmodule Loom.RingWatch do
+  @moduledoc """
+  Sole foreman writer. The watch saves the assignment and the contact evidence
+  before issuing flight authority. A lost reply is retried from the journal.
+  Mission Control reads a cached sample and cannot advance the watch.
+  """
+  use GenServer
+  alias Loom.{Ring, RingHost, Flight, Mass}
+
+  def start_link(opts), do: GenServer.start_link(__MODULE__, opts)
+
+  @doc "Load the term vocabulary before opening either safe binary checkpoint."
+  @spec prepare() :: :ok
+  def prepare do
+    Enum.each(
+      [
+        ActorSync.World,
+        Ring,
+        RingHost,
+        Ring.Crew,
+        Ring.Call,
+        Loom.Vehicle,
+        Mass,
+        Loom.FuelTank,
+        Loom.Radio.Frequency,
+        Loom.Radio.Receiver
+      ],
+      &Code.ensure_loaded!/1
+    )
+  end
+
+  @doc "Last observed freight state, or nil while the station is unavailable."
+  @spec read() :: map() | nil
+  def read do
+    case :ets.lookup(__MODULE__, :view) do
+      [{:view, t, view}] -> if System.monotonic_time(:millisecond) - t < 3000, do: view
+      [] -> nil
+    end
+  rescue
+    ArgumentError -> nil
+  end
+
+  @impl true
+  def init(opts) do
+    path = Keyword.fetch!(opts, :path)
+
+    state =
+      if File.exists?(path), do: Flight.load(path), else: %{ring: Ring.for_pickup(), pickup: nil}
+
+    :ets.new(__MODULE__, [:named_table, :protected, read_concurrency: true])
+    {:ok, {path, state}, {:continue, :observe}}
+  end
+
+  @impl true
+  def handle_continue(:observe, state), do: handle_info(:observe, state)
+
+  @impl true
+  def handle_info(:observe, {path, prior}) do
+    {ring, row} = sample(prior.ring, ActorSync.status(Loom.RingSync))
+
+    pickup =
+      if row.order == "secured/" <> Ring.grant(1) and is_nil(prior.pickup),
+        do: %{at: row.at, pads: row.pads, burn_g: row.burn_g},
+        else: prior.pickup
+
+    next = %{ring: ring, pickup: pickup}
+    if next != prior, do: Flight.save(path, next)
+    view = Map.merge(row, %{pickup: pickup, log: ring.log, pending: ring.pending})
+    :ets.insert(__MODULE__, {:view, System.monotonic_time(:millisecond), view})
+    dispatch(ring, row)
+    Process.send_after(self(), :observe, 200)
+    {:noreply, {path, next}}
+  end
+
+  @doc "Project one authoritative observation. Used by both the service and workstation."
+  @spec sample(Ring.t(), map()) :: {Ring.t(), map()}
+  def sample(prior, status) do
+    e = status.entities[RingHost.id()]
+    owner = status.owners[RingHost.id()]
+    at = div(status.at, 1000)
+
+    ring =
+      if owner == :physics and prior.log == [] and is_nil(prior.pending),
+        do: Ring.start(prior, at),
+        else: prior
+
+    ring = Ring.advance(ring, at)
+    order = e["fields"]["order"]
+    progress = e["fields"]["progress"]
+
+    {step, reading, ring} =
+      case RingHost.meters(progress) do
+        :invalid -> {"hold", [], ring}
+        {leg, values} -> {leg, values, Ring.meter(ring, values)}
+      end
+
+    ring =
+      case order do
+        "installed/" <> tag -> ring |> Ring.secured(tag) |> Ring.accept(tag)
+        "secured/" <> tag -> Ring.secured(ring, tag)
+        _ -> Ring.secured(ring, order)
+      end
+
+    cleared = RingHost.withdrawal(progress)
+    pads = RingHost.pads(progress)
+    locks = Enum.count(pads, &match?([_, 3, 3500 | _], &1))
+    ring = if cleared, do: Ring.clear(ring), else: ring
+    m = e["motion"]
+
+    row = %{
+      at: at,
+      owner: owner,
+      stage: step,
+      pads: pads,
+      locked: locks,
+      load: ring.crew.load,
+      withdrawal_m: cleared,
+      order: order,
+      position_m: m["p"],
+      speed_mps: :math.sqrt(Enum.sum(Enum.map(m["v"], &(&1 * &1)))),
+      fuel_g:
+        for(
+          i <- 1..8,
+          do: ring.crew.members["r8-dt-#{i}"] |> Loom.Vehicle.fuel() |> Mass.to_grams()
+        ),
+      burn_g: Enum.map(reading, &Mass.to_grams/1),
+      installed: ring.installed,
+      speaking: if(ring.pending, do: ring.pending.words),
+      last_heard: if(ring.log != [], do: hd(ring.log).words)
+    }
+
+    {ring, row}
+  end
+
+  @doc "Publish a journalled instruction only at the two allowed handoffs."
+  @spec dispatch(Ring.t(), map()) :: :ok
+  def dispatch(ring, row) do
+    target = Ring.instruction(ring)
+
+    if (row.order == "waiting" and target != "waiting") or
+         (row.order == "secured/" <> Ring.grant(1) and target == Ring.grant(1) and
+            row.stage == "9" and row.locked == 8) do
+      :ok = ActorSync.put_fields(Loom.RingSync, RingHost.id(), %{"order" => target})
+    end
+
+    :ok
+  end
+end

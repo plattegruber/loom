@@ -92,9 +92,41 @@ const Gallery = {
   }
 }
 
+// Observations from the 30 fps pickup film. Playback is local to this viewer.
+const RingReplay = {
+  mounted() {
+    const video = this.el.querySelector("video")
+    const rows = this.el.querySelectorAll("[data-pad]")
+    const markers = [[646,751,10752],[742,847,13126],[702,807,12119],[700,805,12284],[718,823,12678],[728,833,13132],[795,900,14353],[778,883,14664]]
+    const update = () => {
+      const frame = Math.floor(video.currentTime*30 + .001)
+      let count = 0
+      rows.forEach((row,i)=>{
+        const [seat, lock, grams] = markers[i]
+        const locked = frame >= lock
+        if (locked) count++
+        row.classList.toggle("secured", locked)
+        row.querySelector("strong").textContent = locked ? "Locked" :
+          frame < seat ? "Flying" : frame < seat+60 ? "Extending" : "Latching"
+        row.querySelector("small").textContent = locked ? (grams/1000).toFixed(2)+" kg" : "—"
+      })
+      this.el.querySelector("[data-count]").textContent = count+" / 8"
+      this.el.querySelector("[data-decision]").textContent = frame >= 919 ?
+        "The pilot has control. The eight drones used 103.108 kg before lift." :
+        count === 8 ? "All eight locked. Waiting for custody." : "The rack holds the truss. Fuel used appears at lock."
+    }
+    this.el.querySelectorAll("[data-seek]").forEach(b=>b.onclick=()=>{
+      video.currentTime=Number(b.dataset.seek)
+      video.play().catch(()=>{})
+    })
+    video.ontimeupdate=video.onseeked=update
+    update()
+  }
+}
+
 const token = document.querySelector('meta[name="csrf-token"]').content
 const live = new window.LiveView.LiveSocket("/live", window.Phoenix.Socket, {
   params: {_csrf_token: token},
-  hooks: {Radio, Gallery, RouteChart: window.RouteChart}
+  hooks: {Radio, Gallery, RingReplay, RouteChart: window.RouteChart}
 })
 live.connect()

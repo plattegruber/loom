@@ -34,6 +34,15 @@ defmodule LoomWeb.MissionLive do
   @impl true
   def handle_params(params, _uri, socket) do
     case socket.assigns.live_action do
+      :ashgrove ->
+        {:noreply,
+         assign(socket,
+           selected: nil,
+           projection: nil,
+           ring: Loom.RingWatch.read(),
+           review: params["view"] == "pickup"
+         )}
+
       :radio ->
         {:noreply,
          assign(socket, selected: nil, projection: nil, drill: nil, station: -1, band: "both")}
@@ -73,6 +82,11 @@ defmodule LoomWeb.MissionLive do
   end
 
   @impl true
+  def handle_info(:refresh, %{assigns: %{live_action: :ashgrove}} = socket) do
+    Process.send_after(self(), :refresh, 250)
+    {:noreply, assign(socket, ring: Loom.RingWatch.read(), now: System.system_time(:second))}
+  end
+
   def handle_info(:refresh, socket) do
     refresh_later()
     {:noreply, observe(socket)}
@@ -172,6 +186,7 @@ defmodule LoomWeb.MissionLive do
 
     assign(socket,
       world: world,
+      ring: Loom.RingWatch.read(),
       flight: Loom.Flight.linked(sync),
       workers: if(sync, do: sync.owners, else: %{}),
       tug: Loom.Return.survey(sync),

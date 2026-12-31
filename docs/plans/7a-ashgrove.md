@@ -1,6 +1,12 @@
 # 7A · Who takes the first chord?
 
-**One powered commission in a local watch.** Give the foreman one standing instruction to extend the outer ring. Leave currency, motivation systems and a fixed production rate out of 7A. Use the [new Ring Eight parts exclusively](../decisions.md#016--ashgrove-grows-from-installed-parts). Old Town is being rebuilt separately.
+**One powered commission.** Give the foreman one standing instruction to extend the outer ring. Leave currency, motivation systems and a fixed production rate out of 7A. Use the [new Ring Eight parts exclusively](../decisions.md#016--ashgrove-grows-from-installed-parts). Old Town is being rebuilt separately.
+
+## Mission Control
+
+Open [Ashgrove](https://control.loom.voyage/ashgrove), then launch `Fly-Live-Ashgrove.cmd` in Perijove. The first Unreal grant starts the call. The hosted foreman owns one persistent job. Closing Unreal puts flight on hold. Reopening joins that same job, including its completed state. Opening the web page grants nothing. The [pickup replay](https://control.loom.voyage/ashgrove?view=pickup) follows the recorded trial, with separate pad timestamps and fuel readings.
+
+Ring Eight runs alongside Argosy in its own ActorSync world. The workstation forwards loopback 14474 through the private network to 14475. The server keeps the flight checkpoint and foreman journal beside the snapshot with suffixes `.ring.flight` and `.ring.foreman`. The journal records the eight contacts before the foreman releases the rack. The web view reads a cached observation and shows missing samples as unavailable. For isolated development enable `LOOM_RING=1` with a local flight key. Stop any other Ring Eight launcher before using the same local port.
 
 ## Pickup from the temporary rack
 
@@ -22,7 +28,7 @@ The [foreman and crew](../../lib/loom/ring.ex) share the radio survey and airtim
 
 Use `node scripts/check_ring_watch.cjs <directory> [resumed-directory ...]` to review completed or interrupted local watches. It checks authority and fuel continuity and summarizes observed results, including an open job with zero receipts. The film clock starts at lift. The four transmissions occur before the first captured frame.
 
-The first trial starts with the shoes locked. The body has an approximate inertia tensor, collision responses disabled and a tolerance-based capture. The retreat uses one translation axis per drone. The pin animation models locking without measuring structural loads. Reconnection restores the last committed flight sample and restarts local controller history. The next work includes swept clearance, independent departure and exposing the foreman's evidence in Mission Control.
+The first trial starts with the shoes locked. The body has an approximate inertia tensor, collision responses disabled and a tolerance-based capture. The retreat uses one translation axis per drone. The pin animation models locking without measuring structural loads. Reconnection restores the last committed flight sample and restarts local controller history. The next work includes swept clearance and independent departure.
 
 Run `Fly-Ring-Front.cmd` in Perijove. The temporary freight rack and work platform expose `Freight_Seat`, `Freight_Clear` and `R8_Seat` for the next adapter. Their local separation is for inspection only. Keys 1–8 select independent poses. M toggles free flight. The models give the freight team room to work while the city is in development. Changing camera poses has no effect on custody or construction.
 

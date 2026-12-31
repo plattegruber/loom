@@ -1,13 +1,13 @@
 defmodule Loom.FlightPort do
   @moduledoc "Private Fly WireGuard ingress to the loopback-only ActorSync listener."
   use Task, restart: :permanent
-  def start_link(_), do: Task.start_link(&listen/0)
+  def start_link(opts), do: Task.start_link(fn -> listen(opts) end)
 
-  defp listen do
+  defp listen(opts) do
     {:ok, ip} = :inet.getaddr(~c"fly-local-6pn", :inet6)
 
     {:ok, s} =
-      :gen_tcp.listen(14472, [
+      :gen_tcp.listen(Keyword.get(opts, :private, 14472), [
         :inet6,
         :binary,
         ip: ip,
@@ -16,10 +16,10 @@ defmodule Loom.FlightPort do
         nodelay: true
       ])
 
-    accept(s)
+    accept(s, Keyword.get(opts, :host, 14471))
   end
 
-  defp accept(s) do
+  defp accept(s, port) do
     {:ok, peer} = :gen_tcp.accept(s)
 
     {:ok, pid} =
@@ -29,7 +29,7 @@ defmodule Loom.FlightPort do
             {:ok, local} =
               :gen_tcp.connect(
                 {127, 0, 0, 1},
-                14471,
+                port,
                 [:binary, active: false, nodelay: true],
                 3000
               )
@@ -43,7 +43,7 @@ defmodule Loom.FlightPort do
       end)
 
     if :gen_tcp.controlling_process(peer, pid) == :ok, do: send(pid, :go)
-    accept(s)
+    accept(s, port)
   end
 
   defp pump(a, b) do

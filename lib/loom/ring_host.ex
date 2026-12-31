@@ -1,6 +1,6 @@
 defmodule Loom.RingHost do
   @moduledoc """
-  Isolated Ring Eight commissioning world. One rigid compound owns the eight
+  Ring Eight commissioning world. One rigid compound owns the eight
   attached engines. Its in-flight checkpoint and signed installation are
   stored by ActorSync. The foreman journal stores decisions and fuel ledgers.
   """
@@ -57,14 +57,16 @@ defmodule Loom.RingHost do
   end
 
   @impl true
-  def load(path) do
+  def load(path) when is_binary(path), do: load({path, System.get_env("RING_PICKUP") == "1"})
+
+  def load({path, pickup}) do
     if File.exists?(path) do
       Loom.Flight.load(path)
     else
       e = initial(System.system_time(:millisecond))
 
       e =
-        if System.get_env("RING_PICKUP") == "1",
+        if pickup,
           do: put_in(e, ["fields", "progress"], "8/0/0/0/0/0/0/0/0"),
           else: e
 
@@ -73,6 +75,7 @@ defmodule Loom.RingHost do
   end
 
   @impl true
+  def save({path, _}, data), do: Loom.Flight.save(path, data)
   def save(path, data), do: Loom.Flight.save(path, data)
 
   @impl true

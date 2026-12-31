@@ -137,6 +137,7 @@ defmodule LoomWeb.Instruments do
     "quay" => "M3 4h7v7H3z M14 4h7v7h-7z M3 15h7v5H3z M14 15h7v5h-7z",
     "ship" => "M12 3 3 21l9-5 9 5z M12 3v13",
     "plot" => "M3 19h18 M3 14l6-6 4 4 7-8 M15 4h5v5",
+    "ring" => "M12 2a10 10 0 1 0 10 10M12 6a6 6 0 1 0 6 6M12 2v4M18 12h4M2 12h4M12 18v4",
     "expand" => "M3 9V4h6m6 0h6v5m0 6v5h-6m-6 0H3v-5",
     "close" => "M5 5l14 14M5 19 19 5",
     "antenna" =>

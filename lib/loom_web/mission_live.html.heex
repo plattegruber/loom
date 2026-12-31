@@ -11,16 +11,29 @@
       <.link patch="/returns" aria-current={@live_action == :returns && "page"}><.icon name="ship" />Returns</.link>
       <.link patch="/refinery" aria-current={@live_action == :refinery && "page"}><.icon name="fuel" />Refinery</.link>
       <.link patch="/works" aria-current={@live_action == :works && "page"}><.icon name="ship" />Works</.link>
+      <.link patch="/ashgrove" aria-current={@live_action == :ashgrove && "page"}><.icon name="ring" />Ashgrove</.link>
       <.link patch="/forecast" aria-current={@live_action == :forecast && "page"}><.icon name="plot" />Forecast</.link>
     </nav>
     <div class="system">
-      <span class="connection"><i></i><span class="online">{if @flight,
+      <span
+        :if={@live_action == :ashgrove}
+        class={["connection", (@review || !@ring || @ring.owner != :physics) && "warn"]}
+      ><i></i><span class="online">{cond do
+        @review -> "Recording"
+        !@ring -> "Unavailable"
+        @ring.owner == :physics -> "UE connected"
+        true -> "UE offline"
+      end}</span><span class="offline">Link lost</span></span>
+      <span :if={@live_action != :ashgrove} class="connection"><i></i><span class="online">{if @flight,
         do: "UE · #{@flight}/#{@grants}",
         else: "Live · 1×"}</span><span class="offline">Link lost</span></span>
       <time>{utc(@now)} <span>UTC</span></time>
     </div>
   </header>
-  <main>
+  <main :if={@live_action == :ashgrove} id="ashgrove">
+    <LoomWeb.RingPanel.station ring={@ring} review={@review} />
+  </main>
+  <main :if={@live_action != :ashgrove}>
     <div class="deck">
       <%= case @live_action do %>
         <% :quay -> %>
@@ -37,6 +50,9 @@
             Dredger 07 · Off watch <span>Departure receipt →</span>
           </.link>
           <.reserves world={@world} promised={@promised} />
+          <.link patch="/ashgrove" class="panel return-call" id="ring-link">Ashgrove · Ring Eight<span>{LoomWeb.RingPanel.label(
+            @ring
+          )} →</span></.link>
           <.link
             :if={map_size(@world.argosy.raw_ice) > 0}
             class="panel return-call"
@@ -89,7 +105,10 @@
       skiffs={@world.skiffs}
     />
   </main>
-  <footer>
+  <footer :if={@live_action == :ashgrove}>
+    <span>LOOM &nbsp; / &nbsp; ASHGROVE</span><span>Outer ring &nbsp; · &nbsp; Socket 01</span>
+  </footer>
+  <footer :if={@live_action != :ashgrove}>
     <span>LOOM &nbsp; / &nbsp; {if @flight,
       do: "ACTOR SYNC · #{@flight}/#{@grants} IN UNREAL",
       else: "V0.0.1"}</span><span>Argosy &nbsp; · &nbsp; Fuel works</span>

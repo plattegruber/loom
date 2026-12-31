@@ -23,6 +23,7 @@ defmodule LoomWeb.Router do
     live "/refinery", LoomWeb.MissionLive, :refinery
     live "/returns", LoomWeb.MissionLive, :returns
     live "/works", LoomWeb.MissionLive, :works
+    live "/ashgrove", LoomWeb.MissionLive, :ashgrove
     live "/forecast", LoomWeb.MissionLive, :forecast
   end
 end

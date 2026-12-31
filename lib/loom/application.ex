@@ -14,7 +14,7 @@ defmodule Loom.Application do
            tank_bank: true,
            path: Application.fetch_env!(:loom, :snapshot),
            physical: not is_nil(key)}
-        ] ++ Loom.Flight.children(key)
+        ] ++ Loom.Flight.children(key) ++ Loom.RingStation.children(key)
       else
         []
       end
