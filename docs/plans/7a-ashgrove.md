@@ -1,6 +1,8 @@
 # 7A · Who takes the first chord?
 
-**Direction agreed. Implementation pending.** Give the foreman one standing instruction to extend the outer ring. Leave currency, motivation systems and a fixed production rate out of 7A. Use the [new Ring Eight parts exclusively](../decisions.md#016--ashgrove-grows-from-installed-parts). Old Town is being rebuilt separately.
+**Direction agreed. Unreal fit inspection available. Live commission pending.** Give the foreman one standing instruction to extend the outer ring. Leave currency, motivation systems and a fixed production rate out of 7A. Use the [new Ring Eight parts exclusively](../decisions.md#016--ashgrove-grows-from-installed-parts). Old Town is being rebuilt separately.
+
+Run `Fly-Ring-Front.cmd` in Perijove. The temporary freight rack and work platform expose `Freight_Seat`, `Freight_Clear` and `R8_Seat` for the next adapter. Their local separation is for inspection only. Keys 1–8 select independent poses. M toggles free flight. The models give the freight team room to work while the city is in development. Changing camera poses has no effect on custody or construction.
 
 Start with one installed B1 truss and one available B1 truss within local radio range. For the first flight trial the available part can begin in a supported hold with its eight DT-01s attached, awaiting authority to move. This initial condition lets us test the join without inventing a loading dock or claiming a pickup occurred. Allocate distinct persistent identities to the two trusses. Do not spawn a replacement at the seam.
 
