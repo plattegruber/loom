@@ -28,7 +28,7 @@ defmodule Loom.Propellant do
   # pump connections are eligible for catch-up. A deadline cannot move a ship.
   @spec advance(Loom.Universe.t(), integer()) :: Loom.Universe.t()
   def advance(w, t) do
-    w = Loom.Flight.hold(w)
+    w = w |> Loom.QuayRadio.advance(t) |> Loom.Flight.hold()
 
     Enum.reduce(w.skiffs, w, fn
       %{activity: %Refueling{phase: :fueling}} = s, acc -> pump(acc, s, t)
@@ -78,6 +78,8 @@ defmodule Loom.Propellant do
 
   @spec meter(Loom.Universe.t(), map(), integer()) :: Loom.Universe.t()
   def meter(w, readings, t) do
+    w = Loom.QuayRadio.advance(w, t)
+
     ships =
       Enum.map(w.skiffs, fn s ->
         case readings[s.id] do
@@ -92,25 +94,15 @@ defmodule Loom.Propellant do
     decide(%{w | skiffs: ships}, t)
   end
 
-  # Collect the pilots' requests before Argosy allocates any lanes.
+  # The watch can route a call without exposing the roster or range graph to a pilot.
   defp decide(w, t) do
-    due = Enum.filter(w.skiffs, &(Skiff.next_action(&1) == {:request_fuel, :low_reserve}))
-
-    if due == [] do
-      w
-    else
-      Enum.reduce(due, %{w | at: t}, fn s, acc ->
-        acc
-        |> Loom.Universe.replace(%{s | activity: Refueling.request(t)})
-        |> Loom.Universe.transmit(
-          s.id,
-          "Skiff #{s.id}",
-          "Low propellant. Requesting #{label(Mass.to_kg(Vehicle.fuel_needed(s.vehicle)))} kg."
-        )
-      end)
-      |> Argosy.assign_hangars()
-      |> Loom.Flight.hold()
-    end
+    w.skiffs
+    |> Enum.filter(
+      &(Skiff.next_action(&1) == {:request_fuel, :low_reserve} and
+          Loom.Radio.reachable?(w.air, &1.id))
+    )
+    |> Enum.sort_by(& &1.id)
+    |> Enum.reduce(w, fn s, acc -> Loom.QuayRadio.request(%{acc | at: t}, s, t) end)
   end
 
   def test_low(w, id, t) do

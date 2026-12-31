@@ -17,13 +17,27 @@ defmodule LoomWeb.MissionLive do
 
     {:ok,
      socket
-     |> assign(stills: @stills, frame: 0, selected: nil, paused: nil, projection: nil, offset: 0)
+     |> assign(
+       stills: @stills,
+       frame: 0,
+       selected: nil,
+       paused: nil,
+       projection: nil,
+       offset: 0,
+       station: -1,
+       band: "both",
+       drill: nil
+     )
      |> observe()}
   end
 
   @impl true
   def handle_params(params, _uri, socket) do
     case socket.assigns.live_action do
+      :radio ->
+        {:noreply,
+         assign(socket, selected: nil, projection: nil, drill: nil, station: -1, band: "both")}
+
       :quay ->
         {:noreply, assign(socket, selected: nil, projection: nil)}
 
@@ -89,6 +103,32 @@ defmodule LoomWeb.MissionLive do
   end
 
   def handle_event("test_low", _, socket), do: {:noreply, socket}
+
+  def handle_event(
+        "receiver",
+        %{"station" => station, "band" => band},
+        %{assigns: %{live_action: :radio}} = socket
+      )
+      when band in ["both", "calls", "tower"] do
+    max_id = if socket.assigns.drill, do: 5, else: length(socket.assigns.world.skiffs)
+
+    case Integer.parse(station) do
+      {id, ""} when id >= -1 and id <= max_id ->
+        {:noreply, assign(socket, station: id, band: band)}
+
+      _ ->
+        {:noreply, socket}
+    end
+  end
+
+  def handle_event("drill", %{"mode" => mode}, %{assigns: %{live_action: :radio}} = socket) do
+    now = System.system_time(:second)
+
+    {:noreply,
+     assign(socket, drill: if(mode == "start", do: now), now: now, station: -1, band: "both")}
+  end
+
+  def handle_event(event, _, socket) when event in ["drill", "receiver"], do: {:noreply, socket}
 
   def handle_event("frame", %{"index" => index}, socket) do
     frame = Enum.find(0..(length(@stills) - 1), socket.assigns.frame, &(to_string(&1) == index))

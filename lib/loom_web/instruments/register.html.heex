@@ -33,7 +33,9 @@
         >
           <div class="bay-heading mono">
             H{pad(id)}
-            <span>{if ship.due_at, do: "#{max(ship.due_at - @now, 0)}s", else: "Flight"}</span>
+            <span>{if ship.due_at,
+              do: "#{max(ship.due_at - @now, 0)}s",
+              else: if(ship.phase == :reserved, do: "Radio", else: "Flight")}</span>
           </div>
           <div class="craft-line">
             <div>

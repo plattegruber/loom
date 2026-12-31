@@ -198,6 +198,11 @@ defmodule Loom.Watch do
     {:reply, :ok, commit(state, w)}
   end
 
+  def handle_call({:meters, readings, positions}, from, %{physical: true} = state) do
+    world = update_in(state.world.air, &Loom.Radio.survey(&1, positions)).world
+    handle_call({:meters, readings}, from, commit(state, world))
+  end
+
   def handle_call({:meters, readings}, _from, %{physical: true} = state) do
     t = state.clock.()
     w = state.world |> Loom.Propellant.meter(readings, t) |> Loom.Flight.advance(t)

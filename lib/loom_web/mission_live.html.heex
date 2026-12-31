@@ -48,6 +48,8 @@
           <span>Welder and proof team →</span></.link>
           <.register lanes={@lanes} now={@now} />
           <.queue queue={@queue} hold={@hold} now={@now} />
+        <% :radio -> %>
+          <.receiver desk={@world} now={@now} drill={@drill} station={@station} band={@band} />
         <% :fleet -> %>
           <.fleet
             flight={@flight}
@@ -79,6 +81,9 @@
     </div>
     <.radio
       messages={@paused || @world.radio}
+      air={@world.air}
+      now={@now}
+      monitor={@live_action == :radio}
       paused={@paused != nil}
       selected={@selected}
       skiffs={@world.skiffs}

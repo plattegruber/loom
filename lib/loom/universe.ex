@@ -10,6 +10,7 @@ defmodule Loom.Universe do
     maintenance: %{},
     post_a: %{},
     post_b: %{},
+    air: %Loom.Radio{},
     radio: []
   ]
 
@@ -21,6 +22,7 @@ defmodule Loom.Universe do
           maintenance: map(),
           post_a: map(),
           post_b: map(),
+          air: Loom.Radio.t(),
           radio: [map()]
         }
 

@@ -438,3 +438,35 @@ article:first-child p { color:var(--text) }
 .crew-card h2{margin:18px 0 4px}
 .crew-card .metric{font-size:11px}
 @media(max-width:740px){#maintenance header{background-image:linear-gradient(0deg,#060a0fe6,#060a0f70),url(/art/proof-team.webp)}}
+
+/* Local service receiver */
+.radio-link, .receiver header, .rx-buttons, .rx-head, .rx-lane {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.radio-link {padding:11px var(--pad);font-size:13px;color:var(--blue);background:#17202b}
+.radio-link:hover {background:#202d3c}
+.radio-link .mono {font-size:10px;letter-spacing:.05em;text-transform:uppercase}
+.receiver {padding:var(--pad)}
+.receiver header, .rx-buttons, .rx-head {flex-wrap:wrap}
+.receiver h1 {font-size:clamp(24px,3vw,34px);margin:6px 0;letter-spacing:-.04em}
+#radio-drill {border-radius:6px;background:var(--amber);color:#17191c;font-size:13px;font-weight:600;padding:10px 14px}
+#radio-drill:hover {background:#ffd5aa}
+#receiver-dial {display:grid;grid-template-columns: minmax(0,2fr) minmax(0,3fr);gap:12px;margin:18px 0}
+#receiver-dial label {display:grid;gap:7px;color:var(--dim);font-size:12px;min-width:0}
+#receiver-dial select {width:100%;min-width:0}
+.rx-head {border-top:1px solid var(--edge);padding:17px 0 13px;color:var(--mint);letter-spacing:.07em;font-size:11px;text-transform:uppercase}
+.rx-lanes {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,178px),1fr));gap:6px}
+.rx-lane {border-left:2px solid #37414a;background:#181e25;padding:10px;font-size:12px}
+.rx-lane b {font-weight:450;color:var(--dim);font-size:12px}
+.rx-lane.talking {border-color:var(--amber)}
+.rx-lane.talking b {color:var(--amber)}
+.rx-board p,.rx-empty {margin:16px 0 0;color:var(--soft);font-size:13px;line-height:1.55}
+#drill-done {color:var(--mint)}
+.air-log h2 {padding:16px var(--pad)}
+.air-log article,.rx-empty {padding:16px var(--pad);position:relative}
+.air-log .air-live {background:linear-gradient(90deg,#18302c,#111c21)}
+.air-log .air-live > div:first-child {color:var(--mint)}
+.air-log .air-info {font-size:11px;color:var(--dim);font-weight:400;margin:9px 0 0 19px}
+.air-live progress {appearance:none;display:block;border:0;height:3px;width:100%;position:absolute;bottom:0;left:0;background:#213239}
+.air-live progress::-webkit-progress-bar {background:#213239}
+.air-live progress::-webkit-progress-value {background:var(--mint);transition:width 1s linear}
+.air-live progress::-moz-progress-bar {background:var(--mint)}
+@media(max-width:600px){#receiver-dial{grid-template-columns:1fr}.rx-head{font-size:10px}.air-log article>div{flex-wrap:wrap}}

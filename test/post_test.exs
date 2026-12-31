@@ -58,6 +58,9 @@ defmodule Loom.PostTest do
     assert :hold == GenServer.call(p, {:flight, pick, "collected"})
     assert Post.cargo_kg(current.(p)) == 96
     assert :ok == GenServer.call(p, {:test_low, 1})
+    assert current.(p).activity.phase == :waiting
+    GenServer.stop(p)
+    {:ok, p} = Watch.start_link(Keyword.put(opts, :clock, fn -> 110 end))
     assert current.(p).activity.phase == :approaching
     assert :hold == GenServer.call(p, {:flight, Flight.visit(current.(p)), "delivered"})
     assert :confirmed == GenServer.call(p, {:flight, Flight.visit(current.(p)), "docked"})

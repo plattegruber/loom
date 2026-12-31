@@ -122,16 +122,20 @@ defmodule Loom.Argosy do
         {:cont, world}
 
       {:ok, lane} ->
-        ship = Enum.find(world.skiffs, &(&1.id == customer.id))
-        reservation = Refueling.reserve(ship.activity, lane)
-        cleared = %{ship | activity: %{reservation | due_at: world.at + 10 + lane}}
+        if customer.id in world.air.open do
+          {:cont, Loom.QuayRadio.offer(world, customer.id, lane)}
+        else
+          ship = Enum.find(world.skiffs, &(&1.id == customer.id))
+          reservation = Refueling.reserve(ship.activity, lane)
+          cleared = %{ship | activity: %{reservation | due_at: world.at + 10 + lane}}
 
-        next =
-          world
-          |> replace(cleared)
-          |> transmit(customer.id, "Watch", "Skiff #{customer.id}, cleared to H#{lane}.")
+          next =
+            world
+            |> replace(cleared)
+            |> transmit(customer.id, "Watch", "Skiff #{customer.id}, cleared to H#{lane}.")
 
-        {:cont, next}
+          {:cont, next}
+        end
 
       {:error, _} ->
         {:halt, world}

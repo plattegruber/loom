@@ -37,6 +37,15 @@
     )} kg</strong>
   </div>
   <%= cond do %>
+    <% Loom.Radio.commitment(@desk.air,@ship.id) -> %>
+      <div>
+        <div class="metric">Service radio</div><strong>{if Loom.Radio.commitment(
+                                                             @desk.air,
+                                                             @ship.id
+                                                           ) == :calling,
+                                                           do: "Calling Argosy",
+                                                           else: "Awaiting readback"}</strong>
+      </div>
     <% @ship.activity.phase == :waiting -> %>
       <div>
         <div class="metric">
@@ -143,6 +152,15 @@
         Connected to H{pad(Loom.Skiff.berth(@ship))} · {if @ship.activity.due_at,
           do: "Pumping #{Loom.Propellant.rate()} kg/s",
           else: "Pump paused"} · {number(Loom.Mass.to_kg(@ship.activity.transfer.loaded))} kg received
+      <% Loom.Radio.commitment(@desk.air,@ship.id) -> %>
+        <div>
+          <div class="metric">Service radio</div><strong>{if Loom.Radio.commitment(
+                                                               @desk.air,
+                                                               @ship.id
+                                                             ) == :calling,
+                                                             do: "Calling Argosy",
+                                                             else: "Awaiting readback"}</strong>
+        </div>
       <% @ship.activity.phase == :waiting -> %>
         Refuel requested · Waiting for clearance
       <% @ship.activity.phase == :approaching -> %>

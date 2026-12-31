@@ -7,7 +7,7 @@
   data-channel={@selected || 0}
 >
   <h2>
-    <.icon name="antenna" /> Radio traffic
+    <.icon name="antenna" /> {if @monitor, do: "Live watch log", else: "Radio traffic"}
     <div class="actions">
       <button
         type="button"
@@ -27,6 +27,15 @@
       ><.icon name={if @paused, do: "play", else: "pause"} /></button>
     </div>
   </h2>
+  <.link :if={!@monitor} id="open-radio" patch="/radio" class="radio-link">
+    <span>Open receiver</span>
+    <span class="mono">{cond do
+      @paused -> "Paused"
+      Enum.any?(@air.pending, &(&1.start <= @now)) -> "On air"
+      true -> "VHF / UHF"
+    end} →</span>
+  </.link>
+  <.link :if={@monitor} class="radio-link" patch="/">← Return to quay</.link>
   <div class="radio-controls">
     <form id="tune" phx-change="follow">
       <select name="id" aria-label="Radio channel">

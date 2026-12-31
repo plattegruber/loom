@@ -10,7 +10,7 @@ defmodule Loom.BerthRegister do
     @type t :: %__MODULE__{
             kind: :courier | :maintenance | :dredger,
             id: pos_integer() | :dredger | String.t(),
-            phase: Skiff.phase(),
+            phase: Skiff.phase() | :reserved,
             lanes: [1..6],
             amount: Mass.t(),
             requested_at: integer() | nil,
@@ -41,9 +41,20 @@ defmodule Loom.BerthRegister do
     do: Enum.sort_by(1..6, fn n -> {div(n - 1, 3) != div(h - 1, 3), abs(n - h)} end)
 
   @spec customers(Loom.Universe.t()) :: [Entry.t()]
-  def customers(w),
-    do:
-      Enum.map(w.skiffs, &customer/1) ++ Loom.Service.customer(w) ++ Loom.Maintenance.customers(w)
+  def customers(w) do
+    couriers =
+      Enum.flat_map(w.skiffs, fn s ->
+        # An unfinished call has not reached the desk. A spoken grant holds
+        # both the berth and the fuel until the readback authorizes movement.
+        case Loom.Radio.commitment(w.air, s.id) do
+          :calling -> []
+          {:held, lane} -> [%{customer(s) | phase: :reserved, hangar_id: lane}]
+          nil -> [customer(s)]
+        end
+      end)
+
+    couriers ++ Loom.Service.customer(w) ++ Loom.Maintenance.customers(w)
+  end
 
   @spec required(customer()) :: number()
   def required(s), do: Mass.to_kg(customer(s).amount)
@@ -78,7 +89,7 @@ defmodule Loom.BerthRegister do
 
   defp promised(rows) do
     for row <- Enum.map(rows, &customer/1),
-        row.phase in [:approaching, :fueling],
+        row.phase in [:reserved, :approaching, :fueling],
         reduce: Mass.grams(0) do
       total -> Mass.add(total, row.amount)
     end

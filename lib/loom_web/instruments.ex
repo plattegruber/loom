@@ -2,6 +2,48 @@ defmodule LoomWeb.Instruments do
   @moduledoc "Presentation helpers for the Director's cockpit."
   use Phoenix.Component
   defp fuel_kg(vehicle), do: Loom.Mass.to_kg(Loom.Vehicle.fuel(vehicle))
+  alias Loom.Radio
+  defp tuned("calls"), do: [Radio.calls()]
+  defp tuned("tower"), do: [Radio.tower()]
+  defp tuned("both"), do: [Radio.calls(), Radio.tower()]
+
+  defp copies(tx, station, band, now) do
+    cond do
+      tx.start > now or Radio.frequency(tx) not in tuned(band) -> :silent
+      station == -1 -> :monitor
+      station == Radio.sender(tx) -> :own
+      true -> Radio.receive_at(Radio.Receiver.tune(station, tuned(band)), tx, now)
+    end
+  end
+
+  defp air_label(:monitor), do: "RX"
+  defp air_label(:own), do: "Sent"
+  defp air_label(:speaking), do: "Receiving"
+  defp air_label(:overheard), do: "Overheard"
+  defp air_label(:addressed), do: "To you"
+
+  defp reception(w, station, band, now) do
+    (w.air.pending ++ w.air.history)
+    |> Enum.sort_by(&{&1.start, &1.seq}, :desc)
+    |> Enum.flat_map(fn tx ->
+      case copies(tx, station, band, now) do
+        :silent -> []
+        status -> [{tx, status}]
+      end
+    end)
+  end
+
+  defp service_state(w, s, now) do
+    case Enum.find(w.air.pending, &(&1.ship == s.id)) do
+      %{kind: :request} -> "Calling"
+      %{start: at} when at > now -> "Reply in #{at - now}s"
+      %{kind: :clearance} -> "Clearance"
+      %{kind: :stand_by} -> "Stand by"
+      %{kind: :readback} -> "Readback"
+      nil -> phase(s.activity.phase)
+    end
+  end
+
   embed_templates "instruments/*"
 
   @doc "Format a Unix second for the UTC clock."
@@ -64,6 +106,7 @@ defmodule LoomWeb.Instruments do
 
   defp number(kg), do: Regex.replace(~r/\B(?=(\d{3})+(?!\d))/, to_string(kg), ",")
   defp phase(:on_route), do: "On route"
+  defp phase(:reserved), do: "Reserved"
   defp phase(:waiting), do: "Holding"
   defp phase(:approaching), do: "Approach"
   defp phase(:fueling), do: "Fueling"

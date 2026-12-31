@@ -1,0 +1,96 @@
+<% w = if @drill, do: Loom.QuayRadio.drill(@drill) |> Loom.QuayRadio.advance(@now), else: @desk %>
+<% traffic = reception(w, @station, @band, @now) %>
+<% active = Enum.filter(traffic, fn {tx, _} -> tx.finish > @now end) %>
+<% backlog = Enum.count(w.air.pending, &(Radio.sender(&1) == 0 and &1.start > @now)) %>
+<section class="panel receiver" id="receiver">
+  <header>
+    <div>
+      <div class="eyebrow">
+        {if @drill, do: "Isolated drill · No live orders", else: "Argosy · Local service"}
+      </div>
+      <h1>Radio receiver</h1>
+    </div>
+    <div class="rx-buttons">
+      <button :if={@drill} phx-click="drill" phx-value-mode="live" class="back">Return to live</button>
+      <button id="radio-drill" phx-click="drill" phx-value-mode="start">{if @drill,
+        do: "Restart drill",
+        else: "Five-call drill"}</button>
+    </div>
+  </header>
+  <form id="receiver-dial" phx-change="receiver">
+    <label>
+      Listen from
+      <select name="station">
+        <option value="-1" selected={@station == -1}>All stations</option>
+        <option value="0" selected={@station == 0}>Argosy</option>
+        <option :for={s <- w.skiffs} value={s.id} selected={@station == s.id}>
+          {Radio.name(s.id)}
+        </option>
+      </select>
+    </label>
+    <label>
+      Frequency
+      <select name="band">
+        <option value="both" selected={@band == "both"}>Dual watch · Both channels</option>
+        <option value="calls" selected={@band == "calls"}>
+          {Radio.Frequency.label(Radio.calls())} · Pilots
+        </option>
+        <option value="tower" selected={@band == "tower"}>
+          {Radio.Frequency.label(Radio.tower())} · Argosy
+        </option>
+      </select>
+    </label>
+  </form>
+  <div class="rx-board">
+    <div class="rx-head mono">
+      <span>{if @drill, do: "Drill +#{@now - @drill}s", else: "Live · 1×"}</span><span>{length(
+        active
+      )} on air</span><span id="backlog">{backlog} replies queued</span>
+    </div>
+    <div class="rx-lanes">
+      <div
+        :for={s <- w.skiffs}
+        class={["rx-lane", s.id in w.air.open && "talking"]}
+        id={"caller-#{s.id}"}
+      >
+        <span>{Radio.name(s.id)}</span><b>{service_state(w, s, @now)}</b>
+      </div>
+    </div>
+    <p :if={@drill && w.air.pending == []} id="drill-done">
+      Five readbacks complete. All five pilots may now approach.
+    </p>
+    <p :if={!@drill && traffic == []}>
+      Listening for Skiff refueling calls. Run the drill to follow five callers on a separate watch.
+    </p>
+  </div>
+</section>
+<section class="panel air-log" id="air-log">
+  <h2>
+    <.icon name="antenna" /> Transmissions
+    <span>{if @drill, do: "Drill", else: "Live watch"}</span>
+  </h2>
+  <p :if={traffic == []} class="rx-empty">Quiet on this frequency.</p>
+  <article
+    :for={{tx, status} <- traffic}
+    class={tx.finish > @now && "air-live"}
+    id={"air-#{tx.seq}"}
+  >
+    <div>
+      <span>{Radio.name(Radio.sender(tx))} → {Radio.name(Radio.recipient(tx))}</span><time>{utc(
+        tx.start
+      )}</time>
+    </div>
+    <p>{Radio.words(tx, @now)}</p>
+    <div class="air-info mono">
+      {Radio.Frequency.label(Radio.frequency(tx))} · {air_label(status)} · {if tx.finish > @now,
+        do: "#{tx.finish - @now}s remaining",
+        else: "#{tx.finish - tx.start}s"}
+    </div>
+    <progress
+      :if={tx.finish > @now}
+      aria-label="Transmission progress"
+      value={@now - tx.start}
+      max={tx.finish - tx.start}
+    ></progress>
+  </article>
+</section>

@@ -24,12 +24,15 @@ defmodule Loom.PropellantTest do
     assert Propellant.meter(w, %{1 => 109_999}, 10_002) == w
     assert Propellant.meter(w, %{1 => 90_000}, 10_002) == w
     next = Propellant.meter(w, %{1 => 110_000}, 10_003)
+    assert hd(next.skiffs).activity.phase == :waiting
+    assert Propellant.meter(next, %{1 => 110_000}, 10_004) == next
+    next = Flight.advance(next, 10_012)
     assert hd(next.skiffs).activity.phase == :approaching
     assert Loom.Skiff.berth(hd(next.skiffs)) == 1
     assert hd(next.skiffs).activity.due_at == nil
-    assert Propellant.meter(next, %{1 => 110_000}, 10_004) == next
+    assert Propellant.meter(next, %{1 => 110_000}, 10_013) == next
 
-    assert Loom.Vehicle.fuel(hd(Propellant.meter(next, %{1 => 230_000}, 10_005).skiffs).vehicle) ==
+    assert Loom.Vehicle.fuel(hd(Propellant.meter(next, %{1 => 230_000}, 10_014).skiffs).vehicle) ==
              Loom.Mass.kg(0)
   end
 
@@ -41,11 +44,12 @@ defmodule Loom.PropellantTest do
     assert :hold == Propellant.test_low(next, 1, 101)
     assert :hold == Propellant.test_low(next, 999, 102)
     assert next.argosy.departures == 0
-    assert length(next.radio) == 3
+    assert length(next.radio) == 1
+    assert length(Flight.advance(next, 110).radio) == 4
   end
 
   test "partial last second, restart and repeated meter conserve every gram" do
-    w = Propellant.meter(patrol(), %{1 => 110_345}, 101)
+    w = Propellant.meter(patrol(), %{1 => 110_345}, 91) |> Flight.advance(101)
     {:ok, docked} = Flight.settle(w, Flight.visit(hd(w.skiffs)), "docked", 102)
     assert hd(docked.skiffs).activity.due_at == 158
     half = Flight.advance(docked, 122)
@@ -69,7 +73,8 @@ defmodule Loom.PropellantTest do
   end
 
   test "dry station pauses the pump, refill cannot retrospectively supply a shortfall" do
-    {:ok, w} = Propellant.test_low(patrol(), 1, 102)
+    {:ok, w} = Propellant.test_low(patrol(), 1, 92)
+    w = Flight.advance(w, 101)
     {:ok, w} = Flight.settle(w, Flight.visit(hd(w.skiffs)), "docked", 102)
     w = Flight.advance(put_in(w.argosy.tank, Loom.Tank.new(3.1)), 200)
 
@@ -85,6 +90,6 @@ defmodule Loom.PropellantTest do
     w = patrol()
     s = put_in(hd(w.skiffs).pilot.last_berth, 5)
     {:ok, next} = Propellant.test_low(%{w | skiffs: [s]}, 1, 102)
-    assert Loom.Skiff.berth(hd(next.skiffs)) == 5
+    assert Loom.Skiff.berth(hd(Flight.advance(next, 111).skiffs)) == 5
   end
 end

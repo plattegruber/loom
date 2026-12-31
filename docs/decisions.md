@@ -132,6 +132,14 @@ Suppose the Skiff requests fuel and Argosy reserves H02. Interference erases the
 
 This case is a useful acceptance test for a future communications change. The existing watch has no propagation or interception model. For background, see Tarn Adams’s [March 4 development note on rumors](https://www.bay12games.com/dwarves/dev_2014.html) and [simulation principles](https://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter41_Simulation_Principles_from_Dwarf_Fortress.pdf).
 
+### 014 · Speech occupies the transmitter
+
+**Accepted 2026-12-31.** A broadcast starts, occupies a transmitter and finishes. Receipt at the last word can trigger a decision. Each speaker has a FIFO queue. Simultaneous speakers remain intelligible for now. The local service set has separate pilot and tower carriers. A listener can hear another pilot’s instructions but cannot act on that pilot’s clearance.
+
+The Skiff’s fuel request, Argosy’s reply and the readback run in simulation time. Argosy holds the berth while speaking. The Skiff cannot start approaching until readback completes. Save the queue and committed lane through restarts. [Service radio and timing](plans/6d-radio.md) · [Receiver](https://control.loom.voyage/radio)
+
+This supersedes the direct allocation path for new live Skiff requests described in 013. Its lost-reply example remains deferred until unreliable communications serve a concrete purpose.
+
 ## Maintaining this record
 
 When we agree on a consequential boundary, add the next numbered entry here in the same change as the plan or implementation. Include the date, status, reason, practical consequence, evidence and what would make us reconsider. Update the table above. Keep a proposal in its plan until agreed. To change an accepted decision, link its replacement and mark the older entry superseded so the history remains readable.

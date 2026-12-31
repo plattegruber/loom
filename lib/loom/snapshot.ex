@@ -46,6 +46,7 @@ defmodule Loom.Snapshot do
     %{
       at: w.at,
       radio: w.radio,
+      air: w.air,
       expedition: w.expedition,
       skiffs: Enum.map(w.skiffs, &encode_ship/1),
       post_a: trays(w.post_a, &encode_payload/1),
@@ -134,6 +135,7 @@ defmodule Loom.Snapshot do
       post_a: trays(w["post_a"] || %{}, &payload/1),
       post_b: trays_b,
       skiffs: Enum.map(w["skiffs"], &decode_ship(&1, trays_b)),
+      air: Loom.Radio.restore(Map.get(w, "air", %{})),
       radio: Enum.map(w["radio"], &fields!(&1, [:at, :from, :skiff_id, :text])),
       maintenance: trays(w["maintenance"] || %{}, &decode_worker/1)
     }

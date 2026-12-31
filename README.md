@@ -1,6 +1,6 @@
 # Loom · Engineering principles
 
-[Decision log](docs/decisions.md) · [Step 6A plan](docs/plans/6a-dredger.md) · [Run Argosy v0.0.1](RUNNING.md) · [Domain model](docs/domain-model.md) · [Review a rule](docs/quality.md) · [Universe](lib/loom/universe.ex) · [See the tests](test/argosy_test.exs)
+[Decision log](docs/decisions.md) · [Step 6A plan](docs/plans/6a-dredger.md) · [Run Argosy v0.0.1](RUNNING.md) · [Domain model](docs/domain-model.md) · [Service radio](docs/plans/6d-radio.md) · [Review a rule](docs/quality.md) · [Universe](lib/loom/universe.ex) · [See the tests](test/argosy_test.exs)
 
 Loom is a persistent universe written in Elixir. People should be able to read its source and understand why something happened in that universe.
 

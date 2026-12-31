@@ -348,7 +348,7 @@ defmodule Loom.Flight do
     m = e["motion"]
     [x, y, z] = m["p"]
     [vx, vy, vz] = m["v"]
-    :ok = GenServer.call(Watch, {:meters, meters(d.entities)})
+    :ok = GenServer.call(Watch, readings(d.entities))
     ship = Enum.find(Watch.read().skiffs, &(id(&1.id) == key))
     {sx, sy, sign} = seat(Skiff.berth(ship) || 1)
     out = (x - sx) * sign
@@ -374,6 +374,18 @@ defmodule Loom.Flight do
 
   # Never call back into the sync server from the watch. On restart the durable
   # watch wins, including the gap between a saved transfer and a lost receipt.
+  defp readings(entities) do
+    # The antenna sits at the centre of Argosy in the fixed quay frame.
+    positions =
+      for {"skiff-" <> n, %{"motion" => %{"p" => [x, y, z] = p}}} <- entities,
+          is_number(x) and is_number(y) and is_number(z),
+          into: %{0 => [-91, -208, 0]} do
+        {String.to_integer(n), p}
+      end
+
+    {:meters, meters(entities), positions}
+  end
+
   defp meters(entities) do
     for {"skiff-" <> n, %{"fields" => %{"meter" => total}}} <- entities,
         is_number(total) and total >= 0,
@@ -411,7 +423,7 @@ defmodule Loom.Flight do
     state = ActorSync.status(Loom.Sync)
     Loom.Chart.sample(state, System.system_time(:second))
     :ok = GenServer.call(Watch, {:works_meters, state.entities})
-    :ok = GenServer.call(Watch, {:meters, meters(state.entities)})
+    :ok = GenServer.call(Watch, readings(state.entities))
     w = Watch.read()
 
     if w.argosy.stern do

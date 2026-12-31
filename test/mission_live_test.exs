@@ -19,6 +19,48 @@ defmodule LoomWeb.MissionLiveTest do
     %{clock: now}
   end
 
+  test "receiver tuning and the five-caller drill are local to a viewer" do
+    before = Loom.Watch.read()
+    {:ok, viewer, _} = live(build_conn(), "/")
+    viewer |> element("#open-radio") |> render_click()
+    assert_patch(viewer, "/radio")
+    assert has_element?(viewer, "#receiver-dial", "402.250 MHz")
+    {:ok, other, _} = live(build_conn(), "/radio")
+    viewer |> element("#radio-drill") |> render_click()
+    assert has_element?(viewer, "#receiver", "Isolated drill")
+    assert has_element?(viewer, "#caller-5", "Calling")
+    assert has_element?(viewer, "#air-log", "Skiff 05")
+    viewer |> form("#receiver-dial", station: "2", band: "tower") |> render_change()
+    assert has_element?(viewer, ".rx-empty")
+    refute has_element?(other, "#receiver", "Isolated drill")
+    viewer |> element("button", "Return to live") |> render_click()
+    refute has_element?(viewer, "#receiver", "Isolated drill")
+    assert Loom.Watch.read() == before
+  end
+
+  test "a tuned listener sees the controller's spoken words without learning future grants" do
+    w = Loom.QuayRadio.drill(100)
+
+    render_at = fn t ->
+      render_component(&LoomWeb.Instruments.receiver/1,
+        desk: w,
+        now: t,
+        drill: 100,
+        station: 5,
+        band: "tower"
+      )
+    end
+
+    assert render_at.(104) =~ "4 replies queued"
+    assert render_at.(104) =~ "Skiff 01,…"
+    refute render_at.(104) =~ "hangar 01"
+    assert render_at.(107) =~ "Overheard"
+    assert render_at.(107) =~ "hangar 01"
+    refute render_at.(107) =~ "hangar 05"
+    assert render_at.(125) =~ "To you"
+    assert render_at.(125) =~ "Five readbacks complete"
+  end
+
   test "maintenance shows each job, reserve and hangar without claiming a Skiff identity" do
     :sys.replace_state(Loom.Watch, fn state ->
       w = Loom.Maintenance.install(state.world)

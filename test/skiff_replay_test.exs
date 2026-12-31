@@ -20,11 +20,14 @@ defmodule Loom.SkiffReplayTest do
     events = [
       &report(&1, "collected", 101),
       &Propellant.meter(&1, %{1 => 110_000}, 102),
-      &report(&1, "docked", 103),
-      &Flight.advance(&1, 110),
-      &Flight.advance(&1, 158),
-      &report(&1, "lane_clear", 159),
-      &report(&1, "delivered", 160)
+      &Flight.advance(&1, 105),
+      &Flight.advance(&1, 109),
+      &Flight.advance(&1, 111),
+      &report(&1, "docked", 112),
+      &Flight.advance(&1, 119),
+      &Flight.advance(&1, 167),
+      &report(&1, "lane_clear", 168),
+      &report(&1, "delivered", 169)
     ]
 
     {initial, events}
@@ -49,17 +52,17 @@ defmodule Loom.SkiffReplayTest do
     assert Skiff.next_action(waiting) == :wait_for_berth
 
     for {step, action} <- [
-          {2, :approach},
-          {3, :stay_connected},
-          {4, :stay_connected},
-          {5, :clear_lane}
+          {5, :approach},
+          {6, :stay_connected},
+          {7, :stay_connected},
+          {8, :clear_lane}
         ] do
       ship = hd(run(initial, Enum.take(events, step)).skiffs)
       assert Skiff.next_action(ship) == {action, ship.activity.reservation}
       assert Skiff.mail_action(ship) == {:deliver, order}
     end
 
-    cleared = hd(run(initial, Enum.take(events, 6)).skiffs)
+    cleared = hd(run(initial, Enum.take(events, 9)).skiffs)
     assert Skiff.next_action(cleared) == {:deliver, order}
   end
 
@@ -114,7 +117,7 @@ defmodule Loom.SkiffReplayTest do
 
   test "the live fleet panel renders the actual transfer with and without an Unreal connection" do
     {initial, events} = trip()
-    w = run(initial, Enum.take(events, 4))
+    w = run(initial, Enum.take(events, 7))
 
     for linked <- [0, 1] do
       html =
@@ -124,7 +127,7 @@ defmodule Loom.SkiffReplayTest do
           desk: w,
           channel: nil,
           ship: hd(w.skiffs),
-          now: 110,
+          now: 119,
           queue: [],
           hold: nil
         )
