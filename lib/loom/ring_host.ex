@@ -28,7 +28,7 @@ defmodule Loom.RingHost do
           version: 1,
           binding: :spawn_if_missing,
           fields: [{"order", :string, :elixir}, {"progress", :string, :unreal_while_granted}],
-          events: %{"latched" => %{"visit" => :string}}
+          events: %{"latched" => %{"visit" => :string}, "secured" => %{"visit" => :string}}
         }
       }
     ]
@@ -61,7 +61,14 @@ defmodule Loom.RingHost do
     if File.exists?(path) do
       Loom.Flight.load(path)
     else
-      %{entities: %{@id => initial(System.system_time(:millisecond))}}
+      e = initial(System.system_time(:millisecond))
+
+      e =
+        if System.get_env("RING_PICKUP") == "1",
+          do: put_in(e, ["fields", "progress"], "8/0/0/0/0/0/0/0/0"),
+          else: e
+
+      %{entities: %{@id => e}}
     end
   end
 
@@ -74,7 +81,8 @@ defmodule Loom.RingHost do
   def meters(s) when is_binary(s) do
     case String.split(s, "/") do
       [step | values]
-      when (length(values) == 8 and step in ~w(0 1 2 3 4 5 6)) or
+      when (length(values) == 8 and step in ~w(0 1 2 3 4 5 6 8)) or
+             (length(values) == 80 and step in ~w(8 9)) or
              (length(values) == 24 and step in ~w(6 7)) ->
         g = Enum.map(Enum.take(values, 8), &Integer.parse/1)
 
@@ -109,7 +117,63 @@ defmodule Loom.RingHost do
 
   def withdrawal(_), do: nil
 
+  # Each entry contains the assigned pad, phase, ms of contact, offset in
+  # micrometres and closing velocity in micrometres per second.
+  def pads(progress) do
+    case String.split(progress, "/") do
+      [stage | xs] when stage in ["8", "9"] and length(xs) == 80 ->
+        xs
+        |> Enum.drop(8)
+        |> Enum.chunk_every(9)
+        |> Enum.map(fn fields ->
+          Enum.map(fields, fn v ->
+            case Integer.parse(v) do
+              {n, ""} -> n
+              _ -> nil
+            end
+          end)
+        end)
+
+      _ ->
+        []
+    end
+  end
+
+  defp locked?(samples) do
+    length(samples) == 8 and
+      Enum.all?(Enum.with_index(samples), fn
+        {[i, 3, 3500, x, y, z, 0, 0, 0], i}
+        when is_integer(x) and is_integer(y) and is_integer(z) ->
+          x * x + y * y + z * z <= 1502 * 1502
+
+        _ ->
+          false
+      end)
+  end
+
   @impl true
+  def report(
+        d,
+        %{"name" => "secured", "entity_id" => @id, "at" => at, "args" => %{"visit" => tag}},
+        :live
+      ) do
+    e = d.entities[@id]
+    m = e["motion"]
+    p = e["fields"]["progress"]
+
+    with true <- tag == Ring.pickup(1) and e["fields"]["order"] == tag,
+         %{seq: n} when n > 0 <- d.grants[@id],
+         true <- abs(at - m["at"]) <= 700,
+         {"9", burns} <- meters(p),
+         true <- Enum.all?(burns, &(Mass.to_grams(&1) in 1..69_999)),
+         true <- locked?(pads(p)),
+         true <- aligned?(m, [66, -84, 8], [0, 0, 0, 1]) do
+      {:patch, %{"order" => "secured/" <> Ring.grant(1)}, "secured"}
+    else
+      _ -> {d, "hold"}
+    end
+  end
+
   def report(
         d,
         %{"name" => "latched", "entity_id" => @id, "at" => at, "args" => %{"visit" => tag}},
@@ -123,7 +187,7 @@ defmodule Loom.RingHost do
          true <- abs(at - m["at"]) <= 700,
          {"5", burns} <- meters(e["fields"]["progress"]),
          true <- Enum.all?(burns, &(Mass.to_grams(&1) > 0)),
-         true <- joined?(m) do
+         true <- aligned?(m, @seated, @q) do
       {:patch, %{"order" => "installed/" <> tag}, "installed"}
     else
       _ -> {d, "hold"}
@@ -132,15 +196,15 @@ defmodule Loom.RingHost do
 
   def report(d, _, _), do: {d, "hold"}
 
-  defp joined?(m) do
+  defp aligned?(m, position, orientation) do
     # 4 mm of translation and 0.0001 radians at a 33 m arm fit the
     # measured 9.78 mm bore allowance. A sign-flipped quaternion is equivalent.
     diff = fn a, b -> Enum.zip_with(a, b, &(&1 - &2)) end
     sq = fn xs -> Enum.sum(Enum.map(xs, &(&1 * &1))) end
     q = m["q"]
 
-    sq.(diff.(m["p"], @seated)) <= 0.004 * 0.004 and sq.(m["v"]) < 0.003 * 0.003 and
+    sq.(diff.(m["p"], position)) <= 0.004 * 0.004 and sq.(m["v"]) < 0.003 * 0.003 and
       sq.(m["w"]) < 1.0e-8 and
-      min(sq.(diff.(q, @q)), sq.(diff.(q, Enum.map(@q, &(-&1))))) < 2.5e-9
+      min(sq.(diff.(q, orientation)), sq.(diff.(q, Enum.map(orientation, &(-&1))))) < 2.5e-9
   end
 end

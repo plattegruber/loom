@@ -2,6 +2,69 @@ defmodule Loom.RingTest do
   use ExUnit.Case, async: true
   alias Loom.{Ring, RingHost, Mass, Vehicle, Radio}
 
+  test "readback sends free drones to the rack without giving their pilot the load" do
+    crew = Ring.for_pickup() |> Ring.start(0) |> Ring.advance(100)
+    assert crew.crew.load == nil
+    assert Ring.instruction(crew) == Ring.pickup(1)
+    assert Ring.accept(crew, Ring.grant(1)) == crew
+    assert Ring.secured(crew, Ring.grant(2)) == crew
+    loaded = Ring.secured(crew, Ring.grant(1))
+    assert loaded.crew.load == Ring.part()
+    assert Ring.instruction(loaded) == Ring.grant(1)
+    assert Ring.secured(loaded, Ring.grant(1)) == loaded
+    assert loaded.installed == %{0 => "B1-0001"}
+  end
+
+  test "only eight unique seated locked shoes and a stationary rack permit lift" do
+    id = RingHost.id()
+    samples = Enum.map(0..7, fn pad -> "#{pad}/3/3500/0/0/-1400/0/0/0" end)
+    packet = fn entries -> Enum.join(["9" | List.duplicate("12000", 8) ++ entries], "/") end
+
+    entity = %{
+      RingHost.initial(8000)
+      | "fields" => %{"order" => Ring.pickup(1), "progress" => packet.(samples)}
+    }
+
+    d = %{entities: %{id => entity}, grants: %{id => %{seq: 1}}}
+
+    event = %{
+      "entity_id" => id,
+      "at" => 8000,
+      "name" => "secured",
+      "args" => %{"visit" => Ring.pickup(1)}
+    }
+
+    assert {:patch, %{"order" => tag}, "secured"} = RingHost.report(d, event, :live)
+    assert tag == "secured/" <> Ring.grant(1)
+
+    for bad <-
+          [tl(samples), samples ++ [hd(samples)], List.duplicate(hd(samples), 8)] ++
+            Enum.map(
+              [
+                "2/2/3499/0/0/0/0/0/0",
+                "2/3/3500/0/0/0/1/0/0",
+                "2/3/3500/1200/1100/0/0/0/0",
+                "2/3/3500/0/0/x/0/0/0"
+              ],
+              &List.replace_at(samples, 2, &1)
+            ) do
+      altered = put_in(d.entities[id]["fields"]["progress"], packet.(bad))
+      assert {^altered, "hold"} = RingHost.report(altered, event, :live)
+    end
+
+    for bad <- [
+          put_in(d.entities[id]["motion"]["p"], [60, -84, 8]),
+          put_in(d.entities[id]["motion"]["v"], [0, 0, 1]),
+          put_in(d.entities[id]["fields"]["order"], tag),
+          put_in(d.entities[id]["motion"]["at"], 7000),
+          %{d | grants: %{}}
+        ] do
+      assert {^bad, "hold"} = RingHost.report(bad, event, :live)
+    end
+
+    assert {^d, "hold"} = RingHost.report(d, event, :reconcile)
+  end
+
   test "a completed local call informs a crew. A hidden award does not" do
     s = Ring.start(Ring.new(), 100)
     r = s.pending

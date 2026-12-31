@@ -67,6 +67,19 @@ defmodule Loom.Ring do
   def clear(s), do: s
   def channel, do: Radio.Frequency.khz(@channel)
   def grant(id), do: "r8/#{@slot}/#{@part}/#{id}"
+  def pickup(id), do: "pickup/" <> grant(id)
+
+  @spec for_pickup() :: t()
+  def for_pickup, do: put_in(new().crew.load, nil)
+
+  @spec secured(t(), String.t()) :: t()
+  def secured(%{crew: %{id: id, load: nil}} = s, receipt) do
+    if instruction(s) == pickup(id) and receipt == grant(id),
+      do: put_in(s.crew.load, @part),
+      else: s
+  end
+
+  def secured(s, _), do: s
 
   @spec new() :: t()
   def new do
@@ -97,7 +110,7 @@ defmodule Loom.Ring do
       call.to not in [:all, crew.id] ->
         :overheard
 
-      call.from != 0 or call.slot != @slot or call.part != crew.load ->
+      call.from != 0 or call.slot != @slot or call.part != @part or crew.load not in [nil, @part] ->
         :silent
 
       call.kind == :request ->
@@ -187,7 +200,7 @@ defmodule Loom.Ring do
       kind == :decline ->
         %{s | award: nil}
 
-      available?(s.crew) and s.crew.load == @part ->
+      available?(s.crew) and s.crew.load in [nil, @part] ->
         put_in(s.crew.commitment, grant(id))
 
       true ->
@@ -200,7 +213,12 @@ defmodule Loom.Ring do
 
     case hear(s.crew, m, at) do
       :offer ->
-        say(s, :offer, id, 0, at, "Crew #{id}, eight attached, #{@part} ready for service.")
+        words =
+          if s.crew.load,
+            do: "Crew #{id}, eight attached, #{@part} ready for service.",
+            else: "Crew #{id}, eight available. Request pickup at the freight rack."
+
+        say(s, :offer, id, 0, at, words)
 
       :decline ->
         say(s, :decline, id, 0, at, "Crew #{id} unavailable. Keep the request open.")
@@ -214,7 +232,12 @@ defmodule Loom.Ring do
   end
 
   def instruction(%{crew: %{id: id, commitment: tag}, award: id} = s) when is_binary(tag) do
-    if tag == grant(id) && !s.installed[@slot], do: tag, else: "waiting"
+    cond do
+      tag != grant(id) or not is_nil(s.installed[@slot]) -> "waiting"
+      s.crew.load == nil -> pickup(id)
+      s.crew.load == @part -> tag
+      true -> "waiting"
+    end
   end
 
   def instruction(_), do: "waiting"

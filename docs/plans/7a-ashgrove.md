@@ -2,7 +2,19 @@
 
 **One powered commission in a local watch.** Give the foreman one standing instruction to extend the outer ring. Leave currency, motivation systems and a fixed production rate out of 7A. Use the [new Ring Eight parts exclusively](../decisions.md#016--ashgrove-grows-from-installed-parts). Old Town is being rebuilt separately.
 
-## Running the experiment
+## Pickup from the temporary rack
+
+Launch `Fly-Ring-Pickup.cmd` in Perijove to start with eight free DT-01s. The previous `Fly-First-Commission.cmd` remains available for the shorter attached-start trial. Both launchers use the same local watch and continue through installation and withdrawal. Use one at a time. Press M to fly freely. During pickup hold 2 for the lower bank or 3 for the upper shoe.
+
+The crew starts with no load. Its radio readback commits it to collect B1-0002. Each member has a permanent pad assignment for this job. FlightWeave guides the formation to eight points six metres off the truss and then along the pad normals. JetSelect has only the sixteen manoeuvring valves of each free drone. Each pilot integrates the achieved translation with a fixed approach attitude. In the final half metre it brakes against local position and closing speed. At less than 1.5 mm and 1.5 mm/s the drone holds position, extends the shoe for two seconds and closes the catches for another 1.5 seconds.
+
+The chassis and eight member checkpoints share one ActorSync group. Stages 8 and 9 are acquisition and verification, ahead of the original stages 0 through 7. After the eight cumulative gram meters, each pickup sample stores one pad index, phase, milliseconds of shoe motion and three components each of pad offset and velocity in micrometres and micrometres per second. An interrupted approach restores those values. The guidance history is rebuilt from the restored motion.
+
+Only the live physics owner can report all eight secured. The host checks pad identity, offsets, zero residual velocity, full lock travel, remaining reserve and stationary rack pose. It commits a separate secured receipt. The foreman records custody before it lets the truss pilot use the main bells. A later installation receipt still requires alignment and closed pins at the receiving joint. A pickup never adds a truss to the ring.
+
+Run `node scripts/check_ring_fit.cjs "<Ashgrove studio directory>" "<path to DT01/Flight0.mesh>"` after the B1 hash check. It checks all eight flat pad faces and the extended shoe and catches. The solid B1 pad uses 1 mm of axial take-up with 117 mm of lateral catch travel. The recessed socket setting on other jobs would put the catches 79 mm through this face. The scene uses separate approach lanes, rack clearance bounds and a simplified contact constraint. Mesh collision, rotating approaches, load ratings and dispatch from arbitrary points remain open.
+
+## Attached-start experiment
 
 In Perijove, launch `Fly-First-Commission.cmd`. Its console follows the radio and cumulative fleet burn. Hold 2 for a follow view, hold 3 to inspect the joint, or press M to fly freely. The console and the camera observe the same load. Each new watch has an independent store. To continue a stopped watch use `Fly-First-Commission.cmd -Resume <previous-watch-name>`. The local world uses port 14474. Public Mission Control and the Argosy watch are separate.
 
@@ -10,7 +22,7 @@ The [foreman and crew](../../lib/loom/ring.ex) share the radio survey and airtim
 
 Use `node scripts/check_ring_watch.cjs <directory> [resumed-directory ...]` to review completed or interrupted local watches. It checks authority and fuel continuity and summarizes observed results, including an open job with zero receipts. The film clock starts at lift. The four transmissions occur before the first captured frame.
 
-The first trial starts with the shoes locked. The body has an approximate inertia tensor, collision responses disabled and a tolerance-based capture. The retreat uses one translation axis per drone. The pin animation models locking without measuring structural loads. Reconnection restores the last committed flight sample and restarts local controller history. The next work is pickup, swept clearance, independent departure and exposing the foreman's evidence in Mission Control.
+The first trial starts with the shoes locked. The body has an approximate inertia tensor, collision responses disabled and a tolerance-based capture. The retreat uses one translation axis per drone. The pin animation models locking without measuring structural loads. Reconnection restores the last committed flight sample and restarts local controller history. The next work includes swept clearance, independent departure and exposing the foreman's evidence in Mission Control.
 
 Run `Fly-Ring-Front.cmd` in Perijove. The temporary freight rack and work platform expose `Freight_Seat`, `Freight_Clear` and `R8_Seat` for the next adapter. Their local separation is for inspection only. Keys 1–8 select independent poses. M toggles free flight. The models give the freight team room to work while the city is in development. Changing camera poses has no effect on custody or construction.
 

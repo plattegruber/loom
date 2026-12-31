@@ -13,19 +13,48 @@ const receipt = 'installed/' + code;
 const restarts = [];
 for (let i=1; i<runs.length; i++) {
   const before = runs[i-1].at(-1), after = runs[i][0];
-  for (const key of ['order','installed','stage','position_m','speed_mps','burn_g','withdrawal_m'])
+  for (const key of ['order','installed','stage','position_m','speed_mps','burn_g','withdrawal_m','pads','load'])
     assert.deepEqual(after[key], before[key], 'Restart boundary differs at ' + key);
   assert(runs[i].some(x => x.owner === 'physics'), 'No restored physics grant');
-  restarts.push({stage:after.stage, speed_mps:after.speed_mps});
+  restarts.push({stage:after.stage, speed_mps:after.speed_mps, locked:after.locked});
 }
 const radio = [];
+const collecting = 'pickup/' + code;
+let secured, lockCount=0;
 let installed = false, active = false, receipts = 0, previous;
 for (const r of rows) {
   if (r.speaking && previous?.speaking !== r.speaking) radio.push({at:r.at, words:r.speaking});
   assert.equal(r.installed[0], 'B1-0001');
   assert.equal(r.burn_g.length,8);
   assert(r.burn_g.every((v,i) => Number.isInteger(v) && v >= (previous?.burn_g[i] ?? 0) && v <= 110000));
-  if (r.order === code) {
+  if (r.order === collecting || r.order === 'secured/'+code) {
+    assert(!active && !installed && !r.speaking && r.last_heard === radio.at(-1)?.words);
+    assert.equal(r.load,r.order === collecting ? null : 'B1-0002');
+    assert.deepEqual(r.position_m,[66,-84,8]);
+    assert.equal(r.speed_mps,0);
+    assert(r.stage==='8'||r.stage==='9');
+    assert(r.locked>=lockCount);
+    lockCount=r.locked;
+    if (r.pads.length) {
+      assert.equal(r.pads.length,8);
+      r.pads.forEach(([i,phase,ms,x,y,z,vx,vy,vz],index)=>{
+        assert.equal(i,index);
+        if (phase===3) {
+          assert.equal(ms,3500);
+          assert(Math.hypot(x,y,z)<=1502 && !Math.hypot(vx,vy,vz));
+        }
+      });
+    }
+    if (r.order==='secured/'+code) {
+      assert.equal(r.stage,'9');
+      assert.equal(lockCount,8);
+      secured=r;
+    }
+  } else if (r.order === code) {
+    if (rows[0].stage==='8') {
+      assert(secured,'Pilot began moving before verified pickup');
+      assert.equal(r.load,'B1-0002');
+    }
     assert(!installed && !r.speaking && r.last_heard === radio.at(-1)?.words, 'Bad readback');
     active = true;
   } else if (r.order === receipt) {
@@ -37,11 +66,18 @@ for (const r of rows) {
     assert(!active && !installed && !r.speed_mps && !r.burn_g.some(Boolean));
   }
   assert.deepEqual(r.installed, installed ? {0:'B1-0001',1:'B1-0002'} : {0:'B1-0001'});
-  if (Number(r.stage) >= 6) assert(installed);
+  if (['6','7'].includes(r.stage)) assert(installed);
   previous = r;
 }
 const log = roots.map(d => read(d,'flight.log')).join('\n');
-assert(!/R8 (?:FlightWeave error|missed insertion|capture outside|JetSelect rejected)/.test(log));
+assert(!/R8 (?:pickup hold|FlightWeave error|missed insertion|capture outside|JetSelect rejected)/.test(log));
+const separation=log.match(/R8 PICK eight secured rack=([\d.]+) pair=([\d.]+) ticks=(\d+)/);
+const seats=[...log.matchAll(/R8 PICK seat pad=(\d) gap=([\d.]+) speed=([\d.]+)/g)];
+if(secured && active){
+  assert.equal(new Set(seats.map(m=>m[1])).size,8);
+  assert(seats.every(m=>+m[2]<=.0015 && +m[3]<=.0015));
+  assert(separation && +separation[1]>0 && +separation[2]>6);
+}
 // The first steady vertical burn is a useful cross-check between clocks.
 // Compare change in momentum per unit mass with the mass actually debited.
 // Differencing drops the one-frame offset of the pre-integration velocity sample.
@@ -72,6 +108,13 @@ const output = {
   channel_mhz:407.125,
   radio:radio.map(r => ({start_s:r.at-radio[0].at, words:r.words})),
   stages, restarts, receipts, installed:last.installed, lift_check:liftCheck,
+  pickup:secured && {
+    locked:lockCount, transferred:active,
+    worst_gap_m:Math.max(...seats.map(m=>+m[2])),
+    worst_speed_mps:Math.max(...seats.map(m=>+m[3])),
+    burn_kg:secured.burn_g.reduce((a,b)=>a+b)/1000,
+    locked_pad_order:[...log.matchAll(/R8 PICK locked pad=(\d)/g)].map(m=>Number(m[1]))
+  },
   film_frames:(log.match(/Tracing Screenshot "R\d+"/g) || []).length,
   acquisition_count:(log.match(/R8 POWER t=0\.0 /g)||[]).length,
   final_approach:approach && {overshoot_m:+approach[1], transverse_bound_m:+approach[2]},
