@@ -18,6 +18,16 @@ Argosy, eight Skiffs and Dredger 07 are ten vessels in this encounter. The Step 
 - On departure use a farther exit threshold and an outward dwell to prevent repeated crossing. Before retiring, require closed custody, clear lanes, settled meters, checkpoint and acknowledgement of the handoff back to the expedition schedule. Preserve any continuing beam interval in that schedule. Release the grant, binding and local actor idempotently. Never retire an occupied, inbound or disputed ship.
 - Scale test with 20,000 away and about four local as an example, not a cap. Verify bounded process count and no distant per-ship updates. Force two arrivals, missed acknowledgements, clock catch-up, a camera teleport and an exit-boundary reversal. Keep the eight couriers working. Compare entry state across restarts. Avoid generating a burst of ships inside the quay after downtime.
 
+## Traffic experiment · 30 December 2026
+
+Run `elixir docs/plans/approach.exs` for the dwell comparison, or append `--sweep` for 32 seeds. This offline model samples the total arrival rate from the number away. A fixed time near Loom stands in for actual lane, braking, service and departure decisions. Each local record gets an independent fuel draw and a catch variant. Every trial checks population conservation, the fuel range and agreement between a checkpoint restart on day 171 and a continuous year. Production snapshots will need a versioned schema.
+
+With 20,000 expeditions, independent exponential return times averaging five years, and nine hours locally per visit, the trials averaged 10.98 arrivals per day and 4.12 present. More than four were present about 39% of the time. The largest peak was 16. Use 16 as a congestion rehearsal. With that arrival rate, a single intake serving every arrival must average under 2 h 11 min per visit to keep up. Three days of processing per loaded return would imply about 33 simultaneous lots. These are illustrative assumptions. Successful catches, demand and refinery capacity must be balanced together.
+
+### The first visible glint
+
+In the [Dredger 07 art rehearsal](https://loom.voyage/asset-diary/dredger/returner/) a 5 km sail caught sunlight at 61.2 km when the 20 m hull could no longer be distinguished. This is a tested view, not a maximum detection distance. A long lens can see farther. Existing background hulls omit the foil. Give distant arrivals and departing tracks a low-cost pair of reflective wings using the same sun, planet, pose and deployment fraction. Avoid allocating the detailed 540,709-triangle hull and 327,680-triangle catch until they matter. Compare the glint and silhouette across both transitions on an uncut approach, an outbound reversal and a spectator camera change. Test renderer cost separately from actor count.
+
 ## 6A.2 · The last correction
 
 A seeded draw selects a [new irregular catch](ice.md) within measured grip, plume, visibility and intake limits. Vary silhouette, mass, composition and size. Preserve the generated load throughout its life. Measure volume and mass distribution on the closed proxy. The ten-metre clearance gauge is an upper bound. A uniform scale of the old rock cannot guarantee that the shoes meet both shoulders.
