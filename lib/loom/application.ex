@@ -11,6 +11,7 @@ defmodule Loom.Application do
         [
           {Loom.Watch,
            name: Loom.Watch,
+           tank_bank: true,
            path: Application.fetch_env!(:loom, :snapshot),
            physical: not is_nil(key)}
         ] ++ Loom.Flight.children(key)

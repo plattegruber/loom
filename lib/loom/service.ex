@@ -19,6 +19,7 @@ defmodule Loom.Service do
     "rise" => [75.0, -415.9795, 55.0],
     "outbound" => [75.0, 340.0, 55.0]
   }
+  def order_g, do: @order_g
   def rate, do: div(@rate_g, 1000)
   def get(w), do: w.stern && w.stern["service"]
   defp set(w, s), do: %{w | stern: Map.put(w.stern, "service", s)}

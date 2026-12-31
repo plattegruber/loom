@@ -78,8 +78,8 @@ defmodule Loom.RefineryTest do
     w = Flight.advance(w, 3 * @day)
     assert w.raw_ice["A"]["state"] == "settled"
     assert w.raw_ice["B"]["state"] == "refining"
-    assert w.raw_ice["B"]["start_at"] == 3 * @day
-    assert w.raw_ice["B"]["finish_at"] == 6 * @day
+    assert w.raw_ice["B"]["start_at"] == 1
+    assert w.raw_ice["B"]["finish_at"] == 3 * @day + 1
     w = Flight.advance(w, 6 * @day)
     assert w.tank.fuel_kg == 60000
     assert w.raw_ice["B"]["credited_g"] == 1
@@ -98,6 +98,37 @@ defmodule Loom.RefineryTest do
     assert 14_999_999 + 90_000_000 ==
              Propellant.grams(w.tank.fuel_kg) + Propellant.grams(w.delivered_kg) +
                w.raw_ice["B"]["pending_g"]
+  end
+
+  test "24 lines fill before queueing and shorter lots release their line first" do
+    rows = for n <- 1..25, do: ice(to_string(n), n * 1000, if(n == 9, do: 50_000, else: 100_000))
+    w = yard(rows, 0) |> Refinery.book()
+    assert w.raw_ice["25"]["line"] == 9
+    assert w.raw_ice["25"]["start_at"] == w.raw_ice["9"]["finish_at"]
+    active = Flight.advance(w, 100)
+    assert length(Refinery.running(Refinery.lots(active))) == 24
+    assert active.raw_ice["25"]["state"] == "queued"
+    assert Refinery.book(active) == active
+    assert Flight.advance(active, 3 * @day + 1).raw_ice["9"]["last_portion"]["batch"] == 1
+  end
+
+  test "the live bank retains old fuel and work across upgrades and never restocks on restart", %{
+    tmp_dir: dir
+  } do
+    path = Path.join(dir, "upgrade")
+    w = yard([ice("A", 0)], 5000.123) |> Refinery.book() |> Flight.advance(10)
+    Snapshot.save!(path, update_in(w.raw_ice["A"], &Map.delete(&1, "line")))
+    opts = [path: path, automatic: false, physical: true, clock: fn -> 42 end, tank_bank: true]
+    pid = start_supervised!({Watch, opts})
+    first = Watch.read(pid)
+    assert first.tank.capacity_kg == 600_000
+    assert first.gauge.fuel_kg == first.tank.fuel_kg
+    assert first.tank.fuel_kg == 545_000.123
+    assert first.raw_ice == w.raw_ice
+    assert first.batch == 0
+    stop_supervised!(Watch)
+    second = start_supervised!({Watch, opts})
+    assert Watch.read(second) == first
   end
 
   test "a release clears a waiting pilot without inventing a flight or docking" do

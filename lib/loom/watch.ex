@@ -30,7 +30,9 @@ defmodule Loom.Watch do
     clock = Keyword.get(opts, :clock, fn -> System.system_time(:second) end)
     now = clock.()
     physical = Keyword.get(opts, :physical, false)
-    world = Snapshot.load!(path, now) |> Loom.Refinery.book() |> step(now, physical)
+    loaded = Snapshot.load!(path, now)
+    equipped = if opts[:tank_bank], do: Loom.Tank.commission(loaded), else: loaded
+    world = equipped |> Loom.Refinery.book() |> step(now, physical)
     Snapshot.save!(path, world)
     if Keyword.get(opts, :automatic, true), do: schedule()
     {:ok, %{world: world, path: path, clock: clock, physical: physical}}

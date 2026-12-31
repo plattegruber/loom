@@ -10,7 +10,7 @@ defmodule LoomWeb.Instruments do
   def plant_status(w) do
     lots = Loom.Refinery.lots(w)
 
-    case Enum.find(lots, &(&1["state"] == "refining")) do
+    case List.first(Loom.Refinery.running(lots)) do
       nil ->
         if Enum.any?(lots, &(&1["state"] == "pending")),
           do: "Awaiting tank space",

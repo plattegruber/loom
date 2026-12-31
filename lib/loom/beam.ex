@@ -217,8 +217,7 @@ defmodule Loom.Beam do
       }
 
       # Statistical interarrival time for 20,000 expeditions of mean 5 years.
-      draw = (1 + :erlang.phash2({e["seed"], t.visit}, 999_999)) / 1_000_000
-      wait = max(60, round(-:math.log(draw) * 5 * 365.25 * 86400 / 20000))
+      wait = return_gap(e["seed"], t.visit)
 
       after_trip = %{
         "seed" => e["seed"],
@@ -238,5 +237,10 @@ defmodule Loom.Beam do
     else
       w
     end
+  end
+
+  def return_gap(seed, visit) do
+    draw = (1 + :erlang.phash2({seed, visit}, 999_999)) / 1_000_000
+    max(60, round(-:math.log(draw) * 5 * 365.25 * 86400 / 20000))
   end
 end
