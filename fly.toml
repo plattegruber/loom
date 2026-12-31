@@ -9,7 +9,8 @@ primary_region = "iad"
   PORT = "8080"
   LOOM_SNAPSHOT = "/data/argosy.json"
   RELEASE_DISTRIBUTION = "none"
-  ERL_FLAGS = "+S 2:2"
+  # Keep both schedulers available without spending shared CPU between packets.
+  ERL_FLAGS = "+S 2:2 +sbwt none +sbwtdcpu none +sbwtdio none"
 
 [mounts]
   source = "loom_data"

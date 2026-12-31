@@ -17,7 +17,7 @@ defmodule Loom.MixProject do
       deps: [
         {:actor_sync,
          git: "https://github.com/plattegruber/actor-sync.git",
-         ref: "3355dc9fe064a23a53cf30d9ec68b182d2d706e0"},
+         ref: "9d3f4bb6ed6915b4b2a00a3eaa2117f4f8ec33c4"},
         {:phoenix, "~> 1.8.0"},
         {:phoenix_live_view, "~> 1.1"},
         {:phoenix_html, "~> 4.2"},
