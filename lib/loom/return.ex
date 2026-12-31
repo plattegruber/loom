@@ -23,7 +23,13 @@ defmodule Loom.Return do
   @key "dredger-07"
   @visit "D07-0001"
   @hold [-91.0, 1050.0, 55.0]
-  @ice %{id: "ICE-0001", variant: "SplitKeel", mass_kg: 146_631.491}
+  # Revision E values come from the closed meshes. Fractions are tuning inputs.
+  @catalog %{
+    "SplitKeel" => {"Split Keel", 146_631.491, 0.60},
+    "OldCrust" => {"Old Crust", 115_288.741, 0.43},
+    "BlueShelf" => {"Blue Shelf", 87_579.481, 0.73}
+  }
+  @stages ~w(approach holding inbound cleared drifting accepted clear)
   @capacity 50_000
   @dry 50_000
   @lip 266.67
@@ -60,14 +66,26 @@ defmodule Loom.Return do
     end
   end
 
-  def initial(at, bp) when bp in 1000..2000 do
+  def initial(at, bp),
+    do:
+      initial(
+        at,
+        bp,
+        Enum.at(~w(SplitKeel OldCrust BlueShelf), :erlang.phash2({@visit, at, bp}, 3))
+      )
+
+  def initial(at, bp, key) when bp in 1000..2000 do
     fuel = div(bp * @capacity, 10_000)
 
     %{
       "entity_id" => @key,
       "type" => "dredger",
       "group" => @key,
-      "fields" => %{"dispatch" => dispatch(fuel, "approach"), "meter" => 0.0},
+      "fields" => %{
+        "dispatch" => dispatch(fuel, "approach", key),
+        "meter" => 0.0,
+        "fragment" => "gripped"
+      },
       "motion" => %{
         "at" => at,
         "frame" => "world",
@@ -81,14 +99,63 @@ defmodule Loom.Return do
     }
   end
 
-  defp dispatch(fuel, phase),
-    do: Enum.join([@visit, @ice.variant, @ice.id, fuel, "Stern", 1050, phase], "/")
+  defp dispatch(fuel, phase, key, accepted \\ nil) do
+    true = Map.has_key?(@catalog, key)
+
+    Enum.join(
+      [@visit, key, "ICE-0001", fuel, "Stern", 1050, phase] ++
+        if(accepted, do: [accepted], else: []),
+      "/"
+    )
+  end
 
   defp decode(order) do
-    [@visit, "SplitKeel", "ICE-0001", fuel, "Stern", "1050", phase] = String.split(order, "/")
-    true = phase in ["approach", "holding"]
+    [@visit, key, "ICE-0001", fuel, "Stern", "1050", phase | _] = String.split(order, "/")
+    true = Map.has_key?(@catalog, key) and phase in @stages
     {@visit, String.to_integer(fuel), phase}
   end
+
+  defp ice(order) do
+    [_, key, id, _, _, _, _ | tail] = String.split(order, "/")
+    {name, kg, fraction} = Map.fetch!(@catalog, key)
+
+    %{
+      id: id,
+      variant: key,
+      mass_kg: kg,
+      name: name,
+      recoverable: fraction,
+      accepted_at: if(tail != [], do: String.to_integer(hd(tail)))
+    }
+  end
+
+  defp fragment("gripped"), do: nil
+
+  defp fragment(raw) when is_binary(raw) do
+    case Enum.map(String.split(raw, ","), fn part ->
+           case Float.parse(part) do
+             {value, ""} when abs(value) < 1.0e6 -> value
+             _ -> :bad
+           end
+         end) do
+      [x, y, z, u, v, w, a, b, c, d, i, j, k]
+      when :bad not in [x, y, z, u, v, w, a, b, c, d, i, j, k] ->
+        %{
+          x: x,
+          y: y,
+          z: z,
+          v: v,
+          side2: u * u + w * w,
+          spin2: i * i + j * j + k * k,
+          q2: a * a + b * b + c * c + d * d
+        }
+
+      _ ->
+        :invalid
+    end
+  end
+
+  defp fragment(_), do: :invalid
 
   defp norm2(v), do: Enum.sum(Enum.map(v, &(&1 * &1)))
 
@@ -99,16 +166,61 @@ defmodule Loom.Return do
       norm2(m["w"]) < 0.007 * 0.007 and abs(Enum.at(m["q"], 2)) > 0.99995
   end
 
-  # ActorSync commits the changed instruction and the event receipt together.
-  # Never turn a stop into a handoff, or grant the tug permission through the lip.
-  def report(d, %{"name" => "on_station", "at" => at, "args" => %{"visit" => @visit}}, :live) do
+  # A current, witnessed checkpoint is required at every irreversible edge.
+  def report(d, %{"name" => name, "at" => at, "args" => %{"visit" => @visit}}, :live) do
     row = d.entities[@key]
-    {@visit, fuel, phase} = decode(row["fields"]["dispatch"])
+    fields = row["fields"]
+    order = fields["dispatch"]
+    {@visit, fuel, phase} = decode(order)
+    load = ice(order)
     m = row["motion"]
+    [x, y, z] = m["p"]
+    [u, v, w] = m["v"]
+    body = fragment(fields["fragment"])
+    steady = abs(Enum.at(m["q"], 2)) > 0.999999 and norm2(m["w"]) < 1.0e-8
+    axis = abs(x + 91) < 0.12 and abs(z - 55) < 0.12 and u * u + w * w < 0.000025
 
-    if phase == "approach" and match?(%{seq: seq} when seq > 0, d.grants[@key]) and
-         abs(at - m["at"]) <= 700 and settled?(m) do
-      {:patch, %{"dispatch" => dispatch(fuel, "holding")}, "confirmed"}
+    coast =
+      is_map(body) and abs(body.x + 91) < 0.55 and abs(body.z - 55) < 0.55 and
+        abs(body.v + 1.65) < 0.05 and body.side2 < 0.0001 and body.spin2 < 1.0e-7 and
+        abs(body.q2 - 1) < 0.00001
+
+    grant = match?(%{seq: seq} when seq > 0, d.grants[@key]) and abs(at - m["at"]) <= 700
+
+    next =
+      case {phase, name} do
+        {"approach", "on_station"} ->
+          if is_nil(body) and settled?(m), do: "holding"
+
+        {"holding", "lane_open"} ->
+          if is_nil(body) and settled?(m) and steady, do: "inbound"
+
+        {"inbound", "aligned"} ->
+          if is_nil(body) and axis and steady and y > 390 and y < 475 and abs(v + 1.65) < 0.04,
+            do: "cleared"
+
+        {"cleared", "released"} ->
+          if coast and axis and steady and body.y > 290 and body.y < 330 and y > body.y + 12 and
+               y < 355,
+             do: "drifting"
+
+        {"drifting", "through"} ->
+          if coast and body.y < @lip - 59 and y > 300 and y < 355 and axis and steady and
+               abs(v) < 0.05,
+             do: "accepted"
+
+        {"accepted", "clear"} ->
+          if not is_nil(load.accepted_at) and coast and body.y < @lip - 59 and steady and
+               norm2(m["v"]) < 0.04 * 0.04 and norm2([x + 1, y - 340, z - 55]) < 0.25 * 0.25,
+             do: "clear"
+
+        _ ->
+          nil
+      end
+
+    if grant and next do
+      time = if next == "accepted", do: m["at"], else: load.accepted_at
+      {:patch, %{"dispatch" => dispatch(fuel, next, load.variant, time)}, "confirmed"}
     else
       {d, "hold"}
     end
@@ -118,6 +230,9 @@ defmodule Loom.Return do
 
   def survey(%{entities: %{@key => row} = all, owners: owners}) do
     {id, fuel, phase} = decode(row["fields"]["dispatch"])
+    item = ice(row["fields"]["dispatch"])
+    body = fragment(row["fields"]["fragment"])
+    released = is_map(body)
     m = row["motion"]
     [_, y, _] = m["p"]
     speed = :math.sqrt(norm2(m["v"]))
@@ -128,6 +243,12 @@ defmodule Loom.Return do
     status =
       cond do
         owners[@key] != :physics -> "Flight held"
+        phase == "clear" -> "Clear of the stern"
+        phase == "accepted" -> "Raw ice received · clearing lane"
+        released and speed < 0.05 -> "Tug stopped · ice in transit"
+        released -> "Ice coasting · tug braking"
+        phase == "cleared" -> "Cleared for release"
+        phase == "inbound" -> "Final approach"
         phase == "holding" -> "Holding at the stern"
         y > 60400 -> "Under sail"
         y > 56000 -> "Reeling in the sail"
@@ -138,12 +259,15 @@ defmodule Loom.Return do
 
     %{
       visit: id,
-      ice: @ice,
+      ice: item,
+      released: released,
+      fragment_y: if(released, do: body.y),
+      accepted: phase in ["accepted", "clear"],
       fuel: left,
       capacity: @capacity,
       initial: fuel,
       used: burned,
-      mass: @dry + left + @ice.mass_kg,
+      mass: @dry + left + if(released, do: 0, else: item.mass_kg),
       phase: phase,
       status: status,
       distance: distance,

@@ -34,10 +34,14 @@ defmodule Loom.Flight do
       transport: :tls_tunnel,
       types: %{
         "dredger" => %{
-          version: 1,
+          version: 2,
           binding: :spawn_if_missing,
-          fields: [{"dispatch", :string, :elixir}, {"meter", :double, :unreal_while_granted}],
-          events: %{"on_station" => args}
+          fields: [
+            {"dispatch", :string, :elixir},
+            {"meter", :double, :unreal_while_granted},
+            {"fragment", :string, :unreal_while_granted}
+          ],
+          events: Map.new(~w(on_station lane_open aligned released through clear), &{&1, args})
         },
         "skiff" => %{
           version: 2,
@@ -63,7 +67,10 @@ defmodule Loom.Flight do
   end
 
   def open_sync(opts) do
-    steps = %{{"skiff", 1} => {:defaults, %{"meter" => 0.0}}}
+    steps = %{
+      {"skiff", 1} => {:defaults, %{"meter" => 0.0}},
+      {"dredger", 1} => {:defaults, %{"fragment" => "gripped"}}
+    }
 
     # Load the schema atoms before decoding an existing store in safe mode.
     Code.ensure_loaded!(ActorSync.World)
@@ -72,13 +79,34 @@ defmodule Loom.Flight do
     if File.exists?(file) do
       d = load(file)
 
-      if Enum.any?(d.entities, fn {_, e} -> e["type"] == "skiff" and e["schema"] == 1 end) do
-        File.cp!(file, file <> ".before-meter")
+      if Enum.any?(d.entities, fn {_, e} ->
+           e["type"] in ["skiff", "dredger"] and e["schema"] == 1
+         end) do
+        backup = if d.entities["dredger-07"], do: ".before-fragment", else: ".before-meter"
+        unless File.exists?(file <> backup), do: File.cp!(file, file <> backup)
         # A terminated v1 process may have left outstanding leases. Recover using
         # the v1 contract alone before the offline migration. No clients accepted.
         if map_size(Map.get(d, :grants, %{})) > 0 do
           v1 = %{opts[:types]["skiff"] | version: 1, fields: [{"visit", :string, :elixir}]}
-          old = Keyword.merge(opts, types: %{"skiff" => v1}, port: 0)
+
+          prior =
+            Enum.reduce(d.entities, opts[:types], fn
+              {_, %{"type" => "dredger", "schema" => 1}}, types ->
+                Map.put(types, "dredger", %{
+                  opts[:types]["dredger"]
+                  | version: 1,
+                    fields: Enum.take(opts[:types]["dredger"].fields, 2),
+                    events: Map.take(opts[:types]["dredger"].events, ["on_station"])
+                })
+
+              {_, %{"type" => "skiff", "schema" => 1}}, types ->
+                Map.put(types, "skiff", v1)
+
+              _, types ->
+                types
+            end)
+
+          old = Keyword.merge(opts, types: prior, port: 0)
           {:ok, pid} = ActorSync.World.start_link(old)
           GenServer.stop(pid)
         end
@@ -301,10 +329,13 @@ defmodule Loom.Flight do
     :ok = GenServer.call(Watch, {:meters, meters(state.entities)})
     w = Watch.read()
 
-    if match?(%{"stopped" => false}, w.stern) do
+    if w.stern do
       case Loom.Return.survey(state) do
-        %{phase: "holding", visit: tag} -> :ok = GenServer.call(Watch, {:stern_stop, tag})
-        _ -> :ok
+        %{phase: phase, visit: tag, ice: ice} when phase != "approach" ->
+          :ok = GenServer.call(Watch, {:stern_stage, tag, phase, ice})
+
+        _ ->
+          :ok
       end
     end
 

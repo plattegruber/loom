@@ -28,9 +28,9 @@ With 20,000 expeditions, independent exponential return times averaging five yea
 
 [Watch Dredger 07](https://control.loom.voyage/returns) · [Admission and evidence](../../lib/loom/return.ex) · [Host tests](../../test/return_test.exs)
 
-One encounter is enabled. The initial condition is a boundary crossing 61.2 km out at 60 m/s. The pool accounts for 19,999 away and one local. The next arrival and eventual return to the pool remain disabled. The first catch is deliberately fixed to the measured Split Keel asset (146,631.491 kg). The visit draws 10–20% of a provisional 50 t fuel tank once. The provisional bare tug weighs 50 t. Velocity, attitude, engine meter and visit survive a renderer restart.
+One encounter is enabled. The initial condition is a boundary crossing 61.2 km out at 60 m/s. The pool accounts for 19,999 away and one local. The next arrival and eventual return to the pool remain disabled. The first live catch was admitted before the 6A.2 upgrade and retains the measured Split Keel asset (146,631.491 kg). The visit draws 10–20% of a provisional 50 t fuel tank once. The provisional bare tug weighs 50 t. Velocity, attitude, engine meter and visit survive a renderer restart.
 
-The pilot aims for the loaded centre at (−91, 1050, 55) m in the Argosy frame, 783.33 m outside the intake. The stern stays closed and reserved. The six worker bays are independent. The pilot needs a settled approach for two seconds. Loom validates the visit, authority, freshness, pose and velocity before accepting the stop. This milestone ends there. No release, refinery credit, replenishment or new expedition follows automatically.
+The pilot aims for the loaded centre at (−91, 1050, 55) m in the Argosy frame, 783.33 m outside the intake. The stern stays closed and reserved. The six worker bays are independent. The pilot needs a settled approach for two seconds. Loom validates the visit, authority, freshness, pose and velocity before accepting the stop. In 6A.1 the pilot stopped there. In 6A.2 it waits for permission to proceed from this same checkpoint.
 
 In the isolated late-approach rehearsal, the renderer failed during braking with 20.383 m left to fly. The next grant restored 1.248 m/s and 8.629 kg cumulative burn at exactly the checkpointed position. All nine mobile bodies resumed. The tug settled 8.5 mm from its target. This test starts 27 m outside the hold and its burn is not the cost of the full approach.
 
@@ -47,6 +47,32 @@ Reserve the **dedicated Dredger intake at Argosy’s stern** independently of th
 The old FleetFuel.cpp replay suggests a 48.33 m coast to the lip at 3 m/s and a twelve-second stop for the tug. Use those figures as comparison shots. Check actual centre, offset, rotation, thrust limits and clearance in station coordinates. The fragment and tug share the same local velocity at the instant of release, including rotation at the grip. Remove the load from the tug’s mass and inertia when the shoes withdraw. The free catch coasts. Only the tug brakes.
 
 Commit one raw-ice receipt after the entire catch clears the intake. Do not free the reserved approach until the tug is clear. Interrupt before release, in free flight and after acceptance with a lost reply. Recover one catch or receipt, never both, and never mint fuel on delivery.
+
+### Installed approach and custody rules
+
+[Mission Control](https://control.loom.voyage/returns) · [Pilot reports](../../lib/loom/return.ex) · [Station register](../../lib/loom/watch.ex) · [Receipt and rejection tests](../../test/return_test.exs)
+
+On a new admission, the visit, entry time and fuel draw seed a choice of revision E meshes. The durable instruction carries the choice through an upgrade. Dimensions, mass and centre use the authored proxy for each variant. The recoverable fractions are provisional balance inputs. No refinery runs in this step.
+
+| Catch | Mass in kg | Assumed recoverable fraction |
+| --- | ---: | ---: |
+| Split Keel | 146,631.491 | 60% |
+| Old Crust | 115,288.741 | 43% |
+| Blue Shelf | 87,579.481 | 73% |
+
+In the S01 frame the intake axis runs toward decreasing Y at X = −91 m, Z = 55 m. The lip is at Y = 266.67 m. The static station test uses actual LOD0 triangles against three conservative boxes covering the ice, loaded approach and empty departure. It is a clearance check for this assembly, not general traffic avoidance. Invalid geometry keeps the tug at the first hold. An unconfirmed approach targets a second stop at Y = 366 m.
+
+| Transition | Physical evidence | Lasting result |
+| --- | --- | --- |
+| Holding → inbound | Settled at the first hold with the corridor checked | Assign the reserved centreline to this visit |
+| Inbound → cleared | Within lateral, attitude and velocity limits between Y = 390 and 475 m | Authorize the gripper sequence at 1.65 m/s |
+| Cleared → drifting | Independent fragment motion and a braking tug after the Y = 328 m release | Remove the load from the tug, keep the intake reserved |
+| Drifting → accepted | Stopped tug and a complete fragment about 60 m inside the throat | Materialize one raw lot keyed by catch ID |
+| Accepted → clear | Tug settled at (−1, 340, 55) m | Free the stern reservation |
+
+One ActorSync v2 checkpoint contains the tug motion, cumulative engine meter and either the gripped marker or the independent fragment pose and velocities. Ice is passive cargo under the same grant. On a release frame Unreal gives each centre its own inherited point velocity, rebases the tug without moving its mesh, and flies the empty hull using JetSelect. The free fragment has its own undamped Chaos sphere and no thrust. The tug uses a box proxy and a fuel tank centred at the bare hull balance point. These approximate rotational response. The actor never runs an elapsed-time catch-up during an outage.
+
+The accepted instruction contains the original acceptance timestamp. The Argosy register projects that receipt into raw inventory idempotently, including when the host dies between the two writes. A stale, unowned, misaligned, partial or duplicate report cannot book another lot. Historical checkpoint coordinates retained after acceptance are evidence only. There is no second active fragment and no increase in fuel stock.
 
 ## 6A.3 · A customer in the queue
 

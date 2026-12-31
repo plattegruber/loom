@@ -9,13 +9,19 @@
   </header>
   <div class="path07">
     <div class="metric">
-      Approach corridor <span>To hold · {number(round(@tug.remaining))} m</span>
+      Approach corridor
+      <span>{if @tug.phase == "approach",
+        do: "To hold · #{number(round(@tug.remaining))} m",
+        else: "Stern operations"}</span>
     </div>
     <div class="line07">
       <div style={"width:#{Float.round(100 * min(1.0, max(0.0, 1.0 - @tug.remaining / 60416.67)), 4)}%"}>
       </div>
     </div>
-    <div class="metric">61.2 km <span>Stop 783 m short</span></div>
+    <div class="metric">
+      61.2 km
+      <span>{if @tug.phase == "approach", do: "Stop 783 m short", else: @tug.status}</span>
+    </div>
   </div>
   <div class="stats07">
     <div>
@@ -30,7 +36,7 @@
       )} kg</strong>
     </div>
     <div>
-      <div class="metric">Loaded mass</div><strong>{:erlang.float_to_binary(@tug.mass / 1000,
+      <div class="metric">Tug and load</div><strong>{:erlang.float_to_binary(@tug.mass / 1000,
         decimals: 2
       )} t</strong>
     </div>
@@ -38,13 +44,36 @@
 </section>
 <section :if={@tug} class="panel instructions07">
   <div>
-    <div class="metric">Stern intake <span>Reserved · Closed</span></div>
-    <h2>Keep the catch aboard</h2>
+    <div class="metric">
+      Stern intake
+      <span>{cond do
+        @tug.phase == "clear" -> "Available"
+        @tug.phase in ["approach", "holding", "accepted"] -> "Reserved · Closed"
+        true -> "Reserved · Open"
+      end}</span>
+    </div>
+    <h2>
+      {cond do
+        @tug.phase == "clear" -> "Lane clear"
+        @tug.accepted -> "Move off axis"
+        @tug.released and @tug.speed < 0.05 -> "Await intake confirmation"
+        @tug.released -> "Brake the tug"
+        @tug.phase == "cleared" -> "Open on the mark"
+        true -> "Keep the catch aboard"
+      end}
+    </h2>
     <p :if={!@tug.physics}>
       Unreal is offline for this vessel. The last confirmed position, velocity and fuel are held until authority returns.
     </p>
     <p :if={@tug.physics}>
-      Argosy has reserved the approach for 07. The intake is closed for the first braking trial. Hold outside the postal lanes until cleared.
+      {case @tug.phase do
+        "approach" -> "Stop outside the postal lanes for the stern inspection."
+        "holding" -> "Waiting for a clear path through the intake and a safe escape route."
+        "inbound" -> "Match the intake axis at 1.65 m/s. Keep the shoes locked pending clearance."
+        "accepted" -> "Argosy has the catch. The approach remains reserved until the tug clears."
+        "clear" -> "Dredger 07 is holding off axis. The intake can take another reservation."
+        _ -> "The fragment must pass completely inside the intake before Argosy can accept it."
+      end}
     </p>
     <p>
       Arrival fuel · {number(@tug.initial)} kg ({Float.round(
@@ -55,8 +84,22 @@
   </div>
   <div>
     <div class="metric">Cargo · {@tug.ice.id}</div>
-    <h2>Split Keel · 146.63 t</h2>
-    <p>Held by Dredger 07. No transfer or refinery credit.</p>
+    <h2>{@tug.ice.name} · {Float.round(@tug.ice.mass_kg / 1000, 2)} t</h2>
+    <p>
+      {cond do
+        @tug.accepted ->
+          "One raw lot at Argosy. No fuel credited."
+
+        @tug.released ->
+          if(@tug.fragment_y >= 266.67,
+            do: "Free flight · #{Float.round(@tug.fragment_y - 266.67, 1)} m to the lip",
+            else: "In the throat · #{Float.round(266.67 - @tug.fragment_y, 1)} m inside"
+          )
+
+        true ->
+          "Held by Dredger 07. No transfer or refinery credit."
+      end}
+    </p>
     <p>{number(@tug.fleet.away)} expeditions away · {@tug.fleet.local} local</p>
   </div>
 </section>

@@ -66,7 +66,7 @@ defmodule Loom.Watch do
           |> Argosy.transmit(
             nil,
             "Dredger 07",
-            "Split Keel aboard. Requesting the stern approach."
+            "Ice secured. Requesting the stern approach."
           )
           |> Argosy.transmit(
             nil,
@@ -84,17 +84,86 @@ defmodule Loom.Watch do
     end
   end
 
-  def handle_call({:stern_stop, visit}, _, state) do
-    case state.world.stern do
-      %{"visit" => ^visit, "stopped" => false} = slot ->
-        w =
-          %{state.world | stern: %{slot | "stopped" => true}}
-          |> Argosy.transmit(nil, "Dredger 07", "Holding outside the stern. Split Keel secured.")
+  def handle_call({:stern_stop, visit}, from, state),
+    do: handle_call({:stern_stage, visit, "holding", nil}, from, state)
 
-        {:reply, :ok, commit(state, w)}
+  # The committed dispatch is the recovery record. Materialize it once even
+  # if a process died after acknowledging the event but before this projection.
+  def handle_call({:stern_stage, visit, phase, ice}, _, state) do
+    w = state.world
+    steps = ~w(approach holding inbound cleared drifting accepted clear)
+    rank = fn stage -> Enum.find_index(steps, &(&1 == stage)) end
+    slot = w.stern
 
-      _ ->
-        {:reply, :ok, state}
+    if slot && slot["visit"] == visit && phase in steps &&
+         rank.(phase) > rank.(slot["phase"] || "approach") do
+      slot =
+        Map.merge(slot, %{
+          "stopped" => true,
+          "phase" => phase,
+          "closed" => phase in ["holding", "accepted", "clear"],
+          "reserved" => phase != "clear"
+        })
+
+      w = %{w | stern: slot}
+
+      w =
+        if phase in ["accepted", "clear"] and !Map.has_key?(w.raw_ice, ice.id) do
+          lot = %{
+            "id" => ice.id,
+            "visit" => visit,
+            "variant" => ice.variant,
+            "revision" => "E",
+            "mass_kg" => ice.mass_kg,
+            "recoverable" => ice.recoverable,
+            "accepted_at" => ice.accepted_at,
+            "state" => "raw"
+          }
+
+          %{w | raw_ice: Map.put(w.raw_ice, ice.id, lot)}
+          |> Argosy.transmit(
+            nil,
+            "Argosy",
+            "#{ice.name} received. Raw ice only. No fuel credited."
+          )
+        else
+          w
+        end
+
+      w =
+        case phase do
+          "holding" ->
+            Argosy.transmit(w, nil, "Dredger 07", "Holding outside the stern. Catch secured.")
+
+          "inbound" ->
+            Argosy.transmit(
+              w,
+              nil,
+              "Argosy",
+              "07, corridor clear. Approach at 1.65 metres per second."
+            )
+
+          "cleared" ->
+            Argosy.transmit(
+              w,
+              nil,
+              "Argosy",
+              "Alignment confirmed. Release at the mark, then brake."
+            )
+
+          "drifting" ->
+            Argosy.transmit(w, nil, "Dredger 07", "Shoes clear. Fragment in free flight.")
+
+          "clear" ->
+            Argosy.transmit(w, nil, "Dredger 07", "Clear of the stern. Holding off axis.")
+
+          _ ->
+            w
+        end
+
+      {:reply, :ok, commit(state, w)}
+    else
+      {:reply, :ok, state}
     end
   end
 

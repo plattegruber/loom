@@ -67,7 +67,11 @@ Individual pilots use JetSelect for engine thrust. Beam pressure on deployed mir
 
 **Implementation choice 2026-12-30 · Step 6A.** The tug and ice presently share one physics proxy. The hull datum and engine arms follow the mass-weighted centre. JetSelect uses the local inertia of the Chaos proxy for steering. Fuel sits at the bare tug centre for this calibration. At 5 t of fuel the loaded centre is 7.676 m forward of the datum, and the free tug centre is 2.4 m aft.
 
-At separation preserve each piece’s world pose and give it the velocity of its own centre, including angular motion. Do not animate a jump or add an impulse on release. The first return exercises these calculations separately at three fuel levels. Physical detachment awaits 6A.2. Revisit the proxy inertia and the source of mass properties when separately simulated collision bodies are available.
+At separation preserve each piece’s world pose and give it the velocity of its own centre, including angular motion. Do not animate a jump or add an impulse on release. The first return exercises these calculations separately at three fuel levels. Physical detachment is enabled in 6A.2. Revisit the proxy inertia and the source of mass properties when separately simulated collision bodies are available.
+
+### 007 · One grant covers both sides of the ice release
+
+**Implemented 2026-12-30 · Step 6A.2.** A fragment cannot steer and has no new mission. It coasts as a separate Chaos body, while its state travels with the tug’s next complete ActorSync checkpoint. This avoids a frame in which a recovered pilot has both a loaded hull and a separate fragment. The receipt belongs to Argosy. Only a fresh crossing report can convert the catch to raw inventory, and a later clearance report frees the lane. The [step plan](plans/6a-dredger.md#installed-approach-and-custody-rules) lists the gates. Revisit the grant boundary when cargo needs independent steering, interest management or reassignment in flight.
 
 ## Maintaining this record
 

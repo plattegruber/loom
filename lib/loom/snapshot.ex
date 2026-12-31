@@ -22,7 +22,11 @@ defmodule Loom.Snapshot do
   end
 
   defp decode!(%{"version" => 1, "world" => data}) do
-    world = restore!(Argosy, Map.merge(%{"post_a" => %{}, "post_b" => %{}, "stern" => nil}, data))
+    world =
+      restore!(
+        Argosy,
+        Map.merge(%{"post_a" => %{}, "post_b" => %{}, "stern" => nil, "raw_ice" => %{}}, data)
+      )
 
     skiffs =
       Enum.map(world.skiffs, fn item ->
