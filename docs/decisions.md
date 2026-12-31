@@ -23,6 +23,7 @@ Start here when a change crosses Loom, ActorSync, Unreal or a flight library. Th
 | When does a distant Dredger need an actor? | Loom’s fleet schedule | Proximity and operational commitments govern local activity. Rendering detail follows visibility. |
 | Where do the catch and beam costs go? | Argosy in Loom | Record ice, finished propellant and beam energy separately. The pilot meters its own thrust. |
 | Can a camera change an outcome? | No | The Director and flight map observe. Explicit operator commands are separate, named actions. |
+| What should a simulation test predict? | The actor’s rule and the obligations it creates | Vary what the actor can learn. Protect custody, authority and accounting across possible histories. See decision 015. |
 
 ## Accepted decisions
 
@@ -139,6 +140,14 @@ This case is a useful acceptance test for a future communications change. The ex
 The Skiff’s fuel request, Argosy’s reply and the readback run in simulation time. Argosy holds the berth while speaking. The Skiff cannot start approaching until readback completes. Save the queue and committed lane through restarts. [Service radio and timing](plans/6d-radio.md) · [Receiver](https://control.loom.voyage/radio)
 
 This supersedes the direct allocation path for new live Skiff requests described in 013. Its lost-reply example remains deferred until unreliable communications serve a concrete purpose.
+
+### 015 · Test what an actor can know and decide
+
+**Accepted 2026-12-31.** When adding a behavior, test how an actor obtains information, when it can use that information and what decisions its commitments permit. Requiring a particular crisis, rescue or construction schedule would turn a possible history into a rule of the universe.
+
+Run paired cases. Hold the actor’s observations, prior state, clock and random draws fixed while changing a hidden fact. The choice must stay the same. Then deliver relevant evidence and check the rule again. Other actors and the physical world may still respond differently to the same choice.
+
+Use exact timing checks for specified mechanics such as [transmitter occupancy](plans/6d-radio.md). Use longer runs to find surprises and check invariants such as exclusive custody. Promote an observed sequence to a required outcome only when we can name the rule that guarantees it. [Review checklist](quality.md) · [First Ashgrove proposal](plans/7a-ashgrove.md)
 
 ## Maintaining this record
 

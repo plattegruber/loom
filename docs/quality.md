@@ -60,6 +60,7 @@ Run `mix check.domain` for the focused checks. Install a full Erlang/OTP distrib
 3. Run the same decision on each side of the boundary. Test a refusal, a duplicate report and a restart during the most consequential transition. Give the test an explicit clock and any random draw.
 4. Inspect every affected Mission Control state. An HTTP 200 for an idle ship says nothing about a panel shown only while pumping.
 5. When the physical contract changes, rehearse loss of authority in Unreal. Record the build, scenario, measurements and result. Compare custody and fuel before judging the shot.
+6. [Change one hidden fact](decisions.md#015--test-what-an-actor-can-know-and-decide) while holding the actor’s inputs constant. Check its choice before and after it can learn the change. In longer runs, identify the rule behind each required outcome.
 
 ## Next checks worth adding
 
