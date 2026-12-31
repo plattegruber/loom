@@ -24,6 +24,7 @@ Start here when a change crosses Loom, ActorSync, Unreal or a flight library. Th
 | Where do the catch and beam costs go? | Argosy in Loom | Record ice, finished propellant and beam energy separately. The pilot meters its own thrust. |
 | Can a camera change an outcome? | No | The Director and flight map observe. Explicit operator commands are separate, named actions. |
 | What should a simulation test predict? | The actor’s rule and the obligations it creates | Vary what the actor can learn. Protect custody, authority and accounting across possible histories. See decision 015. |
+| What defines Ashgrove’s construction front? | Ring Eight component handoffs and Loom’s installation record | Use native part frames and persist the occupied slots. Old Town is an independent rebuild. See decision 016. |
 
 ## Accepted decisions
 
@@ -148,6 +149,12 @@ This supersedes the direct allocation path for new live Skiff requests described
 Run paired cases. Hold the actor’s observations, prior state, clock and random draws fixed while changing a hidden fact. The choice must stay the same. Then deliver relevant evidence and check the rule again. Other actors and the physical world may still respond differently to the same choice.
 
 Use exact timing checks for specified mechanics such as [transmitter occupancy](plans/6d-radio.md). Use longer runs to find surprises and check invariants such as exclusive custody. Promote an observed sequence to a required outcome only when we can name the rule that guarantees it. [Review checklist](quality.md) · [First Ashgrove proposal](plans/7a-ashgrove.md)
+
+### 016 · Ashgrove grows from installed parts
+
+**Accepted 2026-12-31.** Use the new Ring Eight kit as the sole source for the construction front. Derive geometry, mating surfaces, contacts, collision and distant views from the new components. A previous whole-station model could display completed work before a crew installed it. Exclude it from the live scene, including hidden geometry, placement references and fallbacks. Leave archived work untouched.
+
+Loom keeps a durable record of what occupies each position. Unreal can change rendering detail without changing that record. Old Town has a separate modeling effort. Connect it through named freight interfaces when ready. Extend the kit when the next physical operation exposes a missing interface. [First commission](plans/7a-ashgrove.md) · [Measured truss](plans/7a-b1.json)
 
 ## Maintaining this record
 

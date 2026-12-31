@@ -1,0 +1,151 @@
+{
+  "part": "R8-chord B1 G05 v01",
+  "axes": "X tangent, Y axial, Z outward",
+  "origin": "Truss centre",
+  "seated_center_in_assembly_m": [
+    0,
+    -42,
+    -32
+  ],
+  "truss_only_swept_bounds_m": {
+    "min": [
+      -32.298472,
+      -12.36,
+      -11.22
+    ],
+    "max": [
+      32.298472,
+      12.36,
+      12.11
+    ],
+    "size": [
+      64.596943,
+      24.72,
+      23.33
+    ]
+  },
+  "positive_x_neighbour_in_assembly_frame": {
+    "translation_m": [
+      63.4433708190918,
+      0,
+      -0.06643776595592499
+    ],
+    "rotation_xyzw": [
+      0,
+      0.0010472533758729696,
+      0,
+      0.999999463558197
+    ]
+  },
+  "contacts": [
+    {
+      "name": "PAD_00",
+      "position_m": [
+        -14,
+        -9,
+        -11.22
+      ],
+      "normal": [
+        0,
+        0,
+        -1
+      ]
+    },
+    {
+      "name": "PAD_01",
+      "position_m": [
+        -14,
+        9,
+        -11.22
+      ],
+      "normal": [
+        0,
+        0,
+        -1
+      ]
+    },
+    {
+      "name": "PAD_02",
+      "position_m": [
+        14,
+        -9,
+        -11.22
+      ],
+      "normal": [
+        0,
+        0,
+        -1
+      ]
+    },
+    {
+      "name": "PAD_03",
+      "position_m": [
+        14,
+        9,
+        -11.22
+      ],
+      "normal": [
+        0,
+        0,
+        -1
+      ]
+    },
+    {
+      "name": "PAD_04",
+      "position_m": [
+        -14,
+        -9,
+        11.22
+      ],
+      "normal": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "PAD_05",
+      "position_m": [
+        -14,
+        9,
+        11.22
+      ],
+      "normal": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "PAD_06",
+      "position_m": [
+        14,
+        -9,
+        11.22
+      ],
+      "normal": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "name": "PAD_07",
+      "position_m": [
+        14,
+        9,
+        11.22
+      ],
+      "normal": [
+        0,
+        0,
+        1
+      ]
+    }
+  ],
+  "source_sha256": {
+    "Assembly.json": "f1abded7e2ed9aece0eea2ab61ae015650e03b05b5222ff551f970a8465181a2",
+    "Contacts.csv": "3487e9150c66f79e84a6934405184e958c4b0ba57056e521fbc5b27db9ff9e11",
+    "ReceivingTruss.mesh": "3e832028391806a824c038b8991fbb359e305415a3ac9a624355ec39523a41c7"
+  }
+}
