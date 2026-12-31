@@ -14,6 +14,7 @@ defmodule Loom.Argosy do
     stern: nil,
     expedition: %{},
     raw_ice: %{},
+    maintenance: %{},
     post_a: %{},
     post_b: %{},
     tank: %Tank{},
@@ -193,6 +194,12 @@ defmodule Loom.Argosy do
 
       # An occupied H03 need not idle other compatible lanes.
       {:error, :occupied} when skiff.id == :dredger ->
+        {:cont, world}
+
+      {:ok, _} when is_binary(skiff.id) ->
+        {:cont, Loom.Maintenance.assign(world, skiff.id)}
+
+      {:error, :occupied} when is_binary(skiff.id) ->
         {:cont, world}
 
       {:ok, lane} ->

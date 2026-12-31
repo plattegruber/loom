@@ -1,0 +1,98 @@
+<% crew = @world.maintenance %>
+<section class="panel works" id="maintenance">
+  <header>
+    <div class="eyebrow">Argosy &nbsp; / &nbsp; Service deck</div>
+    <h1>Maintenance</h1>
+    <p :if={crew == %{}}>Waiting for the maintenance crew.</p>
+    <p :if={crew != %{}}>
+      {Enum.count(crew, fn {_, a} -> Loom.Maintenance.member?(a) end)} of 3 drones on the proof team ·
+      <.link patch="/">Hangar register&nbsp;→</.link>
+    </p>
+  </header>
+  <p>
+    The Welder repairs the rack seams. Each DT-01 locks onto a pad and loads the joint with its main engine. One drone at a time can leave for fuel.
+  </p>
+</section>
+<div class="crew-grid">
+  <section
+    :for={k <- Enum.filter(Loom.Maintenance.keys(), &Map.has_key?(crew, &1))}
+    class="panel crew-card"
+    id={k}
+  >
+    <% a = crew[k] %>
+    <% kg = Loom.Maintenance.fuel(a) %>
+    <% maxkg = Loom.Maintenance.capacity(k) %>
+    <% bay = Loom.Maintenance.bay(k) %>
+    <div class="metric">
+      <b>{customer(k)}</b><span>{if @owners[k] == :physics, do: "Unreal", else: "Flight held"}</span>
+    </div>
+    <h2>{Loom.Maintenance.job(a)}</h2>
+    <p class="crew-task">
+      {case a["step"] do
+        "engage" ->
+          if bay == 1, do: "Approach and weld", else: "Approach, lock and proof load"
+
+        "retreat" ->
+          "Clearing the work face"
+
+        "rest" ->
+          if kg <= Loom.Maintenance.low(k),
+            do: "Low fuel · waiting for a teammate to return",
+            else: "Next call in #{max(0, a["next"] - @now)} s"
+
+        "transit" ->
+          "Moving to the next fixture"
+
+        "waiting" ->
+          "Low fuel · waiting for H0#{bay} and stock"
+
+        "gallery" ->
+          "Low fuel · H0#{bay} assigned"
+
+        "descend" ->
+          "Entering the approach lane for H0#{bay}"
+
+        "dock" ->
+          "Aligning with the arm at H0#{bay}"
+
+        "pump" ->
+          "Taking fuel at H0#{bay} · #{Loom.Maintenance.rate(k)} kg/s"
+
+        "unplug" ->
+          "Disconnecting at H0#{bay}"
+
+        "withdraw" ->
+          "Backing away from H0#{bay}"
+
+        "rise" ->
+          "Clearing H0#{bay}"
+
+        "returning" ->
+          "Returning to the rack"
+      end}
+    </p>
+    <div class="crew-meter">
+      <i style={"width:#{kg*100/maxkg}%"} class={if kg <= Loom.Maintenance.low(k), do: "low"}></i>
+    </div>
+    <div class="crew-stat">
+      <span>{number(kg)} / {number(maxkg)} kg</span><span>Reserve call at {number(
+        Loom.Maintenance.low(k)
+      )} kg</span>
+    </div>
+    <div class="crew-stat">
+      <span>{a["jobs"]} complete · {a["visits"]} refuels</span><span>{number(
+        Loom.Propellant.kg(a["burn_g"])
+      )} kg burned</span>
+    </div>
+    <div :if={bay == 2} class="crew-stat">
+      <span>{if Loom.Maintenance.member?(a), do: "Proof team", else: "Detached for fuel"}</span><span>{number(
+        Loom.Propellant.kg(a["main_g"])
+      )} kg under load</span>
+    </div>
+    <p :if={a["last"]}>
+      Last receipt · {a["last"]["job"]} · {utc(a["last"]["at"])} UTC<span :if={
+        bay == 2 and a["last"]["main_g"]
+      }> · {Float.round(a["last"]["main_g"] * 0.082, 1)} kN·s</span>
+    </p>
+  </section>
+</div>

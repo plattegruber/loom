@@ -31,6 +31,7 @@ defmodule Loom.Snapshot do
             "post_b" => %{},
             "stern" => nil,
             "raw_ice" => %{},
+            "maintenance" => %{},
             "expedition" => %{}
           },
           data

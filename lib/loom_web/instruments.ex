@@ -48,6 +48,12 @@ defmodule LoomWeb.Instruments do
     do: max(0, min(100, 100 * (now - l["start_at"]) / (l["finish_at"] - l["start_at"])))
 
   defp catch_name(l), do: l["name"] || String.replace(l["variant"], ~r/([a-z])([A-Z])/, "\\1 \\2")
+  defp destination(:dredger), do: "/returns"
+  defp destination(k) when is_binary(k), do: "/works"
+  defp destination(n), do: "/fleet/#{n}"
+  defp customer(:dredger), do: "Dredger 07"
+  defp customer(k) when is_binary(k), do: Loom.Maintenance.name(k)
+  defp customer(n), do: "Skiff #{pad(n)}"
   defp pad(id), do: String.pad_leading(to_string(id), 2, "0")
 
   defp number(kg) when is_float(kg) do

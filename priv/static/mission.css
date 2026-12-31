@@ -409,3 +409,32 @@ article:first-child p { color:var(--text) }
  .plant-ledger summary{font-size:12px;gap:6px}.plant-ledger summary span:last-child{font-size:10px}
 }
 @media(max-width:376px){nav a{font-size:10px}.works .axis{font-size:9px}}
+
+.crew-card{padding:clamp(18px,3vw,32px);font-variant-numeric:tabular-nums}
+.crew-card .metric,.crew-stat{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.crew-card .metric{color:#9ba9b5;text-transform:uppercase;letter-spacing:.1em;font-size:12px}
+.crew-card .metric b{color:#f5bf77}
+.crew-card h2{font-size:22px;margin:16px 0 6px}
+.crew-card p,#maintenance>p{line-height:1.5;color:#aab8c2;font-size:14px;margin:12px 0 0}
+.crew-card .crew-task{color:#eee;margin:0}
+.crew-meter{height:5px;background:#303945;margin:18px 0 10px}
+.crew-meter i{display:block;height:100%;background:#78daca}
+.crew-meter .low{background:#f6ae6c}
+.crew-stat{font-size:13px;margin-top:7px;color:#ced5df}
+#maintenance a{color:#f5bf77}
+@media(max-width:1420px){.mast-title{display:none}nav{gap:14px}}
+@media(max-width:1080px){nav a .icon{display:none}nav{gap:10px}}
+@media(max-width:880px){.mast{height:auto;flex-wrap:wrap;gap:0;padding-top:14px}.system{margin-left:auto}nav{order:3;height:50px;width:100%;justify-content:space-evenly;padding-top:3px}}
+@media(max-width:550px){nav{display:grid;grid-template-columns:repeat(4,1fr);height:auto;gap:0}nav a{padding:9px 0;justify-content:center;font-size:12px}}
+
+.crew-grid{display:grid;gap:var(--gap);grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr))}
+@media(min-width:1140px){.crew-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#maintenance>p{margin:0;padding:16px var(--pad);max-width:70em}
+#maintenance header{background:linear-gradient(90deg,#060a0ff5 0%,#060a0fd9 30%,#060a0f18 88%),url(/art/proof-team.webp) center 59%/cover}
+#maintenance header p{line-height:1.6;margin:0}
+#maintenance header a{display:inline-block}
+#maintenance h1{font-size:clamp(36px,8.8vw,64px);margin-bottom:16px}
+.crew-meter i{border-radius:0}
+.crew-card h2{margin:18px 0 4px}
+.crew-card .metric{font-size:11px}
+@media(max-width:740px){#maintenance header{background-image:linear-gradient(0deg,#060a0fe6,#060a0f70),url(/art/proof-team.webp)}}

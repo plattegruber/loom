@@ -12,6 +12,8 @@ Start here when a change crosses Loom, ActorSync, Unreal or a flight library. Th
 | Who gets a hangar, and when? | Argosy in Loom | The watch serializes claims against its register and fuel stock. An ETA cannot free a lane. |
 | How does the ship fly the authorized route? | The individual pilot in Unreal | Chooses maneuvers, approach, braking, alignment and hold. Skiffs and Dredgers fly independently. |
 | How do free DT-01s approach together? | FlightWeave, called by the swarm controller | Coordinates guidance and may match members to permitted sockets within a commissioned job. |
+| Can a DT-01 leave the proof team? | Loom's maintenance desk | Finish the locked test, leave one place open through the return flight and keep the other jobs independent. |
+| Who signs off a maintenance order? | Unreal proves completion, Loom checks and records it | One current tag per craft. An aligned drone also needs a fresh measured main burn. |
 | Who chooses which engines fire? | The active pilot uses JetSelect | Unreal applies the result and measures actual motion and propellant use. |
 | What changes when cargo leaves? | Unreal pilot and physics body | Use a shared mass layout for flight control and the body. Loom commits custody from a physical report. |
 | Who proves contact or clearance? | Unreal while it holds physics authority | A fresh physical report is evidence. Loom checks the visit and commits the outcome once. |
@@ -72,6 +74,10 @@ At separation preserve each piece’s world pose and give it the velocity of its
 ### 007 · One grant covers both sides of the ice release
 
 **Implemented 2026-12-30 · Step 6A.2.** A fragment cannot steer and has no new mission. It coasts as a separate Chaos body, while its state travels with the tug’s next complete ActorSync checkpoint. This avoids a frame in which a recovered pilot has both a loaded hull and a separate fragment. The receipt belongs to Argosy. Only a fresh crossing report can convert the catch to raw inventory, and a later clearance report frees the lane. The [step plan](plans/6a-dredger.md#installed-approach-and-custody-rules) lists the gates. Revisit the grant boundary when cargo needs independent steering, interest management or reassignment in flight.
+
+### 008 · The proof team shares a call, never a fuel gauge
+
+**Accepted 2026-12-30.** Each commissioned machine keeps a durable identity and an independent ActorSync grant. One watch keeps their orders, membership and the six-lane register consistent. Losing a renderer cannot finish a seam or clear a berth. Loom can finish a connected transfer. The team holds a single absence through the return to the rack so outbound and inbound drones cannot trade places inside one service corridor. See [maintenance acceptance](plans/6c-maintenance.md) and the two simultaneous reserve calls in the regression tests. Revisit this limit when a second independent approach is surveyed, or if the crew grows beyond three.
 
 ## Maintaining this record
 

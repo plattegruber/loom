@@ -45,6 +45,16 @@ defmodule Loom.Flight do
           events:
             Map.new(~w(on_station lane_open aligned released through clear service), &{&1, args})
         },
+        "works" => %{
+          version: 1,
+          binding: :spawn_if_missing,
+          fields: [
+            {"order", :string, :elixir},
+            {"meter", :double, :unreal_while_granted},
+            {"main", :double, :unreal_while_granted}
+          ],
+          events: %{"reached" => args}
+        },
         "skiff" => %{
           version: 2,
           binding: :spawn_if_missing,
@@ -140,7 +150,7 @@ defmodule Loom.Flight do
   end
 
   def advance(world, now) do
-    pumped = Loom.Propellant.advance(world, now)
+    pumped = world |> Loom.Propellant.advance(now) |> Loom.Maintenance.advance(now)
     w = Loom.Refinery.advance(pumped, now)
     if w.batch == pumped.batch, do: w, else: w |> Argosy.assign_hangars() |> hold()
   end
@@ -285,6 +295,23 @@ defmodule Loom.Flight do
   @impl ActorSync.Host
   def report(
         d,
+        %{"entity_id" => k, "name" => "reached", "at" => at, "args" => %{"visit" => tag}},
+        :live
+      ) do
+    row = d.entities[k]
+
+    ok =
+      row && row["type"] == "works" && match?(%{seq: seq} when seq > 0, d.grants[k]) &&
+        abs(at - row["motion"]["at"]) <= 700
+
+    result =
+      if ok, do: GenServer.call(Watch, {:works, k, tag, row["motion"], d.entities}), else: :hold
+
+    {d, to_string(result)}
+  end
+
+  def report(
+        d,
         %{
           "entity_id" => "dredger-07" <> _ = key,
           "name" => "service",
@@ -357,6 +384,20 @@ defmodule Loom.Flight do
     do:
       (
         Loom.Chart.start()
+
+        unless System.get_env("LOOM_MAIL_ONLY") == "1" do
+          :ok = GenServer.call(Watch, :install_works)
+          state = ActorSync.status(Loom.Sync)
+
+          for {k, a} <- Watch.read().maintenance, !Map.has_key?(state.entities, k) do
+            :ok =
+              ActorSync.put(
+                Loom.Sync,
+                Loom.Maintenance.initial(a, System.system_time(:millisecond))
+              )
+          end
+        end
+
         send(self(), :publish)
         {:ok, %{}}
       )
@@ -365,6 +406,7 @@ defmodule Loom.Flight do
   def handle_info(:publish, last) do
     state = ActorSync.status(Loom.Sync)
     Loom.Chart.sample(state, System.system_time(:second))
+    :ok = GenServer.call(Watch, {:works_meters, state.entities})
     :ok = GenServer.call(Watch, {:meters, meters(state.entities)})
     w = Watch.read()
 
@@ -379,6 +421,12 @@ defmodule Loom.Flight do
     end
 
     now = Map.new(w.skiffs, fn s -> {id(s.id), fields(s, w)} end)
+
+    now =
+      Enum.reduce(w.maintenance, now, fn {k, a}, acc ->
+        Map.put(acc, k, Loom.Maintenance.fields(a))
+      end)
+
     # The register survives a crash between a stock write and publication.
     # Rebuild the mirror from the committed amount, never from a timer in UE.
     w = Loom.Beam.publish(state, w)

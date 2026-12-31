@@ -3,11 +3,11 @@
   <p class={if @hold == "Awaiting refinery supply", do: "warn"}>{@hold}</p>
   <.link
     :for={{skiff, index} <- Enum.with_index(@queue, 1)}
-    patch={if skiff.id == :dredger, do: "/returns", else: "/fleet/#{skiff.id}"}
+    patch={destination(skiff.id)}
   >
-    <span class="mono">{pad(index)}</span><strong>{if skiff.id == :dredger,
-      do: "Dredger 07",
-      else: "Skiff #{pad(skiff.id)}"}</strong><span>{number(Loom.BerthRegister.required(skiff))} kg</span>
+    <span class="mono">{pad(index)}</span><strong>{customer(skiff.id)}</strong><span>{number(
+      Loom.BerthRegister.required(skiff)
+    )} kg</span>
     <span>{max(0, @now - skiff.requested_at)}s</span><.icon name="arrow" />
   </.link>
 </section>

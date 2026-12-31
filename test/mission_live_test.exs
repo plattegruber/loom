@@ -19,6 +19,33 @@ defmodule LoomWeb.MissionLiveTest do
     %{clock: now}
   end
 
+  test "maintenance shows each job, reserve and hangar without claiming a Skiff identity" do
+    :sys.replace_state(Loom.Watch, fn state ->
+      w = Loom.Maintenance.install(state.world)
+      dt = w.maintenance["dt-01"] |> Map.put("step", "waiting") |> Map.put("requested", 0)
+      welder = w.maintenance["welder-01"] |> Map.put("step", "gallery") |> Map.put("requested", 0)
+      skiffs = Enum.map(w.skiffs, &%{&1 | hangar_id: nil, phase: :on_route, due_at: nil})
+
+      %{
+        state
+        | world: %{
+            w
+            | skiffs: skiffs,
+              maintenance: Map.merge(w.maintenance, %{"dt-01" => dt, "welder-01" => welder})
+          }
+      }
+    end)
+
+    {:ok, view, _} = live(build_conn(), "/")
+    assert has_element?(view, ".queue a[href='/works']", "DT-01 / 01")
+    assert has_element?(view, ".bays a[href='/works']", "Welder 01")
+    render_patch(view, "/works")
+    assert has_element?(view, "#welder-01", "H01 assigned")
+    assert has_element?(view, "#dt-01", "waiting for H02")
+    assert has_element?(view, "#dt-03", "Proof pad 3A")
+    assert has_element?(view, "#maintenance", "2 of 3")
+  end
+
   test "refinery shows an accepted lot, isolates held output and never mutates the watch on read",
        %{clock: clock} do
     {:ok, 1000} = GenServer.call(Loom.Watch, {:reserve_stern, "D07-0001", 1000})

@@ -10,6 +10,7 @@
       <.link patch={"/map/#{@selected || 1}"} aria-current={@live_action == :map && "page"}><.icon name="map" />Map</.link>
       <.link patch="/returns" aria-current={@live_action == :returns && "page"}><.icon name="ship" />Returns</.link>
       <.link patch="/refinery" aria-current={@live_action == :refinery && "page"}><.icon name="fuel" />Refinery</.link>
+      <.link patch="/works" aria-current={@live_action == :works && "page"}><.icon name="ship" />Works</.link>
       <.link patch="/forecast" aria-current={@live_action == :forecast && "page"}><.icon name="plot" />Forecast</.link>
     </nav>
     <div class="system">
@@ -39,6 +40,8 @@
           <.link :if={map_size(@world.raw_ice) > 0} class="panel return-call" patch="/refinery">
             Argosy refinery <span>{plant_status(@world)} →</span>
           </.link>
+          <.link :if={map_size(@world.maintenance) > 0} class="panel return-call" patch="/works">Maintenance
+          <span>Welder and proof team →</span></.link>
           <.register lanes={@lanes} now={@now} />
           <.queue queue={@queue} hold={@hold} now={@now} />
         <% :fleet -> %>
@@ -64,6 +67,8 @@
           <.refinery world={@world} now={@now} promised={@promised} />
         <% :returns -> %>
           <.returns tug={@tug} expedition={@world.expedition} />
+        <% :works -> %>
+          <.maintenance world={@world} now={@now} owners={@workers} />
         <% :forecast -> %>
           <.outlook projection={@projection} offset={@offset} />
       <% end %>

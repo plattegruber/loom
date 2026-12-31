@@ -172,6 +172,27 @@ defmodule Loom.Watch do
     end
   end
 
+  def handle_call(:install_works, _, %{physical: true} = state) do
+    {:reply, :ok, commit(state, Loom.Maintenance.install(state.world))}
+  end
+
+  def handle_call({:works, k, tag, m, entities}, _, %{physical: true} = state) do
+    t = state.clock.()
+    w = state.world |> Loom.Maintenance.meter(entities) |> Loom.Flight.advance(t)
+
+    case Loom.Maintenance.confirm(w, k, tag, m, t) do
+      {:ok, next} -> {:reply, :confirmed, commit(state, next)}
+      :hold -> {:reply, :hold, commit(state, w)}
+    end
+  end
+
+  def handle_call({:works_meters, entities}, _, %{physical: true} = state) do
+    w =
+      state.world |> Loom.Maintenance.meter(entities) |> Loom.Maintenance.advance(state.clock.())
+
+    {:reply, :ok, commit(state, w)}
+  end
+
   def handle_call({:meters, readings}, _from, %{physical: true} = state) do
     t = state.clock.()
     w = state.world |> Loom.Propellant.meter(readings, t) |> Loom.Flight.advance(t)

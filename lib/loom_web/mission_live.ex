@@ -50,7 +50,7 @@ defmodule LoomWeb.MissionLive do
              |> observe()}
         end
 
-      action when action in [:returns, :refinery] ->
+      action when action in [:returns, :refinery, :works] ->
         {:noreply, assign(socket, selected: nil, projection: nil)}
 
       :forecast ->
@@ -133,6 +133,7 @@ defmodule LoomWeb.MissionLive do
     assign(socket,
       world: world,
       flight: Loom.Flight.linked(sync),
+      workers: if(sync, do: sync.owners, else: %{}),
       tug: Loom.Return.survey(sync),
       grants: if(sync, do: map_size(sync.entities), else: 0),
       survey: if(socket.assigns.live_action == :map, do: Loom.Chart.snapshot(world, sync)),
@@ -148,10 +149,20 @@ defmodule LoomWeb.MissionLive do
 
   defp hold_reason(world, [first | _]) do
     case BerthRegister.clearance(BerthRegister.customers(world), first, world.gauge.fuel_kg) do
-      {:ok, _} -> "Awaiting assignment"
-      {:error, :occupied} when first.id == :dredger -> "H03 occupied · waiting for clearance"
-      {:error, :occupied} -> "All lanes committed"
-      {:error, :insufficient_fuel} -> "Awaiting refinery supply"
+      {:ok, _} ->
+        "Awaiting assignment"
+
+      {:error, :occupied} when first.id == :dredger ->
+        "H03 occupied · waiting for clearance"
+
+      {:error, :occupied} when is_binary(first.id) ->
+        "H0#{first.last_bay} occupied · waiting for clearance"
+
+      {:error, :occupied} ->
+        "All lanes committed"
+
+      {:error, :insufficient_fuel} ->
+        "Awaiting refinery supply"
     end
   end
 end
