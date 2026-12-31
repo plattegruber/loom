@@ -12,6 +12,7 @@ defmodule Loom.Argosy do
     :skiffs,
     :gauge,
     stern: nil,
+    expedition: %{},
     raw_ice: %{},
     post_a: %{},
     post_b: %{},

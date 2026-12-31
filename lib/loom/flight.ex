@@ -34,12 +34,13 @@ defmodule Loom.Flight do
       transport: :tls_tunnel,
       types: %{
         "dredger" => %{
-          version: 2,
+          version: 3,
           binding: :spawn_if_missing,
           fields: [
             {"dispatch", :string, :elixir},
             {"meter", :double, :unreal_while_granted},
-            {"fragment", :string, :unreal_while_granted}
+            {"fragment", :string, :unreal_while_granted},
+            {"sail", :string, :unreal_while_granted}
           ],
           events:
             Map.new(~w(on_station lane_open aligned released through clear service), &{&1, args})
@@ -70,7 +71,8 @@ defmodule Loom.Flight do
   def open_sync(opts) do
     steps = %{
       {"skiff", 1} => {:defaults, %{"meter" => 0.0}},
-      {"dredger", 1} => {:defaults, %{"fragment" => "gripped"}}
+      {"dredger", 1} => {:defaults, %{"fragment" => "gripped"}},
+      {"dredger", 2} => {:defaults, %{"sail" => "0,0,0,0,0,0"}}
     }
 
     # Load the schema atoms before decoding an existing store in safe mode.
@@ -81,12 +83,12 @@ defmodule Loom.Flight do
       d = load(file)
 
       if Enum.any?(d.entities, fn {_, e} ->
-           e["type"] in ["skiff", "dredger"] and e["schema"] == 1
+           e["schema"] < opts[:types][e["type"]].version
          end) do
-        backup = if d.entities["dredger-07"], do: ".before-fragment", else: ".before-meter"
+        backup = if d.entities["dredger-07"], do: ".before-sail", else: ".before-meter"
         unless File.exists?(file <> backup), do: File.cp!(file, file <> backup)
-        # A terminated v1 process may have left outstanding leases. Recover using
-        # the v1 contract alone before the offline migration. No clients accepted.
+        # A terminated older process may have left outstanding leases. Recover using
+        # the previous contract alone before the offline migration. No clients accepted.
         if map_size(Map.get(d, :grants, %{})) > 0 do
           v1 = %{opts[:types]["skiff"] | version: 1, fields: [{"visit", :string, :elixir}]}
 
@@ -98,6 +100,13 @@ defmodule Loom.Flight do
                   | version: 1,
                     fields: Enum.take(opts[:types]["dredger"].fields, 2),
                     events: Map.take(opts[:types]["dredger"].events, ["on_station"])
+                })
+
+              {_, %{"type" => "dredger", "schema" => 2}}, types ->
+                Map.put(types, "dredger", %{
+                  opts[:types]["dredger"]
+                  | version: 2,
+                    fields: Enum.take(opts[:types]["dredger"].fields, 3)
                 })
 
               {_, %{"type" => "skiff", "schema" => 1}}, types ->
@@ -273,7 +282,7 @@ defmodule Loom.Flight do
   def report(
         d,
         %{
-          "entity_id" => "dredger-07" = key,
+          "entity_id" => "dredger-07" <> _ = key,
           "name" => "service",
           "args" => %{"visit" => tag},
           "at" => at
@@ -294,7 +303,8 @@ defmodule Loom.Flight do
     {d, to_string(result)}
   end
 
-  def report(d, %{"entity_id" => "dredger-07"} = msg, mode), do: Loom.Return.report(d, msg, mode)
+  def report(d, %{"entity_id" => "dredger-07" <> _} = msg, mode),
+    do: Loom.Return.report(d, msg, mode)
 
   def report(
         d,
@@ -367,13 +377,16 @@ defmodule Loom.Flight do
     now = Map.new(w.skiffs, fn s -> {id(s.id), fields(s, w)} end)
     # The register survives a crash between a stock write and publication.
     # Rebuild the mirror from the committed amount, never from a timer in UE.
-    if Loom.Service.get(w) do
-      dispatch = state.entities["dredger-07"]["fields"]["dispatch"]
+    w = Loom.Beam.publish(state, w)
+    tug_key = Loom.Return.key(state.entities)
+
+    if Loom.Service.get(w) && state.entities[tug_key] && w.expedition["step"] != "away" do
+      dispatch = state.entities[tug_key]["fields"]["dispatch"]
       base = dispatch |> String.split("/") |> Enum.take(8) |> Enum.join("/")
-      updated = base <> Loom.Service.suffix(w)
+      updated = base <> Loom.Service.suffix(w) <> Loom.Beam.suffix(w)
 
       if updated != dispatch,
-        do: :ok = ActorSync.put_fields(Loom.Sync, "dredger-07", %{"dispatch" => updated})
+        do: :ok = ActorSync.put_fields(Loom.Sync, tug_key, %{"dispatch" => updated})
     end
 
     for {key, val} <- now, last[key] != val, do: :ok = ActorSync.put_fields(Loom.Sync, key, val)

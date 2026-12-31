@@ -5,10 +5,27 @@
     <div class="status07"><i class={@tug.physics && "active"}></i>{@tug.status}</div>
     <div class="distance07">
       {:erlang.float_to_binary(@tug.distance / 1000, decimals: 3)} km
-      <span>{if @tug.service, do: "to target", else: "to intake"}</span>
+      <span>{cond do
+        @tug.beam -> "to boundary"
+        @tug.service -> "to target"
+        true -> "to intake"
+      end}</span>
     </div>
   </header>
-  <div :if={@tug.service} class="path07">
+  <div :if={@tug.beam} class="path07">
+    <div class="metric">
+      Equator · {if @tug.physics, do: number(round(@tug.beam.power)), else: 0} GW
+      <span>{floor(@tug.beam.seconds)} / {@tug.beam.window} s</span>
+    </div>
+    <div class="line07">
+      <div style={"width:#{min(100,100*@tug.beam.seconds/@tug.beam.window)}%"}></div>
+    </div>
+    <div class="metric">
+      {number(round(@tug.beam.energy))} GJ
+      <span>{number(round(@tug.beam.impulse / 1000))} kN·s</span>
+    </div>
+  </div>
+  <div :if={@tug.service && !@tug.beam} class="path07">
     <div class="metric">H03 · propellant <span>{number(@tug.received)} / 12,000 kg</span></div>
     <div class="line07">
       <div style={"width:#{@tug.received/120}%"}></div>
@@ -58,8 +75,17 @@
 <section :if={@tug} class="panel instructions07">
   <div>
     <div class="metric">
-      {if @tug.service, do: "Service · H03", else: "Stern intake"}
+      {cond do
+        @tug.beam -> "Sail corridor"
+        @tug.service -> "Service · H03"
+        true -> "Stern intake"
+      end}
       <span>{cond do
+        @tug.beam && !@tug.physics -> "Held"
+        @tug.beam && @tug.beam.step in ~w(handoff coast) -> "Window closed"
+        @tug.beam && @tug.beam.power > 0 -> "Illuminated"
+        @tug.beam && @tug.beam.locked -> "Aligned"
+        @tug.beam -> "Beam off"
         @tug.service in ~w(outbound ready) -> "Released"
         @tug.service == "waiting" -> "Waiting"
         @tug.service == "fueling" -> "Connected"
@@ -83,7 +109,28 @@
     <p :if={!@tug.physics}>
       Unreal is offline for this vessel. Motion is held. An already connected line can finish pumping.
     </p>
-    <p :if={@tug.service}>
+    <p :if={@tug.beam}>
+      {case @tug.beam.step do
+        "cross" ->
+          "Keep the sail folded until clear of the hangars."
+
+        "run" ->
+          "Use the tug’s jets to reach the deployment lane."
+
+        "open" ->
+          "Turn broadside and deploy the five-kilometre sail. The optics stay dark until aligned."
+
+        "light" ->
+          "Light pressure accelerates the sail. The bank cuts power on loss of alignment."
+
+        "coast" ->
+          "The optics are dark. Track the tug until it clears the 64 km boundary."
+
+        "handoff" ->
+          "Waiting for Unreal to release the flight."
+      end}
+    </p>
+    <p :if={@tug.service && !@tug.beam}>
       {case @tug.service do
         "waiting" ->
           "Waiting for H03 and 12,000 kg of uncommitted stock. The other wrists have not been cleared for this tug."
@@ -146,5 +193,27 @@
   </div>
 </section>
 <section :if={!@tug} class="panel instructions07">
-  <div>Awaiting a local Dredger track.</div>
+  <div :if={!@expedition["last"]}>Awaiting a local Dredger track.</div>
+  <div :if={@expedition["last"]} id="off-watch">
+    <div class="metric">
+      {@expedition["last"]["visit"]} · {utc(@expedition["last"]["at"])} UTC
+    </div>
+    <h2>Beyond the boundary</h2>
+    <p>
+      Departed at {Float.round(@expedition["last"]["speed"] * 1.0, 2)} m/s with {number(
+        round(@expedition["last"]["fuel"])
+      )} kg aboard.
+    </p>
+    <p>
+      {number(round(@expedition["last"]["energy_gj"]))} GJ from Argosy · {number(
+        round(@expedition["last"]["impulse_ns"] / 1000)
+      )} kN·s delivered
+    </p>
+  </div>
+  <div :if={@expedition["last"]}>
+    <div class="metric">Expedition pool</div>
+    <h2>20,000 away</h2>
+    <p :if={@expedition["due"]}>Next approach expected at {utc(@expedition["due"])} UTC.</p>
+    <p>{@expedition["last"]["ice"]} remains at Argosy as raw ice.</p>
+  </div>
 </section>

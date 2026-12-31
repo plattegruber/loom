@@ -1,8 +1,8 @@
 defmodule Loom.Expeditions do
   @moduledoc """
   One statistical expedition pool. The first observation is conditioned on 07
-  crossing the approach boundary. Later arrivals wait until the first lane
-  trial is complete. No distant vessel has a process or a physics lease.
+  crossing the approach boundary. Later arrivals wait until the current tug
+  clears the outer boundary. No distant vessel has a process or a physics lease.
   """
   @total 20_000
 
@@ -41,29 +41,43 @@ defmodule Loom.Return do
     {:ok, @visit}
   end
 
+  # ActorSync tombstones a retired entity permanently. Keep the original
+  # live identity intact and give each subsequent visit its own flight group.
+  def key(entities),
+    do: Enum.find_value(entities, fn {k, row} -> if row["type"] == "dredger", do: k end)
+
+  defp identity(@visit), do: @key
+  defp identity("D07-" <> seq), do: @key <> "-" <> seq
+
   # Sole writer at admission. Recover the whole existing entity on restart.
   def admit(sync) do
-    row = ActorSync.status(sync).entities[@key]
+    entities = ActorSync.status(sync).entities
+    row = entities[key(entities)]
+    w = Loom.Watch.read()
 
-    bp =
-      if row do
-        {@visit, fuel, _} = decode(row["fields"]["dispatch"])
-        div(fuel, 5)
-      else
-        :rand.uniform(1001) + 999
-      end
-
-    {:ok, reserved} = GenServer.call(Loom.Watch, {:reserve_stern, @visit, bp})
-
-    case row do
-      nil ->
-        ActorSync.put(sync, initial(System.system_time(:millisecond), reserved))
-
-      %{"type" => "dredger", "fields" => %{"dispatch" => order}} ->
-        {@visit, issued, _} = decode(order)
-        true = issued == reserved * 5
+    cond do
+      w.expedition["step"] == "away" ->
         :ok
+
+      row ->
+        {visit, fuel, _} = decode(row["fields"]["dispatch"])
+        {:ok, reserved} = GenServer.call(Loom.Watch, {:reserve_stern, visit, div(fuel, 5)})
+        true = reserved * 5 == fuel
+        :ok
+
+      true ->
+        visit = (w.stern && w.stern["visit"]) || @visit
+        {:ok, bp} = GenServer.call(Loom.Watch, {:reserve_stern, visit, :rand.uniform(1001) + 999})
+        ActorSync.put(sync, admission(visit, bp, System.system_time(:millisecond)))
     end
+  end
+
+  def admission(visit, bp, at) do
+    key = Enum.at(~w(SplitKeel OldCrust BlueShelf), :erlang.phash2({visit, bp}, 3))
+
+    initial(at, bp, key)
+    |> Map.merge(%{"entity_id" => identity(visit), "group" => identity(visit)})
+    |> put_in(["fields", "dispatch"], dispatch(bp * 5, "approach", key, nil, visit))
   end
 
   def initial(at, bp),
@@ -84,7 +98,8 @@ defmodule Loom.Return do
       "fields" => %{
         "dispatch" => dispatch(fuel, "approach", key),
         "meter" => 0.0,
-        "fragment" => "gripped"
+        "fragment" => "gripped",
+        "sail" => "0,0,0,0,0,0"
       },
       "motion" => %{
         "at" => at,
@@ -99,20 +114,22 @@ defmodule Loom.Return do
     }
   end
 
-  defp dispatch(fuel, phase, key, accepted \\ nil) do
+  defp dispatch(fuel, phase, key, accepted \\ nil, visit \\ @visit) do
     true = Map.has_key?(@catalog, key)
 
     Enum.join(
-      [@visit, key, "ICE-0001", fuel, "Stern", 1050, phase] ++
+      [visit, key, "ICE-" <> String.replace_prefix(visit, "D07-", ""), fuel, "Stern", 1050, phase] ++
         if(accepted, do: [accepted], else: []),
       "/"
     )
   end
 
   defp decode(order) do
-    [@visit, key, "ICE-0001", fuel, "Stern", "1050", phase | _] = String.split(order, "/")
+    ["D07-" <> seq = visit, key, "ICE-" <> seq, fuel, "Stern", "1050", phase | _] =
+      String.split(order, "/")
+
     true = Map.has_key?(@catalog, key) and phase in @stages
-    {@visit, String.to_integer(fuel), phase}
+    {visit, String.to_integer(fuel), phase}
   end
 
   defp ice(order) do
@@ -167,11 +184,12 @@ defmodule Loom.Return do
   end
 
   # A current, witnessed checkpoint is required at every irreversible edge.
-  def report(d, %{"name" => name, "at" => at, "args" => %{"visit" => @visit}}, :live) do
-    row = d.entities[@key]
+  def report(d, %{"name" => name, "at" => at, "args" => %{"visit" => tag}}, :live) do
+    key = key(d.entities)
+    row = d.entities[key]
     fields = row["fields"]
     order = fields["dispatch"]
-    {@visit, fuel, phase} = decode(order)
+    {visit, fuel, phase} = decode(order)
     load = ice(order)
     m = row["motion"]
     [x, y, z] = m["p"]
@@ -185,7 +203,7 @@ defmodule Loom.Return do
         abs(body.v + 1.65) < 0.05 and body.side2 < 0.0001 and body.spin2 < 1.0e-7 and
         abs(body.q2 - 1) < 0.00001
 
-    grant = match?(%{seq: seq} when seq > 0, d.grants[@key]) and abs(at - m["at"]) <= 700
+    grant = match?(%{seq: seq} when seq > 0, d.grants[key]) and abs(at - m["at"]) <= 700
 
     next =
       case {phase, name} do
@@ -218,9 +236,9 @@ defmodule Loom.Return do
           nil
       end
 
-    if grant and next do
+    if grant and visit == tag and next do
       time = if next == "accepted", do: m["at"], else: load.accepted_at
-      {:patch, %{"dispatch" => dispatch(fuel, next, load.variant, time)}, "confirmed"}
+      {:patch, %{"dispatch" => dispatch(fuel, next, load.variant, time, visit)}, "confirmed"}
     else
       {d, "hold"}
     end
@@ -228,7 +246,13 @@ defmodule Loom.Return do
 
   def report(d, _, _), do: {d, "hold"}
 
-  def survey(%{entities: %{@key => row} = all, owners: owners}) do
+  def survey(%{entities: all, owners: owners}) do
+    if id = key(all), do: survey_row(id, all[id], all, owners)
+  end
+
+  def survey(_), do: nil
+
+  defp survey_row(key, row, all, owners) do
     {id, fuel, phase} = decode(row["fields"]["dispatch"])
     item = ice(row["fields"]["dispatch"])
     body = fragment(row["fields"]["fragment"])
@@ -240,13 +264,17 @@ defmodule Loom.Return do
     parts = String.split(row["fields"]["dispatch"], "/")
     service = Enum.at(parts, 8)
     received = String.to_integer(Enum.at(parts, 9, "0")) / 1000
+    beam = Loom.Beam.telemetry(parts, row["fields"]["sail"])
     left = max(0.0, fuel + received - burned)
     distance = y - @lip
 
     status =
       cond do
-        owners[@key] != :physics ->
+        owners[key] != :physics ->
           "Flight held"
+
+        beam ->
+          beam.label
 
         service ->
           Map.fetch!(
@@ -317,24 +345,29 @@ defmodule Loom.Return do
       phase: phase,
       status: status,
       service: service,
+      beam: beam,
       received: received,
       distance:
-        if(service,
-          do:
+        cond do
+          beam ->
+            max(0.0, 64000.0 + y)
+
+          service ->
             :math.sqrt(
               norm2(Enum.zip_with(m["p"], Loom.Service.destination(service), &Kernel.-/2))
-            ),
-          else: distance
-        ),
+            )
+
+          true ->
+            distance
+        end,
       remaining: max(0.0, y - 1050),
       speed: speed,
       fleet: Loom.Expeditions.count(all),
-      physics: owners[@key] == :physics,
+      physics: owners[key] == :physics,
+      q: m["q"],
       position: m["p"],
       velocity: m["v"],
       at: m["at"]
     }
   end
-
-  def survey(_), do: nil
 end

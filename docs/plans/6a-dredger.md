@@ -28,7 +28,7 @@ With 20,000 expeditions, independent exponential return times averaging five yea
 
 [Watch Dredger 07](https://control.loom.voyage/returns) · [Admission and evidence](../../lib/loom/return.ex) · [Host tests](../../test/return_test.exs)
 
-One encounter is enabled. The initial condition is a boundary crossing 61.2 km out at 60 m/s. The pool accounts for 19,999 away and one local. The next arrival and eventual return to the pool remain disabled. The first live catch was admitted before the 6A.2 upgrade and retains the measured Split Keel asset (146,631.491 kg). The visit draws 10–20% of a provisional 50 t fuel tank once. The provisional bare tug weighs 50 t. Velocity, attitude, engine meter and visit survive a renderer restart.
+One encounter is active at a time. The initial condition is a boundary crossing 61.2 km out at 60 m/s. The pool accounts for 19,999 away and one local. The pool schedules the next arrival after the local flight returns authority. The first live catch was admitted before the 6A.2 upgrade and retains the measured Split Keel asset (146,631.491 kg). The visit draws 10–20% of a provisional 50 t fuel tank once. The provisional bare tug weighs 50 t. Velocity, attitude, engine meter and visit survive a renderer restart.
 
 The pilot aims for the loaded centre at (−91, 1050, 55) m in the Argosy frame, 783.33 m outside the intake. The stern stays closed and reserved. The six worker bays are independent. The pilot needs a settled approach for two seconds. Loom validates the visit, authority, freshness, pose and velocity before accepting the stop. In 6A.1 the pilot stopped there. In 6A.2 it waits for permission to proceed from this same checkpoint.
 
@@ -82,7 +82,7 @@ The empty tug requests service through Argosy’s existing register while the pl
 
 ### First service order
 
-The pilot requests service from a settled hold after the intake is free. One D07-0001 order requests **12,000 kg** from existing stock. This provisional beam-assisted sortie allowance leaves room for postal traffic. The heavy connection passes **40 kg/s** for five minutes. Skiff lines stay at 2 kg/s. Refining is independent. The catch remains raw.
+The pilot requests service from a settled hold after the intake is free. Each visit requests **12,000 kg** from existing stock. This provisional beam-assisted sortie allowance leaves room for postal traffic. The heavy connection passes **40 kg/s** for five minutes. Skiff lines stay at 2 kg/s. Refining is independent. The catch remains raw.
 
 | Owner | Responsibility |
 | --- | --- |
@@ -102,6 +102,22 @@ Loom schedules a projector bank, line of sight and energy budget. The individual
 JetSelect allocates any commanded jets, including trim. The beam consumes station energy and projector time. Coasting and beam impulse alone incur zero onboard propellant. Compare an identical voyage with a full window, delayed window and no beam. Log onboard kilograms, beam energy, beam impulse, elapsed time, received ice and yield separately. Compare hull efficiency at matched load and maneuver. Keep empty returns visible.
 
 After exit, advance the expedition statistically. A far beam booking can reserve time and energy without a distant physics body. Run a second visit through a shortened test clock for distant time only. Verify the first visit remains closed. Return frequency should emerge from cohort size and trip durations.
+
+### Operating the outbound lane
+
+[Departure policy](../../lib/loom/beam.ex) · [Gate tests](../../test/beam_test.exs) · [Live watch](https://control.loom.voyage/returns)
+
+| Owner | Decision or evidence |
+| --- | --- |
+| Argosy in Loom | After the ice receipt, free stern, completed H03 transfer and a settled hold, reserve Equator for one visit. Enforce a 300 s window and 900,000 GJ ceiling. Record delivered energy once on close. |
+| Unreal pilot | Cross to (335, 340, 135) folded. Use JetSelect to reach −26 m/s along Y. Beyond Y = −4100 m turn about X and take 160 s to deploy. Confirm span, attitude and projector alignment. |
+| Argosy optics and Chaos | Aim installed heads at two sail patches. Apply external force through the centre of mass while the bank is locked. A lost lock blanks the bank and spends window time. A disconnected simulation freezes exposure. |
+| ActorSync | Keep the reel, window clock, GJ, N·s and current power alongside pose, velocity and the engine meter. Recover them together. The host must regain the physics grant before retiring the entity. |
+| Expedition pool | Require eight seconds of fresh outward checkpoints beyond Y = −64 km. Close the visit, retain the raw lot and last flight receipt, release its local row, and schedule the next encounter. Each new visit gets a fresh ActorSync ID, group and catch. |
+
+The first calibration uses 3 TW aggregate optical power, one-second ramps, 96% interception before pointing and incidence losses, and 99.995% reflectivity. The two patches share a single resultant along the sail normal. These are experimental settings. The model omits heating, beam divergence, flexible-body torque and generator replenishment. The energy account meters optical output. The working lane is reserved by geometry. The pool samples an exponential gap using 20,000 expeditions with a five-year mean voyage, after clearance. This serializes the local traffic and understates arrivals when the lane is occupied. It does not integrate individual distant ships.
+
+The short-window control starts a 65,645 kg tug at 26 m/s with 15,645 kg aboard. Across 20 s, full light produces 31.435 m/s, delaying ten seconds gives 28.576 m/s, and a dark bank leaves 26.000 m/s. All three keep the same engine meter during exposure. The test begins after the tug has paid for the outbound burn. Only the separate boundary rehearsal advances the distant clock.
 
 ## What passes to 6B
 

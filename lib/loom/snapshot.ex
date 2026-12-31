@@ -25,7 +25,16 @@ defmodule Loom.Snapshot do
     world =
       restore!(
         Argosy,
-        Map.merge(%{"post_a" => %{}, "post_b" => %{}, "stern" => nil, "raw_ice" => %{}}, data)
+        Map.merge(
+          %{
+            "post_a" => %{},
+            "post_b" => %{},
+            "stern" => nil,
+            "raw_ice" => %{},
+            "expedition" => %{}
+          },
+          data
+        )
       )
 
     skiffs =

@@ -50,7 +50,7 @@
             ship={Enum.find(@world.skiffs, &(&1.id == @hull))}
           />
         <% :returns -> %>
-          <.returns tug={@tug} />
+          <.returns tug={@tug} expedition={@world.expedition} />
         <% :forecast -> %>
           <.outlook projection={@projection} offset={@offset} />
       <% end %>

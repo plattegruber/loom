@@ -1,0 +1,101 @@
+defmodule Loom.BeamTest do
+  use ExUnit.Case, async: true
+  alias Loom.{Argosy, Beam, Return}
+
+  setup do
+    job = %{"step" => "ready", "remaining" => 0}
+    slot = %{"visit" => "D07-0001", "reserved" => false, "service" => job}
+    w = %{Argosy.new(0) | stern: slot, raw_ice: %{"ICE-0001" => %{"mass_kg" => 90000}}}
+
+    t = %{
+      visit: slot["visit"],
+      accepted: true,
+      service: "ready",
+      ice: %{id: "ICE-0001", mass_kg: 90000},
+      fuel: 15645,
+      mass: 65645,
+      speed: 0.0,
+      beam: nil,
+      q: [0, 0, 0, 1],
+      at: 1000,
+      position: [75, 340, 55],
+      velocity: [0, 0, 0]
+    }
+
+    %{w: w, t: t}
+  end
+
+  test "no departure without ice receipt, authority and service", %{t: t, w: w} do
+    assert Beam.observe(w, t, :host, 1) == w
+    assert Beam.observe(w, t, :physics, 9) == w
+    assert Beam.observe(%{w | raw_ice: %{}}, t, :physics, 1).expedition == %{}
+    assert Beam.observe(%{w | stern: nil}, t, :physics, 1).expedition == %{}
+    assert Beam.observe(w, %{t | service: "waiting"}, :physics, 1) == w
+  end
+
+  test "orientation, optical alignment, budget and physical departure are separate gates", %{
+    t: t,
+    w: w
+  } do
+    w = Beam.observe(w, t, :physics, 1)
+    assert w.expedition["step"] == "cross"
+    t = %{t | position: [335, 340, 135], beam: %{step: "cross"}}
+    w = Beam.observe(w, t, :physics, 1)
+    assert w.expedition["step"] == "run"
+    t = %{t | position: [335, -8200, 135], velocity: [0, -26, 0], speed: 26, beam: %{step: "run"}}
+    w = Beam.observe(w, t, :physics, 1)
+    assert w.expedition["step"] == "open"
+    t = %{t | beam: %{step: "open", locked: true, sail: 1.0}}
+    assert Beam.observe(w, t, :physics, 1) == w
+    r = :math.sqrt(0.5)
+    t = %{t | q: [r, 0, 0, r]}
+    assert Beam.observe(w, put_in(t.beam.locked, false), :physics, 1) == w
+    w = Beam.observe(w, t, :physics, 1)
+    assert w.expedition["step"] == "light"
+    t = %{t | beam: %{step: "light", seconds: 300, energy: 897_000, impulse: 5_600_000, power: 0}}
+
+    for b <- [
+          %{t.beam | seconds: 299},
+          %{t.beam | energy: 900_001},
+          %{t.beam | impulse: 6_100_000}
+        ] do
+      assert Beam.observe(w, %{t | beam: b}, :physics, 1) == w
+    end
+
+    w = Beam.observe(w, t, :physics, 1)
+    assert w.expedition["step"] == "coast"
+    t = %{t | beam: %{t.beam | step: "coast"}, at: 12000, position: [335, -64000, 135]}
+    first = Beam.observe(w, t, :physics, 12)
+    assert Beam.observe(first, t, :host, 13) == w
+    assert Beam.observe(first, %{t | velocity: [0, 1, 0]}, :physics, 12) == w
+    assert Beam.observe(first, %{t | at: 21000}, :physics, 21).expedition["step"] == "coast"
+
+    w =
+      Enum.reduce(13..20, first, fn s, acc ->
+        Beam.observe(acc, %{t | at: s * 1000}, :physics, s)
+      end)
+
+    assert w.expedition["step"] == "handoff"
+    t = %{t | beam: %{t.beam | step: "handoff"}, at: 20000}
+    assert Beam.observe(w, t, :physics, 20) == w
+    away = Beam.observe(w, t, :host, 20)
+    assert Loom.Service.customer(away) == []
+    assert away.expedition["closed"] == 1
+    assert away.expedition["spent"] == 897_000
+    due = away.expedition["due"]
+    assert Beam.observe(away, t, :host, due) == away
+    assert Beam.observe(away, nil, nil, due - 1) == away
+    next = Beam.observe(away, nil, nil, due)
+    assert next.raw_ice == w.raw_ice
+    assert next.expedition["last"] == away.expedition["last"]
+    assert next.stern["visit"] == "D07-0002"
+    row = Return.admission(next.stern["visit"], next.stern["entry_bp"], due * 1000)
+    assert row["entity_id"] != "dredger-07"
+    assert row["group"] == row["entity_id"]
+    t2 = Return.survey(%{entities: %{row["entity_id"] => row}, owners: %{}})
+    assert t2.visit == next.stern["visit"]
+    assert t2.ice.id == "ICE-0002"
+    assert row["fields"]["dispatch"] =~ "ICE-0002"
+    assert next.stern["entry_bp"] in 1000..2000
+  end
+end

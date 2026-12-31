@@ -180,6 +180,11 @@ defmodule Loom.Watch do
     end
   end
 
+  def handle_call({:beam, tug, owner}, _, state) do
+    w = Loom.Beam.observe(state.world, tug, owner, state.clock.())
+    {:reply, w, commit(state, w)}
+  end
+
   def handle_call({:service, visit, step, motion}, _, %{physical: true} = state) do
     case Loom.Service.confirm(state.world, visit, step, motion, state.clock.()) do
       {:ok, w} -> {:reply, :confirmed, commit(state, w)}

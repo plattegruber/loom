@@ -28,6 +28,8 @@ defmodule Loom.Service do
   def destination(step), do: Map.fetch!(@gates, step)
   defp norm(v), do: Enum.sum(Enum.map(v, &(&1 * &1)))
 
+  def customer(%{expedition: %{"step" => "away"}}), do: []
+
   def customer(w) do
     case get(w) do
       nil ->
