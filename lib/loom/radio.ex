@@ -64,6 +64,9 @@ defmodule Loom.Radio do
   def calls, do: Frequency.khz(126_500)
   @spec tower() :: Frequency.t()
   def tower, do: Frequency.khz(402_250)
+  @doc "One speaker at 150 words per minute, with a minimum two-second key."
+  @spec duration(String.t()) :: pos_integer()
+  def duration(sentence), do: max(2, ceil(length(String.split(sentence)) / 2.5))
   @spec frequency(Transmission.t()) :: Frequency.t()
   def frequency(tx), do: if(sender(tx) == 0, do: tower(), else: calls())
 
@@ -155,7 +158,7 @@ defmodule Loom.Radio do
     target = recipient(%{kind: kind, ship: id})
     audience = if id in air.open, do: Enum.uniq([target | audience]), else: audience
     true = target in audience
-    seconds = max(2, ceil(length(String.split(text(%{kind: kind, ship: id, lane: lane}))) / 2.5))
+    seconds = duration(text(%{kind: kind, ship: id, lane: lane}))
 
     tx = %Transmission{
       seq: air.seq + 1,

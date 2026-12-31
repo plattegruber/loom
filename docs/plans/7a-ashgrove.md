@@ -1,6 +1,16 @@
 # 7A · Who takes the first chord?
 
-**Direction agreed. Unreal fit inspection available. Live commission pending.** Give the foreman one standing instruction to extend the outer ring. Leave currency, motivation systems and a fixed production rate out of 7A. Use the [new Ring Eight parts exclusively](../decisions.md#016--ashgrove-grows-from-installed-parts). Old Town is being rebuilt separately.
+**One powered commission in a local watch.** Give the foreman one standing instruction to extend the outer ring. Leave currency, motivation systems and a fixed production rate out of 7A. Use the [new Ring Eight parts exclusively](../decisions.md#016--ashgrove-grows-from-installed-parts). Old Town is being rebuilt separately.
+
+## Running the experiment
+
+In Perijove, launch `Fly-First-Commission.cmd`. Its console follows the radio and cumulative fleet burn. Hold 2 for a follow view, hold 3 to inspect the joint, or press M to fly freely. The console and the camera observe the same load. Each new watch has an independent store. To continue a stopped watch use `Fly-First-Commission.cmd -Resume <previous-watch-name>`. The local world uses port 14474. Public Mission Control and the Argosy watch are separate.
+
+The [foreman and crew](../../lib/loom/ring.ex) share the radio survey and airtime rules with the rest of Loom. One crew listens on 407.125 MHz. Each DT-01 needs more than 40 kg on its own gauge to offer service. This reserve and the 160 t truss mass are trial inputs. A completed readback authorizes the payload pilot. Unreal applies JetSelect's achieved force and torque to a single rigid body, updating mass as fuel burns. The [host](../../lib/loom/ring_host.ex) checks a live latch report against the granted body, order, fresh pose, alignment, speed and eight meters. Its durable receipt names the ring, socket, part and crew. [The watch](../../scripts/ring_watch.exs) projects that receipt into the installation record, including on recovery. Only after release do the eight pilots follow FlightWeave guidance along separate pad normals using their small jets. The crew stays committed until all eight have stopped within 35 mm of the 12 m clearance mark.
+
+Use `node scripts/check_ring_watch.cjs <directory> [resumed-directory ...]` to review completed or interrupted local watches. It checks authority and fuel continuity and summarizes observed results, including an open job with zero receipts. The film clock starts at lift. The four transmissions occur before the first captured frame.
+
+The first trial starts with the shoes locked. The body has an approximate inertia tensor, collision responses disabled and a tolerance-based capture. The retreat uses one translation axis per drone. The pin animation models locking without measuring structural loads. Reconnection restores the last committed flight sample and restarts local controller history. The next work is pickup, swept clearance, independent departure and exposing the foreman's evidence in Mission Control.
 
 Run `Fly-Ring-Front.cmd` in Perijove. The temporary freight rack and work platform expose `Freight_Seat`, `Freight_Clear` and `R8_Seat` for the next adapter. Their local separation is for inspection only. Keys 1–8 select independent poses. M toggles free flight. The models give the freight team room to work while the city is in development. Changing camera poses has no effect on custody or construction.
 
@@ -28,4 +38,4 @@ On acceptance, persist part identity, bay address, joined end and receipt. One c
 
 Use the measured adjacent assembly transform, rotating the truss centre as well as its frame. The neighbour translation is relative to the seated magnet datum. Adding it directly to the truss centre would miss the joint. Test one seam before extrapolating around the ring. The truss envelope includes interlocking hardware, so two adjacent bounding boxes intentionally overlap. Check the actual mating surfaces, moving pin sweep, carrier clearance and exhaust paths before flight.
 
-Run `node scripts/check_b1.cjs "<Ashgrove studio directory>"` from the repo to verify the asset hashes, all eight contact transforms, bounds across authored poses and the native neighbour transform against the checked-in data. This is an offline check. Flight, mass properties, braking authority, latching under load and runtime collision still need rehearsal.
+Run `node scripts/check_b1.cjs "<Ashgrove studio directory>"` from the repo to verify the asset hashes, all eight contact transforms, bounds across authored poses and the native neighbour transform against the checked-in data. This offline check complements the flight trial. Mass properties, latching under load and runtime collision still need validation.
