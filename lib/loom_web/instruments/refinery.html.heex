@@ -3,7 +3,8 @@
 <% line = List.first(active) %>
 <% waiting = Enum.filter(lots, &(&1["state"] == "queued")) %>
 <% ready = Enum.sum(Enum.map(lots, & &1["pending_g"])) %>
-<% available = Loom.Propellant.grams(@world.tank.fuel_kg) - Loom.Propellant.grams(@promised) %>
+<% available =
+  Loom.Propellant.grams(Loom.Tank.stock_kg(@world.argosy.tank)) - Loom.Propellant.grams(@promised) %>
 <section class="panel works" aria-label="Argosy refinery">
   <header>
     <div class="eyebrow">Argosy &nbsp; / &nbsp; Fuel works</div>
@@ -32,9 +33,9 @@
   </div>
   <div class="plant-stock">
     <div>
-      <div class="metric">{@world.tank.id} · {div(@world.tank.capacity_kg, 1000)} t capacity</div><strong>{plant_mass(
-        Loom.Propellant.grams(@world.tank.fuel_kg)
-      )} kg</strong>
+      <div class="metric">
+        {@world.argosy.tank.id} · {div(Loom.Tank.capacity_kg(@world.argosy.tank), 1000)} t capacity
+      </div><strong>{plant_mass(Loom.Propellant.grams(Loom.Tank.stock_kg(@world.argosy.tank)))} kg</strong>
     </div>
     <div>
       <div class="metric">Unreserved</div><strong>{plant_mass(available)} kg</strong>
@@ -78,7 +79,7 @@
         Line occupied. Scheduled to start {plant_date(lot["start_at"])}.
       </p>
       <p :if={lot["state"] in ["pending", "settled"]}>
-        Finished {plant_date(lot["finish_at"])} · {lot["portions"]} transfers to {@world.tank.id}
+        Finished {plant_date(lot["finish_at"])} · {lot["portions"]} transfers to {@world.argosy.tank.id}
       </p>
       <h2>{plant_mass(lot["input_g"])} kg of ice</h2>
       <div class="fractions" aria-hidden="true">
@@ -99,7 +100,7 @@
         )}% plant efficiency
       </p>
       <p>
-        Transferred to {@world.tank.id} · {plant_mass(lot["credited_g"])} kg &nbsp; / &nbsp; Awaiting space · {plant_mass(
+        Transferred to {@world.argosy.tank.id} · {plant_mass(lot["credited_g"])} kg &nbsp; / &nbsp; Awaiting space · {plant_mass(
           lot["pending_g"]
         )} kg
       </p>

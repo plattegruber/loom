@@ -4,7 +4,7 @@ defmodule Loom.Service do
   The station snapshot owns the queue entry, phase and transferred grams.
   ActorSync mirrors this order and owns the cumulative burn and motion.
   """
-  alias Loom.{Argosy, Propellant, Tank}
+  alias Loom.Argosy
   @order_g 12_000_000
   @rate_g 40_000
   @steps ~w(outside gallery descend approach fueling disconnect withdraw rise outbound ready)
@@ -21,8 +21,8 @@ defmodule Loom.Service do
   }
   def order_g, do: @order_g
   def rate, do: div(@rate_g, 1000)
-  def get(w), do: w.stern && w.stern["service"]
-  defp set(w, s), do: %{w | stern: Map.put(w.stern, "service", s)}
+  def get(w), do: w.argosy.stern && w.argosy.stern["service"]
+  defp set(w, s), do: put_in(w.argosy.stern["service"], s)
   def destination("waiting"), do: [-1, 340, 55]
   def destination("fueling"), do: @dock
   def destination("ready"), do: @gates["outbound"]
@@ -47,14 +47,15 @@ defmodule Loom.Service do
           end
 
         [
-          %{
+          %Loom.BerthRegister.Entry{
+            kind: :dredger,
             id: :dredger,
             phase: phase,
             requested_at: s["requested"],
-            last_bay: nil,
+            lanes: [3],
             hangar_id: if(phase in [:approaching, :fueling, :departing], do: 3),
             due_at: if(phase == :fueling, do: s["pump_at"] + ceil(s["remaining"] / @rate_g)),
-            order_kg: Propellant.kg(s["remaining"])
+            amount: Loom.Mass.grams(s["remaining"])
           }
         ]
     end
@@ -63,7 +64,7 @@ defmodule Loom.Service do
   def assign(w) do
     w
     |> set(%{get(w) | "step" => "outside"})
-    |> Argosy.transmit(nil, "Argosy", "Dredger 07, H03 reserved. Join the outer lane.")
+    |> Loom.Universe.transmit(nil, "Argosy", "Dredger 07, H03 reserved. Join the outer lane.")
   end
 
   # A report is scoped to one order and one exact gate. Reject duplicates
@@ -76,7 +77,9 @@ defmodule Loom.Service do
     [_, _, qz, qw] = motion["q"]
     cosine = if step == "request", do: abs(qz), else: abs(qz + qw) / :math.sqrt(2)
 
-    with true <- w.stern != nil and w.stern["phase"] == "clear" and w.stern["visit"] == visit,
+    with true <-
+           w.argosy.stern != nil and w.argosy.stern["phase"] == "clear" and
+             w.argosy.stern["visit"] == visit,
          true <- step == expected and is_list(target),
          true <-
            norm(Enum.zip_with(motion["p"], target, &Kernel.-/2)) <
@@ -92,7 +95,11 @@ defmodule Loom.Service do
   defp transition(w, nil, "request", t) do
     w
     |> set(%{"step" => "waiting", "remaining" => @order_g, "requested" => t, "pump_at" => nil})
-    |> Argosy.transmit(nil, "Dredger 07", "Requesting 12,000 kg at H03. Standing by off axis.")
+    |> Loom.Universe.transmit(
+      nil,
+      "Dredger 07",
+      "Requesting 12,000 kg at H03. Standing by off axis."
+    )
     |> Argosy.assign_hangars()
     |> Loom.Flight.hold()
   end
@@ -103,19 +110,29 @@ defmodule Loom.Service do
 
     case next do
       "fueling" ->
-        Argosy.transmit(w, nil, "Dredger 07", "H03 coupling sealed. Receiving #{rate()} kg/s.")
+        Loom.Universe.transmit(
+          w,
+          nil,
+          "Dredger 07",
+          "H03 coupling sealed. Receiving #{rate()} kg/s."
+        )
 
       "withdraw" ->
-        Argosy.transmit(w, nil, "Argosy", "Wrist stowed. Dredger 07 clear to back out.")
+        Loom.Universe.transmit(w, nil, "Argosy", "Wrist stowed. Dredger 07 clear to back out.")
 
       "outbound" ->
         w
-        |> Argosy.transmit(nil, "Dredger 07", "Clear of H03. Returning to the outer lane.")
+        |> Loom.Universe.transmit(nil, "Dredger 07", "Clear of H03. Returning to the outer lane.")
         |> Argosy.assign_hangars()
         |> Loom.Flight.hold()
 
       "ready" ->
-        Argosy.transmit(w, nil, "Dredger 07", "On station. Sail folded. Awaiting beam clearance.")
+        Loom.Universe.transmit(
+          w,
+          nil,
+          "Dredger 07",
+          "On station. Sail folded. Awaiting beam clearance."
+        )
 
       _ ->
         w
@@ -125,22 +142,18 @@ defmodule Loom.Service do
   def pump(w, t) do
     case get(w) do
       %{"step" => "fueling", "pump_at" => at, "remaining" => need} = s when t > at ->
-        stock = Propellant.grams(w.tank.fuel_kg)
-        g = min(min(need, stock), (t - at) * @rate_g)
-        tank = %{w.tank | fuel_kg: Propellant.kg(stock - g)}
+        pump = Loom.Pump.new(Loom.Mass.grams(@rate_g))
 
-        w = %{
-          w
-          | at: max(t, w.at),
-            tank: tank,
-            gauge: Tank.read_gauge(tank, t),
-            delivered_kg: Propellant.kg(Propellant.grams(w.delivered_kg) + g)
-        }
+        amount =
+          Loom.Pump.amount(pump, t - at, Loom.Mass.grams(need), w.argosy.tank.contents.remaining)
+
+        g = Loom.Mass.to_grams(amount)
+        w = Argosy.dispense(w, amount, t)
 
         if g == need do
           w
           |> set(%{s | "step" => "disconnect", "remaining" => 0, "pump_at" => nil})
-          |> Argosy.transmit(
+          |> Loom.Universe.transmit(
             nil,
             "Argosy",
             "Dredger 07, 12,000 kg delivered. Pump closed. Hold for disconnection."

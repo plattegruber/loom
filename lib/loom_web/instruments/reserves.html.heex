@@ -1,16 +1,17 @@
 <section class="reserves panel" aria-label="Quay totals">
-  <% full = @world.gauge.fuel_kg == @world.tank.capacity_kg %>
-  <% percent = trunc(100 * @world.gauge.fuel_kg / @world.tank.capacity_kg) %>
+  <% full = @world.argosy.gauge.fuel_kg == Loom.Tank.capacity_kg(@world.argosy.tank) %>
+  <% percent =
+    trunc(100 * @world.argosy.gauge.fuel_kg / Loom.Tank.capacity_kg(@world.argosy.tank)) %>
   <div class="gauge">
     <div class="metric">
-      <.icon name="fuel" />Propellant <span>{@world.tank.id}</span>
+      <.icon name="fuel" />Propellant <span>{@world.argosy.tank.id}</span>
       <button
         type="button"
         id="refill"
         aria-label={if full, do: "Argosy tank full", else: "Refill Argosy"}
-        title={"Manual test supply · fill to #{number(@world.tank.capacity_kg)} kg independently of ice processing"}
+        title={"Manual test supply · fill to #{number(Loom.Tank.capacity_kg(@world.argosy.tank))} kg independently of ice processing"}
         phx-click="refill"
-        phx-value-batch={@world.batch + 1}
+        phx-value-batch={@world.argosy.batch + 1}
         phx-disable-with="Filling…"
         disabled={full}
       >
@@ -19,26 +20,28 @@
       </button>
     </div>
     <div class="value">
-      {number(@world.gauge.fuel_kg)} <small>kg</small><span class="percent">{percent}%</span>
+      {number(@world.argosy.gauge.fuel_kg)}
+      <small>kg</small><span class="percent">{percent}%</span>
     </div>
     <div
       class="meter"
       role="meter"
       aria-label="Tank fill"
       aria-valuemin="0"
-      aria-valuemax={@world.tank.capacity_kg}
-      aria-valuenow={@world.gauge.fuel_kg}
+      aria-valuemax={Loom.Tank.capacity_kg(@world.argosy.tank)}
+      aria-valuenow={@world.argosy.gauge.fuel_kg}
     >
-      <div style={"width:#{100*@world.gauge.fuel_kg/@world.tank.capacity_kg}%"}></div>
+      <div style={"width:#{100*@world.argosy.gauge.fuel_kg/Loom.Tank.capacity_kg(@world.argosy.tank)}%"}>
+      </div>
     </div>
   </div>
   <div>
     <div class="metric">Dispatched</div><div class="value">
-      {number(@world.delivered_kg)} <small>kg</small>
+      {number(Loom.Mass.to_kg(@world.argosy.delivered))} <small>kg</small>
     </div><p>{number(@promised)} kg reserved</p>
   </div>
   <div>
-    <div class="metric">Departures</div><div class="value">{pad(@world.departures)}</div><p>
+    <div class="metric">Departures</div><div class="value">{pad(@world.argosy.departures)}</div><p>
       Since first call
     </p>
   </div>

@@ -1,11 +1,17 @@
 defmodule Loom.BeamTest do
   use ExUnit.Case, async: true
-  alias Loom.{Argosy, Beam, Return}
+  alias Loom.{Beam, Return}
 
   setup do
     job = %{"step" => "ready", "remaining" => 0}
     slot = %{"visit" => "D07-0001", "reserved" => false, "service" => job}
-    w = %{Argosy.new(0) | stern: slot, raw_ice: %{"ICE-0001" => %{"mass_kg" => 90000}}}
+
+    w =
+      Loom.Universe.new(0)
+      |> put_in([Access.key(:argosy), Access.key(:stern)], slot)
+      |> put_in([Access.key(:argosy), Access.key(:raw_ice)], %{
+        "ICE-0001" => %{"mass_kg" => 90000}
+      })
 
     t = %{
       visit: slot["visit"],
@@ -28,8 +34,8 @@ defmodule Loom.BeamTest do
   test "no departure without ice receipt, authority and service", %{t: t, w: w} do
     assert Beam.observe(w, t, :host, 1) == w
     assert Beam.observe(w, t, :physics, 9) == w
-    assert Beam.observe(%{w | raw_ice: %{}}, t, :physics, 1).expedition == %{}
-    assert Beam.observe(%{w | stern: nil}, t, :physics, 1).expedition == %{}
+    assert Beam.observe(put_in(w.argosy.raw_ice, %{}), t, :physics, 1).expedition == %{}
+    assert Beam.observe(put_in(w.argosy.stern, nil), t, :physics, 1).expedition == %{}
     assert Beam.observe(w, %{t | service: "waiting"}, :physics, 1) == w
   end
 
@@ -86,10 +92,10 @@ defmodule Loom.BeamTest do
     assert Beam.observe(away, t, :host, due) == away
     assert Beam.observe(away, nil, nil, due - 1) == away
     next = Beam.observe(away, nil, nil, due)
-    assert next.raw_ice == w.raw_ice
+    assert next.argosy.raw_ice == w.argosy.raw_ice
     assert next.expedition["last"] == away.expedition["last"]
-    assert next.stern["visit"] == "D07-0002"
-    row = Return.admission(next.stern["visit"], next.stern["entry_bp"], due * 1000)
+    assert next.argosy.stern["visit"] == "D07-0002"
+    row = Return.admission(next.argosy.stern["visit"], next.argosy.stern["entry_bp"], due * 1000)
     assert row["entity_id"] != "dredger-07"
     assert row["group"] == row["entity_id"]
     t2 = Return.survey(%{entities: %{row["entity_id"] => row}, owners: %{}})
@@ -108,10 +114,10 @@ defmodule Loom.BeamTest do
 
     assert render_panel(nil, away.expedition) =~ "Off watch"
     assert render_panel(nil, away.expedition) =~ "ICE-0001"
-    assert t2.visit == next.stern["visit"]
+    assert t2.visit == next.argosy.stern["visit"]
     assert t2.ice.id == "ICE-0002"
     assert row["fields"]["dispatch"] =~ "ICE-0002"
-    assert next.stern["entry_bp"] in 1000..2000
+    assert next.argosy.stern["entry_bp"] in 1000..2000
   end
 
   defp render_panel(tug, e) do

@@ -67,10 +67,10 @@ defmodule LoomWeb.MissionLive do
   @impl true
   def handle_event("refill", params, socket) do
     %{live_action: station, world: world} = socket.assigns
-    next_batch = world.batch + 1
+    next_batch = world.argosy.batch + 1
 
     if station == :quay and params["batch"] == to_string(next_batch) and
-         world.gauge.fuel_kg < world.tank.capacity_kg do
+         world.argosy.gauge.fuel_kg < Loom.Tank.capacity_kg(world.argosy.tank) do
       # Concurrent viewers can request the same batch. The watch accepts it once.
       Watch.receive_batch(next_batch, :to_capacity)
     end
@@ -148,15 +148,19 @@ defmodule LoomWeb.MissionLive do
   defp hold_reason(_, []), do: "No pending requests"
 
   defp hold_reason(world, [first | _]) do
-    case BerthRegister.clearance(BerthRegister.customers(world), first, world.gauge.fuel_kg) do
+    case BerthRegister.clearance(
+           BerthRegister.customers(world),
+           first,
+           world.argosy.gauge.fuel_kg
+         ) do
       {:ok, _} ->
         "Awaiting assignment"
 
       {:error, :occupied} when first.id == :dredger ->
         "H03 occupied · waiting for clearance"
 
-      {:error, :occupied} when is_binary(first.id) ->
-        "H0#{first.last_bay} occupied · waiting for clearance"
+      {:error, :occupied} when first.kind == :maintenance ->
+        "H0#{hd(first.lanes)} occupied · waiting for clearance"
 
       {:error, :occupied} ->
         "All lanes committed"

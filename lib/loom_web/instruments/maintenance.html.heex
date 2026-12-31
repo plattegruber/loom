@@ -81,7 +81,7 @@
     </div>
     <div class="crew-stat">
       <span>{a["jobs"]} complete · {a["visits"]} refuels</span><span>{number(
-        Loom.Propellant.kg(a["burn_g"])
+        Loom.Mass.to_kg(a["vehicle"].burned)
       )} kg burned</span>
     </div>
     <div :if={bay == 2} class="crew-stat">

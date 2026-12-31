@@ -46,17 +46,17 @@
   </div>
   <header>
     <.link class="maplink" patch={"/fleet/#{@ship.id}"}>Skiff {pad(@ship.id)} ↗</.link>
-    <span class="mono">{phase(@ship.phase)}</span>
+    <span class="mono">{phase(@ship.activity.phase)}</span>
   </header>
-  <div :if={@ship.directive} class="legs">
-    <span :if={@ship.phase == :waiting}>Hold for berth</span>
-    <span :if={@ship.hangar_id}>Argosy · H{pad(@ship.hangar_id)}</span>
-    <span :if={!@ship.payload}>A · Pickup</span><span>B · Delivery</span>
+  <div :if={@ship.current_delivery.directive} class="legs">
+    <span :if={@ship.activity.phase == :waiting}>Hold for berth</span>
+    <span :if={Loom.Skiff.berth(@ship)}>Argosy · H{pad(Loom.Skiff.berth(@ship))}</span>
+    <span :if={!@ship.cargo.payload}>A · Pickup</span><span>B · Delivery</span>
   </div>
-  <p :if={@ship.directive}>
-    {Loom.Post.label(@ship)} · {Loom.Post.parcel(@desk, @ship).mass_kg} kg {if @ship.payload,
+  <p :if={@ship.current_delivery.directive}>
+    {Loom.Post.label(@ship)} · {Loom.Mass.to_kg(Loom.Post.parcel(@desk, @ship).mass)} kg {if @ship.cargo.payload,
       do: "aboard",
-      else: "at A"} · {Loom.Propellant.label(@ship.fuel_kg)} kg fuel
+      else: "at A"} · {Loom.Propellant.label(Loom.Skiff.fuel_kg(@ship))} kg fuel
   </p>
   <div :if={vessel.p} class="coords">
     <span :for={{axis, v} <- Enum.zip(~w(X Y Z), vessel.p)}>{axis} <b>{Float.round(v, 1)} m</b></span>

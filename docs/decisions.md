@@ -8,6 +8,7 @@ Start here when a change crosses Loom, ActorSync, Unreal or a flight library. Th
 
 | Question | Owner | Boundary |
 | --- | --- | --- |
+| What persists and who acts? | Universe and its actors | Entities keep durable identities. Components describe state or capabilities. Actors make decisions. Processes provide concurrency and supervision. See decision 009. |
 | Why take a job, go home or request fuel? | The relevant actor in Loom | A Skiff receives an order and a parcel identity. It need not know the sender’s motive. |
 | Who gets a hangar, and when? | Argosy in Loom | The watch serializes claims against its register and fuel stock. An ETA cannot free a lane. |
 | How does the ship fly the authorized route? | The individual pilot in Unreal | Chooses maneuvers, approach, braking, alignment and hold. Skiffs and Dredgers fly independently. |
@@ -78,6 +79,24 @@ At separation preserve each piece’s world pose and give it the velocity of its
 ### 008 · The proof team shares a call, never a fuel gauge
 
 **Accepted 2026-12-30.** Each commissioned machine keeps a durable identity and an independent ActorSync grant. One watch keeps their orders, membership and the six-lane register consistent. Losing a renderer cannot finish a seam or clear a berth. Loom can finish a connected transfer. The team holds a single absence through the return to the rack so outbound and inbound drones cannot trade places inside one service corridor. See [maintenance acceptance](plans/6c-maintenance.md) and the two simultaneous reserve calls in the regression tests. Revisit this limit when a second independent approach is surveyed, or if the crew grows beyond three.
+
+### 009 · Identity, capability and behavior
+
+**Accepted 2026-12-31.** These distinctions apply to every new part of Loom.
+
+- An **entity** has an identity that survives saves, handoffs and renderer restarts. A detachable Argosy sphere is an entity even while bolted to the ship.
+- A **component** supplies state or a capability. An integral fuel tank belongs to its vehicle. A detachable sphere can also own a fuel tank component.
+- An **actor** decides, receives messages or coordinates behavior. A pilot can act for a vessel. An idle sphere can retain its identity with its pilot asleep.
+
+Choose a supervised process for an actual concurrency, serialization or isolation requirement. Never use a PID as an identity. One watch can serialize decisions for many actors. ActorSync grants and Unreal actors are also separate from process lifetime. Revisit process boundaries if contention, independent failure recovery or measured throughput calls for a split.
+
+The universe owns the roster, posts and communications. Argosy owns the refinery, supply and berth policy. A fuel stop can interrupt the activity without replacing the delivery or changing parcel custody. The restart and delivery tests exercise that distinction.
+
+### 010 · Mass and flow carry their units
+
+**Accepted 2026-12-31.** Use one opaque mass value with explicit gram and kilogram constructors. Normalize to whole grams on entry. Capacity, remaining propellant, dry mass, engine burn and payload mass use that value. Pumps have a distinct mass-per-second rate. Exact addition prevents a rounding error from denying a caller the last available berth.
+
+Name the units at storage and transport boundaries. Keep the v1 snapshot and ActorSync schemas compatible. [Model and recovery](domain-model.md) · [Quantity and custody tests](../test/domain_test.exs). Revisit precision when a measured use case needs subgram accounting.
 
 ## Maintaining this record
 

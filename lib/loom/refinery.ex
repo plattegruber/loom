@@ -19,7 +19,8 @@ defmodule Loom.Refinery do
   @seconds 72 * 3600
   @efficiency_bp 7500
 
-  def lots(w), do: w.raw_ice |> Map.values() |> Enum.sort_by(&{&1["accepted_at"], &1["id"]})
+  def lots(w),
+    do: w.argosy.raw_ice |> Map.values() |> Enum.sort_by(&{&1["accepted_at"], &1["id"]})
 
   # Book previously accepted 6A receipts in the same order as new ones.
   # A stored booking never takes a new timestamp or a revised yield.
@@ -30,7 +31,7 @@ defmodule Loom.Refinery do
     slots = Map.new(1..@lines, &{&1, 0})
 
     {free, rows} =
-      Enum.reduce(fixed, {slots, w.raw_ice}, fn lot, {slots, rows} ->
+      Enum.reduce(fixed, {slots, w.argosy.raw_ice}, fn lot, {slots, rows} ->
         line = Map.get(lot, "line", 1)
 
         {Map.update!(slots, line, &max(&1, lot["finish_at"])),
@@ -65,13 +66,13 @@ defmodule Loom.Refinery do
         {Map.put(slots, line, scheduled["finish_at"]), Map.put(acc, lot["id"], scheduled)}
       end)
 
-    %{w | raw_ice: booked}
+    put_in(w.argosy.raw_ice, booked)
   end
 
   defp ceil_div(n, d), do: div(n + d - 1, d)
 
   def deadline(w) do
-    w.raw_ice
+    w.argosy.raw_ice
     |> Map.values()
     |> Enum.map(fn lot ->
       case lot["state"] do
@@ -92,7 +93,7 @@ defmodule Loom.Refinery do
 
           world
           |> put(running, lot["start_at"])
-          |> Argosy.transmit(
+          |> Loom.Universe.transmit(
             nil,
             "Refinery",
             "#{lot["id"]} on line #{lot["line"]}. Processing started."
@@ -116,7 +117,7 @@ defmodule Loom.Refinery do
 
     w
     |> put(done, finish)
-    |> Argosy.transmit(
+    |> Loom.Universe.transmit(
       nil,
       "Refinery",
       "#{lot["id"]} finished. #{Propellant.kg(lot["yield_g"])} kg recovered."
@@ -130,7 +131,10 @@ defmodule Loom.Refinery do
   # Commit the cursor and the tank together. A replay can only see the
   # previous snapshot or the next one, even across a partial transfer.
   defp transfer(w, lot, now) do
-    room = Propellant.grams(w.tank.capacity_kg) - Propellant.grams(w.tank.fuel_kg)
+    room =
+      Propellant.grams(Loom.Tank.capacity_kg(w.argosy.tank)) -
+        Propellant.grams(Loom.Tank.stock_kg(w.argosy.tank))
+
     amount = min(lot["pending_g"], room)
     left = lot["pending_g"] - amount
 
@@ -146,7 +150,7 @@ defmodule Loom.Refinery do
 
         receipt = %{
           "id" => "#{lot["id"]}/#{credited}",
-          "batch" => w.batch + 1,
+          "batch" => w.argosy.batch + 1,
           "grams" => amount,
           "at" => now
         }
@@ -160,7 +164,7 @@ defmodule Loom.Refinery do
             "last_portion" => receipt
           })
 
-        w = w |> Argosy.credit(w.batch + 1, amount, now) |> put(updated, now)
+        w = w |> Argosy.credit(w.argosy.batch + 1, amount, now) |> put(updated, now)
 
         if left == 0 or lot["portions"] == 0 do
           message =
@@ -168,11 +172,11 @@ defmodule Loom.Refinery do
               do: "All output delivered.",
               else: "#{Propellant.kg(left)} kg waiting for tank space."
 
-          Argosy.transmit(
+          Loom.Universe.transmit(
             w,
             nil,
             "Refinery",
-            "#{lot["id"]} to #{w.tank.id} · #{Propellant.kg(amount)} kg. " <> message
+            "#{lot["id"]} to #{w.argosy.tank.id} · #{Propellant.kg(amount)} kg. " <> message
           )
         else
           w
@@ -180,5 +184,5 @@ defmodule Loom.Refinery do
     end
   end
 
-  defp put(w, lot, at), do: %{w | raw_ice: Map.put(w.raw_ice, lot["id"], lot), at: max(w.at, at)}
+  defp put(w, lot, at), do: put_in(%{w | at: max(w.at, at)}.argosy.raw_ice[lot["id"]], lot)
 end

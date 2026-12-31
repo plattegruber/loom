@@ -1,6 +1,6 @@
 defmodule Loom.QuayRecoveryTest do
   use ExUnit.Case, async: false
-  alias Loom.{Argosy, Flight, Post, Snapshot, Watch}
+  alias Loom.{Flight, Post, Snapshot, Watch}
 
   @moduletag :tmp_dir
   @key "skiff-01"
@@ -31,11 +31,11 @@ defmodule Loom.QuayRecoveryTest do
     tmp_dir: dir
   } do
     path = Path.join(dir, "recovery.json")
-    w = Argosy.new(100)
+    w = Loom.Universe.new(100)
     [first | _] = w.skiffs
-    {:ok, mail} = Post.settle(w, %{first | phase: :on_route}, "collected", 100)
-    ship = %{hd(mail.skiffs) | phase: :approaching, fuel_kg: 160}
-    Snapshot.save!(path, Argosy.replace(mail, ship))
+    {:ok, mail} = Post.settle(w, %{first | activity: %Loom.MailRun{}}, "collected", 100)
+    ship = Loom.Skiff.with_fuel(%{hd(mail.skiffs) | activity: first.activity}, Loom.Mass.kg(160))
+    Snapshot.save!(path, Loom.Universe.replace(mail, ship))
 
     start = fn t ->
       start_supervised!(
@@ -50,33 +50,33 @@ defmodule Loom.QuayRecoveryTest do
     assert report(inbound, "docked", 3.96, 0, seq: 0) == "hold"
     assert report(inbound, "docked", 3.96, 0, at: 99_200) == "hold"
     assert report(inbound, "docked", 3.96, 0, mode: :reconcile) == "hold"
-    assert Watch.read().delivered_kg == 0
+    assert Loom.Mass.to_kg(Watch.read().argosy.delivered) == 0
     assert report(inbound, "docked", 3.96, 0) == "confirmed"
 
     # The contact is durable even if its reply went missing.
     stop_supervised!(Watch)
     start.(105)
     assert report(inbound, "docked", 3.96, 0) == "hold"
-    assert Watch.read().delivered_kg == 10
+    assert Loom.Mass.to_kg(Watch.read().argosy.delivered) == 10
     stop_supervised!(Watch)
     start.(150)
     w = Watch.read()
-    assert w.delivered_kg == 42.125
-    assert w.tank.fuel_kg == 47_957.875
-    assert hd(w.skiffs).burned_g == 2125
-    assert Enum.at(w.skiffs, 6).phase == :waiting
+    assert Loom.Mass.to_kg(w.argosy.delivered) == 42.125
+    assert Loom.Tank.stock_kg(w.argosy.tank) == 47_957.875
+    assert Loom.Mass.to_grams(hd(w.skiffs).vehicle.burned) == 2125
+    assert Enum.at(w.skiffs, 6).activity.phase == :waiting
     outbound = Flight.visit(hd(w.skiffs))
     assert report(outbound, "lane_clear", 52.0, 2.7) == "hold"
     assert report(outbound, "lane_clear", 55, -0.5) == "hold"
     assert report(outbound, "lane_clear", 55, 2.7, seq: 0) == "hold"
-    assert Enum.at(Watch.read().skiffs, 6).phase == :waiting
+    assert Enum.at(Watch.read().skiffs, 6).activity.phase == :waiting
     assert report(outbound, "lane_clear", 55, 2.7) == "confirmed"
     assert report(outbound, "lane_clear", 55, 2.7) == "hold"
     w = Watch.read()
-    assert w.departures == 1
-    assert hd(w.skiffs).payload == ship.payload
-    assert Enum.at(w.skiffs, 6).hangar_id == 1
-    assert Enum.at(w.skiffs, 7).phase == :waiting
-    assert w.delivered_kg == 42.125
+    assert w.argosy.departures == 1
+    assert hd(w.skiffs).cargo.payload == ship.cargo.payload
+    assert Loom.Skiff.berth(Enum.at(w.skiffs, 6)) == 1
+    assert Enum.at(w.skiffs, 7).activity.phase == :waiting
+    assert Loom.Mass.to_kg(w.argosy.delivered) == 42.125
   end
 end

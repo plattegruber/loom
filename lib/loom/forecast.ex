@@ -3,7 +3,7 @@ defmodule Loom.Forecast do
   A three-minute projection of an observed shift including booked ice and no manual deliveries.
   Only the immutable input is used. The watch and its clock keep running independently.
   """
-  alias Loom.{Argosy, BerthRegister}
+  alias Loom.BerthRegister
   @seconds 180
   @type sample :: %{
           stock: non_neg_integer(),
@@ -20,7 +20,7 @@ defmodule Loom.Forecast do
         }
 
   @doc "Sample each second and group consecutive seconds in the same phase for each vessel."
-  @spec project(Argosy.t(), integer()) :: t()
+  @spec project(Loom.Universe.t(), integer()) :: t()
   def project(world, now) do
     start = max(now, world.at)
 
@@ -29,7 +29,7 @@ defmodule Loom.Forecast do
         step =
           if System.get_env("LOOM_FLIGHT_KEY"),
             do: Loom.Flight.advance(previous, start + offset),
-            else: Argosy.advance(previous, start + offset)
+            else: Loom.Timetable.advance(previous, start + offset)
 
         {sample(step), step}
       end)
@@ -45,11 +45,12 @@ defmodule Loom.Forecast do
 
   defp sample(world) do
     %{
-      stock: world.gauge.fuel_kg,
-      available: world.gauge.fuel_kg - BerthRegister.promised_kg(BerthRegister.customers(world)),
-      departures: world.departures,
+      stock: world.argosy.gauge.fuel_kg,
+      available:
+        world.argosy.gauge.fuel_kg - BerthRegister.promised_kg(BerthRegister.customers(world)),
+      departures: world.argosy.departures,
       queued: length(BerthRegister.queue(BerthRegister.customers(world))),
-      phases: Enum.map(world.skiffs, & &1.phase)
+      phases: Enum.map(world.skiffs, & &1.activity.phase)
     }
   end
 

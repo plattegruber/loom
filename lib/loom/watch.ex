@@ -11,7 +11,7 @@ defmodule Loom.Watch do
   def start_link(opts), do: GenServer.start_link(__MODULE__, opts, Keyword.take(opts, [:name]))
 
   @doc "Observe the latest confirmed shift without advancing the simulation."
-  @spec read(GenServer.server()) :: Argosy.t()
+  @spec read(GenServer.server()) :: Loom.Universe.t()
   def read(server \\ __MODULE__), do: GenServer.call(server, :read)
 
   @doc "Apply due events using the configured clock. Safe to repeat at the same instant."
@@ -59,18 +59,18 @@ defmodule Loom.Watch do
   # The stern is independent of H01..H06. Persist the draw with the
   # reservation first so failing between the two stores cannot reroll it.
   def handle_call({:reserve_stern, visit, bp}, _, state) when bp in 1000..2000 do
-    case state.world.stern do
+    case state.world.argosy.stern do
       nil ->
         slot = %{"visit" => visit, "entry_bp" => bp, "closed" => true, "stopped" => false}
 
         w =
-          %{state.world | stern: slot}
-          |> Argosy.transmit(
+          put_in(state.world.argosy.stern, slot).world
+          |> Loom.Universe.transmit(
             nil,
             "Dredger 07",
             "Ice secured. Requesting the stern approach."
           )
-          |> Argosy.transmit(
+          |> Loom.Universe.transmit(
             nil,
             "Argosy",
             "07, approach reserved. Intake closed. Stop 783 m short and retain the catch."
@@ -95,7 +95,7 @@ defmodule Loom.Watch do
     w = state.world
     steps = ~w(approach holding inbound cleared drifting accepted clear)
     rank = fn stage -> Enum.find_index(steps, &(&1 == stage)) end
-    slot = w.stern
+    slot = w.argosy.stern
 
     if slot && slot["visit"] == visit && phase in steps &&
          rank.(phase) > rank.(slot["phase"] || "approach") do
@@ -107,10 +107,10 @@ defmodule Loom.Watch do
           "reserved" => phase != "clear"
         })
 
-      w = %{w | stern: slot}
+      w = put_in(w.argosy.stern, slot)
 
       w =
-        if phase in ["accepted", "clear"] and !Map.has_key?(w.raw_ice, ice.id) do
+        if phase in ["accepted", "clear"] and !Map.has_key?(w.argosy.raw_ice, ice.id) do
           lot = %{
             "id" => ice.id,
             "visit" => visit,
@@ -123,8 +123,8 @@ defmodule Loom.Watch do
             "state" => "raw"
           }
 
-          %{w | raw_ice: Map.put(w.raw_ice, ice.id, lot)}
-          |> Argosy.transmit(
+          put_in(w.argosy.raw_ice[ice.id], lot)
+          |> Loom.Universe.transmit(
             nil,
             "Argosy",
             "#{ice.name} received. Raw ice only. No fuel credited."
@@ -138,10 +138,15 @@ defmodule Loom.Watch do
       w =
         case phase do
           "holding" ->
-            Argosy.transmit(w, nil, "Dredger 07", "Holding outside the stern. Catch secured.")
+            Loom.Universe.transmit(
+              w,
+              nil,
+              "Dredger 07",
+              "Holding outside the stern. Catch secured."
+            )
 
           "inbound" ->
-            Argosy.transmit(
+            Loom.Universe.transmit(
               w,
               nil,
               "Argosy",
@@ -149,7 +154,7 @@ defmodule Loom.Watch do
             )
 
           "cleared" ->
-            Argosy.transmit(
+            Loom.Universe.transmit(
               w,
               nil,
               "Argosy",
@@ -157,10 +162,10 @@ defmodule Loom.Watch do
             )
 
           "drifting" ->
-            Argosy.transmit(w, nil, "Dredger 07", "Shoes clear. Fragment in free flight.")
+            Loom.Universe.transmit(w, nil, "Dredger 07", "Shoes clear. Fragment in free flight.")
 
           "clear" ->
-            Argosy.transmit(w, nil, "Dredger 07", "Clear of the stern. Holding off axis.")
+            Loom.Universe.transmit(w, nil, "Dredger 07", "Clear of the stern. Holding off axis.")
 
           _ ->
             w
@@ -228,7 +233,7 @@ defmodule Loom.Watch do
   end
 
   defp step(world, now, true), do: Loom.Flight.advance(world, now)
-  defp step(world, now, false), do: Argosy.advance(world, now)
+  defp step(world, now, false), do: Loom.Timetable.advance(world, now)
   @impl true
   def handle_info(:tick, state) do
     next = advance(state)

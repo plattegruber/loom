@@ -1,6 +1,6 @@
 defmodule Loom.Flight do
   @moduledoc "Loom owns the berth ledger. The assigned Unreal body proves contact and clearance."
-  alias Loom.{Argosy, Post, Watch}
+  alias Loom.{Argosy, Mass, Post, Skiff, Watch}
   @behaviour ActorSync.Host
   use GenServer
 
@@ -142,8 +142,11 @@ defmodule Loom.Flight do
   def hold(world) do
     ships =
       Enum.map(world.skiffs, fn
-        %{phase: p} = s when p in [:approaching, :departing, :on_route] -> %{s | due_at: nil}
-        s -> s
+        %{activity: %{phase: p}} = s when p in [:approaching, :departing, :on_route] ->
+          put_in(s.activity.due_at, nil)
+
+        s ->
+          s
       end)
 
     %{world | skiffs: ships}
@@ -152,13 +155,13 @@ defmodule Loom.Flight do
   def advance(world, now) do
     pumped = world |> Loom.Propellant.advance(now) |> Loom.Maintenance.advance(now)
     w = Loom.Refinery.advance(pumped, now)
-    if w.batch == pumped.batch, do: w, else: w |> Argosy.assign_hangars() |> hold()
+    if w.argosy.batch == pumped.argosy.batch, do: w, else: w |> Argosy.assign_hangars() |> hold()
   end
 
   def id(n), do: "skiff-" <> String.pad_leading(to_string(n), 2, "0")
   # Keep the v2 transport fields and the original nine telemetry positions.
-  defp route(s), do: [s.id, s.phase, s.hangar_id || 0, s.requested_at || 0]
-  defp job(s), do: [Post.serial(s), if(Post.loaded?(s), do: 1, else: 0), Post.home(s)]
+  defp route(s), do: [s.id, s.activity.phase, Skiff.berth(s) || 0, Skiff.requested_at(s) || 0]
+  defp job(s), do: [Post.serial(s), if(Post.loaded?(s), do: 1, else: 0), Post.rack_approach(s)]
   def visit(s), do: Enum.join(route(s) ++ job(s), "/")
 
   defp fields(s, w),
@@ -166,13 +169,19 @@ defmodule Loom.Flight do
       "visit" =>
         Enum.join(
           route(s) ++
-            [w.tank.fuel_kg, s.fuel_kg, s.due_at || 0, w.batch, s.burned_g] ++
+            [
+              Loom.Tank.stock_kg(w.argosy.tank),
+              Skiff.fuel_kg(s),
+              s.activity.due_at || 0,
+              w.argosy.batch,
+              Mass.to_grams(s.vehicle.burned)
+            ] ++
             job(s) ++
             [
-              Post.parcel(w, s).mass_kg,
-              s.dry_mass_kg,
+              Mass.to_kg(Post.parcel(w, s).mass),
+              Mass.to_kg(s.vehicle.dry_mass),
               Post.label(s),
-              s.directive.id,
+              s.current_delivery.directive.id,
               Post.stop(s)
             ],
           "/"
@@ -181,29 +190,22 @@ defmodule Loom.Flight do
 
   def settle(w, tag, event, now) do
     case Enum.find(w.skiffs, &(visit(&1) == tag)) do
-      %{phase: :on_route} = ship ->
+      %{activity: %Loom.MailRun{}} = ship ->
         Post.settle(w, ship, event, now)
 
-      %{phase: phase, hangar_id: h} = ship
+      %{activity: %Loom.Refueling{phase: phase, reservation: %{hangar_id: h}}} = ship
       when is_integer(h) and
              ((event == "docked" and phase == :approaching) or
                 (event == "lane_clear" and phase == :departing)) ->
         if event == "docked" do
           {:ok, Loom.Propellant.contact(w, ship, now)}
         else
-          away = %{
-            ship
-            | phase: :on_route,
-              last_bay: h,
-              hangar_id: nil,
-              requested_at: nil,
-              due_at: nil
-          }
+          away = Skiff.clear_lane(ship)
 
           next =
-            %{w | departures: w.departures + 1, at: now}
-            |> Argosy.replace(away)
-            |> Argosy.transmit(
+            put_in(%{w | at: now}.argosy.departures, w.argosy.departures + 1)
+            |> Loom.Universe.replace(away)
+            |> Loom.Universe.transmit(
               ship.id,
               "Skiff #{ship.id}",
               "Clear of H#{h}. #{Post.label(away)} · #{Post.task(away)}."
@@ -227,16 +229,16 @@ defmodule Loom.Flight do
 
   defp initial(s, w, now) do
     queued = Enum.find_index(Loom.BerthRegister.queue(w.skiffs), &(&1.id == s.id))
-    occupied = Enum.count(w.skiffs, &is_integer(&1.hangar_id))
+    occupied = Enum.count(w.skiffs, &is_integer(Skiff.berth(&1)))
     rank = if queued, do: occupied + queued, else: 0
-    h = s.hangar_id || rem(rank, 6) + 1
+    h = Skiff.berth(s) || rem(rank, 6) + 1
     {x, y, sign} = seat(h)
-    at_bay = s.phase in [:fueling, :departing]
+    at_bay = s.activity.phase in [:fueling, :departing]
 
     distance =
       cond do
         at_bay -> 0
-        s.phase == :on_route -> 175 + s.id * 15
+        s.activity.phase == :on_route -> 175 + s.id * 15
         rank >= 6 -> 119
         true -> 65
       end
@@ -265,7 +267,7 @@ defmodule Loom.Flight do
        "group" => key,
        "rev" => 0,
        "binding" => "spawn_if_missing",
-       "fields" => Map.put(fields(s, w), "meter", s.burned_g / 1000),
+       "fields" => Map.put(fields(s, w), "meter", Mass.to_grams(s.vehicle.burned) / 1000),
        "motion" => motion
      }}
   end
@@ -348,7 +350,7 @@ defmodule Loom.Flight do
     [vx, vy, vz] = m["v"]
     :ok = GenServer.call(Watch, {:meters, meters(d.entities)})
     ship = Enum.find(Watch.read().skiffs, &(id(&1.id) == key))
-    {sx, sy, sign} = seat(ship.hangar_id || 1)
+    {sx, sy, sign} = seat(Skiff.berth(ship) || 1)
     out = (x - sx) * sign
     [_, _, qz, qw] = m["q"]
     aligned = if sign == 1, do: abs(qz) > 0.9999, else: abs(qw) > 0.9999
@@ -356,7 +358,7 @@ defmodule Loom.Flight do
     outside = out - 5.6 > 48 and sign * vx >= 0
 
     quay =
-      is_integer(ship.hangar_id) and aligned and abs(y - sy + 3.38) < 0.16 and
+      is_integer(Skiff.berth(ship)) and aligned and abs(y - sy + 3.38) < 0.16 and
         abs(z + 0.16) < 0.16 and
         ((name == "docked" and inside) or (name == "lane_clear" and outside))
 
@@ -373,8 +375,10 @@ defmodule Loom.Flight do
   # Never call back into the sync server from the watch. On restart the durable
   # watch wins, including the gap between a saved transfer and a lost receipt.
   defp meters(entities) do
-    for {"skiff-" <> n, e} <- entities, into: %{} do
-      {String.to_integer(n), Loom.Propellant.grams(e["fields"]["meter"])}
+    for {"skiff-" <> n, %{"fields" => %{"meter" => total}}} <- entities,
+        is_number(total) and total >= 0,
+        into: %{} do
+      {String.to_integer(n), Loom.Propellant.grams(total)}
     end
   end
 
@@ -410,7 +414,7 @@ defmodule Loom.Flight do
     :ok = GenServer.call(Watch, {:meters, meters(state.entities)})
     w = Watch.read()
 
-    if w.stern do
+    if w.argosy.stern do
       case Loom.Return.survey(state) do
         %{phase: phase, visit: tag, ice: ice} when phase != "approach" ->
           :ok = GenServer.call(Watch, {:stern_stage, tag, phase, ice})

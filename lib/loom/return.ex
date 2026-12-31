@@ -66,7 +66,7 @@ defmodule Loom.Return do
         :ok
 
       true ->
-        visit = (w.stern && w.stern["visit"]) || @visit
+        visit = (w.argosy.stern && w.argosy.stern["visit"]) || @visit
         {:ok, bp} = GenServer.call(Loom.Watch, {:reserve_stern, visit, :rand.uniform(1001) + 999})
         ActorSync.put(sync, admission(visit, bp, System.system_time(:millisecond)))
     end
@@ -265,7 +265,14 @@ defmodule Loom.Return do
     service = Enum.at(parts, 8)
     received = String.to_integer(Enum.at(parts, 9, "0")) / 1000
     beam = Loom.Beam.telemetry(parts, row["fields"]["sail"])
-    left = max(0.0, fuel + received - burned)
+    # ActorSync owns the Dredger checkpoint. Reconstruct its vehicle from
+    # the original load, transferred fuel and cumulative engine meter.
+    initial = Loom.FuelTank.new(Loom.Mass.kg(@capacity), Loom.Mass.kg(fuel + received))
+
+    vehicle =
+      Loom.Vehicle.new(Loom.Mass.kg(@dry), initial) |> Loom.Vehicle.meter(Loom.Mass.kg(burned))
+
+    left = Loom.Mass.to_kg(vehicle.tank.remaining)
     distance = y - @lip
 
     status =
@@ -337,11 +344,15 @@ defmodule Loom.Return do
       released: released,
       fragment_y: if(released, do: body.y),
       accepted: phase in ["accepted", "clear"],
-      fuel: left,
+      fuel: left * 1.0,
       capacity: @capacity,
       initial: fuel,
       used: burned,
-      mass: @dry + left + if(released, do: 0, else: item.mass_kg),
+      mass:
+        1.0 *
+          Loom.Mass.to_kg(
+            Loom.Vehicle.mass(vehicle, Loom.Mass.kg(if(released, do: 0, else: item.mass_kg)))
+          ),
       phase: phase,
       status: status,
       service: service,

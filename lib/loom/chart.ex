@@ -55,11 +55,11 @@ defmodule Loom.Chart do
           p: m && xyz(m["p"]),
           v: m && xyz(m["v"]),
           q: m && m["q"],
-          phase: s.phase,
-          bay: s.hangar_id,
+          phase: s.activity.phase,
+          bay: Loom.Skiff.berth(s),
           stop: Post.stop(s),
           cargo: Post.loaded?(s),
-          home: Post.home(s)
+          home: Post.rack_approach(s)
         }
       end
 

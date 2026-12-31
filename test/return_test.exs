@@ -86,8 +86,8 @@ defmodule Loom.ReturnTest do
     assert {:ok, 1542} = GenServer.call(w, {:reserve_stern, "D07-0001", 1299})
     for _ <- 1..2, do: assert(:ok == GenServer.call(w, {:stern_stop, "D07-0001"}))
     after_stop = Loom.Watch.read(w)
-    assert after_stop.stern["closed"] and after_stop.stern["stopped"]
-    assert after_stop.tank == before.tank
+    assert after_stop.argosy.stern["closed"] and after_stop.argosy.stern["stopped"]
+    assert after_stop.argosy.tank == before.argosy.tank
     assert after_stop.skiffs == before.skiffs
     assert Enum.count(after_stop.radio, &String.starts_with?(&1.text, "Holding outside")) == 1
     GenServer.stop(w)
@@ -149,17 +149,17 @@ defmodule Loom.ReturnTest do
     GenServer.stop(w)
     {:ok, w} = Loom.Watch.start_link(opts)
     :ok = GenServer.call(w, {:stern_stage, "D07-0001", "accepted", item})
-    assert Loom.Watch.read(w).stern["reserved"]
+    assert Loom.Watch.read(w).argosy.stern["reserved"]
     assert {^stored, "hold"} = Flight.report(stored, %{@msg | "name" => "clear"}, :live)
     off = put_in(stored, [:entities, "dredger-07", "motion", "p"], [-1, 340, 55])
     assert {:patch, _, _} = Flight.report(off, %{@msg | "name" => "clear"}, :live)
     :ok = GenServer.call(w, {:stern_stage, "D07-0001", "clear", item})
     last = Loom.Watch.read(w)
-    assert last.tank == before.tank
-    refute last.stern["reserved"]
-    assert map_size(last.raw_ice) == 1
-    assert last.raw_ice["ICE-0001"]["mass_kg"] == 87579.481
-    assert last.raw_ice["ICE-0001"]["accepted_at"] == 10000
+    assert last.argosy.tank == before.argosy.tank
+    refute last.argosy.stern["reserved"]
+    assert map_size(last.argosy.raw_ice) == 1
+    assert last.argosy.raw_ice["ICE-0001"]["mass_kg"] == 87579.481
+    assert last.argosy.raw_ice["ICE-0001"]["accepted_at"] == 10000
     assert Enum.count(last.radio, &String.contains?(&1.text, "Raw ice only")) == 1
     GenServer.stop(w)
   end

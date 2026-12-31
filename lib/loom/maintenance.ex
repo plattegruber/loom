@@ -4,7 +4,7 @@ defmodule Loom.Maintenance do
   tends the exterior proof rack. Travel and completed work require receipts.
   Persist the current leg and the interrupted order together in the watch.
   """
-  alias Loom.{Argosy, Propellant}
+  alias Loom.{Argosy, Propellant, Vehicle, FuelTank, Mass}
   @welder "welder-01"
   @drones ~w(dt-01 dt-02 dt-03)
   @keys [@welder | @drones]
@@ -23,7 +23,17 @@ defmodule Loom.Maintenance do
   def low(_), do: 40
   def rate(@welder), do: 40
   def rate(_), do: 2
-  def fuel(a), do: Propellant.kg(a["fuel_g"])
+  @spec fuel(map()) :: number()
+  def fuel(a), do: Mass.to_kg(a["vehicle"].tank.remaining)
+  @spec vehicle(String.t(), non_neg_integer(), non_neg_integer()) :: Vehicle.t()
+  def vehicle(k, g, burned),
+    do:
+      Vehicle.new(
+        Mass.kg(dry(k)),
+        FuelTank.new(Mass.kg(capacity(k)), Mass.grams(g)),
+        Mass.grams(burned)
+      )
+
   defp idx(k), do: Enum.find_index(@keys, &(&1 == k))
   def tag(a), do: "#{a["id"]}:#{a["seq"]}"
   defp drone?(a), do: a["id"] in @drones
@@ -49,8 +59,7 @@ defmodule Loom.Maintenance do
           "id" => k,
           "seq" => 1,
           "step" => "engage",
-          "fuel_g" => initial * 1000,
-          "burn_g" => 0,
+          "vehicle" => vehicle(k, initial * 1000, 0),
           "main_g" => 0,
           "delivered_g" => 0,
           "visits" => 0,
@@ -66,7 +75,11 @@ defmodule Loom.Maintenance do
       end)
 
     %{w | maintenance: units}
-    |> Argosy.transmit(nil, "Argosy", "S01 seam repair and three load checks commissioned.")
+    |> Loom.Universe.transmit(
+      nil,
+      "Argosy",
+      "S01 seam repair and three load checks commissioned."
+    )
     |> advance(w.at)
   end
 
@@ -128,7 +141,10 @@ defmodule Loom.Maintenance do
         "sleeping" => false
       },
       "fields" =>
-        Map.merge(fields(a), %{"meter" => a["burn_g"] / 1000, "main" => a["main_g"] / 1000})
+        Map.merge(fields(a), %{
+          "meter" => Mass.to_grams(a["vehicle"].burned) / 1000,
+          "main" => a["main_g"] / 1000
+        })
     }
   end
 
@@ -155,17 +171,18 @@ defmodule Loom.Maintenance do
           _ -> :approaching
         end
 
-      %{
+      %Loom.BerthRegister.Entry{
+        kind: :maintenance,
         id: k,
         phase: phase,
         hangar_id: lane(a),
-        last_bay: bay(k),
+        lanes: [bay(k)],
         requested_at: a["requested"],
         due_at: nil,
-        order_kg:
+        amount:
           if(phase == :fueling,
-            do: Propellant.kg(capacity(k) * 1000 - a["fuel_g"]),
-            else: capacity(k)
+            do: FuelTank.space(a["vehicle"].tank),
+            else: a["vehicle"].tank.capacity
           )
       }
     end
@@ -176,24 +193,22 @@ defmodule Loom.Maintenance do
   defp move(w, a, s, t, msg \\ nil) do
     b = %{a | "step" => s, "seq" => a["seq"] + 1, "since" => t}
     w = put(%{w | at: max(t, w.at)}, b)
-    if msg, do: Argosy.transmit(w, nil, name(a["id"]), msg), else: w
+    if msg, do: Loom.Universe.transmit(w, nil, name(a["id"]), msg), else: w
   end
 
   def assign(w, k),
     do: move(w, w.maintenance[k], "gallery", w.at, "H0#{bay(k)} assigned. Leaving the rack.")
 
+  @spec meter(Loom.Universe.t(), map()) :: Loom.Universe.t()
   def meter(w, entities) do
     Enum.reduce(w.maintenance, w, fn {k, a}, acc ->
       case entities[k] do
-        %{"fields" => %{"meter" => total, "main" => main}} ->
-          new = max(Propellant.grams(total), a["burn_g"])
-          g = max(0, a["fuel_g"] - (new - a["burn_g"]))
-
+        %{"fields" => %{"meter" => total, "main" => main}}
+        when is_number(total) and total >= 0 and is_number(main) and main >= 0 ->
           put(acc, %{
             a
-            | "burn_g" => new,
-              "main_g" => max(a["main_g"], Propellant.grams(main)),
-              "fuel_g" => g
+            | "vehicle" => Vehicle.meter(a["vehicle"], Mass.kg(total)),
+              "main_g" => max(a["main_g"], Propellant.grams(main))
           })
 
         _ ->
@@ -203,21 +218,21 @@ defmodule Loom.Maintenance do
   end
 
   defp pump(w, %{"pump" => stamp, "id" => k} = a, t) when is_integer(stamp) and t > stamp do
-    missing = capacity(k) * 1000 - a["fuel_g"]
-    stock = Propellant.grams(w.tank.fuel_kg)
-    g = min(min(missing, stock), (t - stamp) * rate(k) * 1000)
-    tank = %{w.tank | fuel_kg: Propellant.kg(stock - g)}
-    a = %{a | "fuel_g" => a["fuel_g"] + g, "delivered_g" => a["delivered_g"] + g, "pump" => t}
+    missing = FuelTank.space(a["vehicle"].tank)
+    pump = Loom.Pump.new(Mass.kg(rate(k)))
+    amount = Loom.Pump.amount(pump, t - stamp, missing, w.argosy.tank.contents.remaining)
+    g = Mass.to_grams(amount)
 
-    next = %{
-      w
-      | tank: tank,
-        at: max(t, w.at),
-        gauge: Loom.Tank.read_gauge(tank, t),
-        delivered_kg: Propellant.kg(Propellant.grams(w.delivered_kg) + g)
+    a = %{
+      a
+      | "vehicle" => Vehicle.refuel(a["vehicle"], amount),
+        "delivered_g" => a["delivered_g"] + g,
+        "pump" => t
     }
 
-    if g == missing,
+    next = Argosy.dispense(w, amount, t)
+
+    if amount == missing,
       do:
         move(
           next,
@@ -350,7 +365,7 @@ defmodule Loom.Maintenance do
 
         "rise" ->
           move(
-            %{w | departures: w.departures + 1},
+            update_in(w.argosy.departures, &(&1 + 1)),
             Map.delete(%{a | "requested" => nil}, "holding"),
             "returning",
             t,

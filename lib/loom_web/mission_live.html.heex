@@ -37,7 +37,11 @@
             Dredger 07 · Off watch <span>Departure receipt →</span>
           </.link>
           <.reserves world={@world} promised={@promised} />
-          <.link :if={map_size(@world.raw_ice) > 0} class="panel return-call" patch="/refinery">
+          <.link
+            :if={map_size(@world.argosy.raw_ice) > 0}
+            class="panel return-call"
+            patch="/refinery"
+          >
             Argosy refinery <span>{plant_status(@world)} →</span>
           </.link>
           <.link :if={map_size(@world.maintenance) > 0} class="panel return-call" patch="/works">Maintenance

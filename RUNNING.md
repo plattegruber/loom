@@ -85,8 +85,8 @@ Run one application per snapshot. This local file has one writer and no cross-pr
 To simulate an hour instantly without touching the live shift, evaluate this in IEx.
 
 ```elixir
-shift = Loom.Argosy.new(0) |> Loom.Argosy.advance(3_600)
-{shift.departures, shift.delivered_kg, shift.tank.fuel_kg}
+shift = Loom.Universe.new(0) |> Loom.Timetable.advance(3_600)
+{shift.argosy.departures, Loom.Mass.to_kg(shift.argosy.delivered), Loom.Tank.stock_kg(shift.argosy.tank)}
 ```
 
 ## Reading the code

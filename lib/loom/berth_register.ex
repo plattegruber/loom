@@ -1,46 +1,86 @@
 defmodule Loom.BerthRegister do
-  @moduledoc "Argosy's six lanes. A reservation lasts until physical clearance."
-  alias Loom.Skiff
-  @type customer :: Skiff.t() | %{optional(atom()) => term(), id: :dredger | String.t()}
-  def customers(w), do: w.skiffs ++ Loom.Service.customer(w) ++ Loom.Maintenance.customers(w)
-  def required(%{id: :dredger} = s), do: s.order_kg
-  def required(%{id: key} = s) when is_binary(key), do: s.order_kg
-  def required(s), do: Skiff.required_kg(s)
+  @moduledoc "Argosy assigns a compatible free lane and accounts for every promised gram."
+  alias Loom.{FuelTank, Mass, Skiff}
 
-  @doc "List radio requests in arrival order. The lower hull number breaks a tie."
-  @spec queue([customer()]) :: [customer()]
-  def queue(skiffs) do
-    skiffs |> Enum.filter(&(&1.phase == :waiting)) |> Enum.sort_by(&{&1.requested_at, &1.id})
+  defmodule Entry do
+    @moduledoc "One read-only view of a customer's active visit and ordered set of compatible approaches."
+    @enforce_keys [:kind, :id, :phase, :lanes, :amount]
+    defstruct [:kind, :id, :phase, :lanes, :amount, :requested_at, :hangar_id, :due_at]
+
+    @type t :: %__MODULE__{
+            kind: :courier | :maintenance | :dredger,
+            id: pos_integer() | :dredger | String.t(),
+            phase: Skiff.phase(),
+            lanes: [1..6],
+            amount: Mass.t(),
+            requested_at: integer() | nil,
+            hangar_id: 1..6 | nil,
+            due_at: integer() | nil
+          }
   end
 
-  @doc "Choose a free lane only if the gauge covers this request and all outstanding promises."
+  @type customer :: Skiff.t() | Entry.t()
+  @spec customer(customer()) :: Entry.t()
+  def customer(%Skiff{} = s),
+    do: %Entry{
+      kind: :courier,
+      id: s.id,
+      phase: s.activity.phase,
+      hangar_id: Skiff.berth(s),
+      requested_at: Skiff.requested_at(s),
+      lanes: preferred(s.pilot.last_berth),
+      due_at: s.activity.due_at,
+      amount: FuelTank.space(s.vehicle.tank)
+    }
+
+  def customer(%Entry{} = entry), do: entry
+
+  defp preferred(nil), do: Enum.to_list(1..6)
+
+  defp preferred(h),
+    do: Enum.sort_by(1..6, fn n -> {div(n - 1, 3) != div(h - 1, 3), abs(n - h)} end)
+
+  @spec customers(Loom.Universe.t()) :: [Entry.t()]
+  def customers(w),
+    do:
+      Enum.map(w.skiffs, &customer/1) ++ Loom.Service.customer(w) ++ Loom.Maintenance.customers(w)
+
+  @spec required(customer()) :: number()
+  def required(s), do: Mass.to_kg(customer(s).amount)
+
+  @doc "Arrival order, breaking ties by the existing stable vessel ID."
+  @spec queue([customer()]) :: [Entry.t()]
+  def queue(customers) do
+    customers
+    |> Enum.map(&customer/1)
+    |> Enum.filter(&(&1.phase == :waiting))
+    |> Enum.sort_by(&{&1.requested_at, &1.id})
+  end
+
+  @doc "Only an actual departure frees a reserved lane. Compare exact gram totals even for fractional gauge readings."
   @spec clearance([customer()], customer(), number()) ::
           {:ok, 1..6} | {:error, :occupied | :insufficient_fuel}
-  def clearance(skiffs, request, gauge_kg) do
-    occupied = MapSet.new(skiffs, & &1.hangar_id)
-
-    lanes =
-      case request.last_bay do
-        _ when request.id == :dredger -> [3]
-        _ when is_binary(request.id) -> [Loom.Maintenance.bay(request.id)]
-        nil -> 1..6
-        h -> Enum.sort_by(1..6, fn n -> {div(n - 1, 3) != div(h - 1, 3), abs(n - h)} end)
-      end
-
-    free = Enum.find(lanes, &(not MapSet.member?(occupied, &1)))
+  def clearance(customers, request, gauge_kg) do
+    order = customer(request)
+    occupied = MapSet.new(customers, &customer(&1).hangar_id)
+    free = Enum.find(order.lanes, &(!MapSet.member?(occupied, &1)))
+    committed = Mass.add(promised(customers), order.amount)
 
     cond do
       is_nil(free) -> {:error, :occupied}
-      promised_kg(skiffs) + required(request) > gauge_kg -> {:error, :insufficient_fuel}
+      Mass.to_grams(committed) > Mass.to_grams(Mass.kg(gauge_kg)) -> {:error, :insufficient_fuel}
       true -> {:ok, free}
     end
   end
 
-  @doc "Fuel promised to approaching or docked customers, before the transfer completes."
   @spec promised_kg([customer()]) :: number()
-  def promised_kg(skiffs) do
-    for skiff <- skiffs, skiff.phase in [:approaching, :fueling], reduce: 0 do
-      kg -> kg + required(skiff)
+  def promised_kg(rows), do: Mass.to_kg(promised(rows))
+
+  defp promised(rows) do
+    for row <- Enum.map(rows, &customer/1),
+        row.phase in [:approaching, :fueling],
+        reduce: Mass.grams(0) do
+      total -> Mass.add(total, row.amount)
     end
   end
 end

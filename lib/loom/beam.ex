@@ -3,7 +3,7 @@ defmodule Loom.Beam do
   One optical booking on the fixed Argosy. Unreal checkpoints the physical
   exposure with the velocity. No wall-clock catch-up is valid for thrust.
   """
-  alias Loom.{Argosy, Return, Service, Watch}
+  alias Loom.{Return, Service, Watch}
   @bank "Equator"
   @window 300
   @power 3000
@@ -75,7 +75,7 @@ defmodule Loom.Beam do
 
   defp stage(w, e, step, now, text) do
     %{w | expedition: Map.put(e, "step", step), at: max(w.at, now)}
-    |> Argosy.transmit(nil, "Argosy", text)
+    |> Loom.Universe.transmit(nil, "Argosy", text)
   end
 
   defp v2(a), do: Enum.sum(Enum.map(a, &(&1 * &1)))
@@ -87,7 +87,14 @@ defmodule Loom.Beam do
       bp = 1000 + :erlang.phash2({id, e["seed"]}, 1001)
       slot = %{"visit" => id, "entry_bp" => bp, "closed" => true, "stopped" => false}
       next = Map.take(e, ~w(seed closed last spent))
-      stage(%{w | stern: slot}, next, "admitting", now, "#{id} at the boundary. Stern reserved.")
+
+      stage(
+        put_in(w.argosy.stern, slot),
+        next,
+        "admitting",
+        now,
+        "#{id} at the boundary. Stern reserved."
+      )
     else
       w
     end
@@ -103,8 +110,8 @@ defmodule Loom.Beam do
     [u, v, h] = t.velocity
 
     clear =
-      w.stern && w.stern["visit"] == t.visit && w.stern["reserved"] == false &&
-        t.accepted && w.raw_ice[t.ice.id] != nil && t.service == "ready" &&
+      w.argosy.stern && w.argosy.stern["visit"] == t.visit && w.argosy.stern["reserved"] == false &&
+        t.accepted && w.argosy.raw_ice[t.ice.id] != nil && t.service == "ready" &&
         match?(%{"step" => "ready", "remaining" => 0}, Service.get(w))
 
     active = owner == :physics and abs(t.at - now * 1000) < 2200

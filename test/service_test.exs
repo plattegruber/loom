@@ -4,23 +4,19 @@ defmodule Loom.ServiceTest do
   @visit "D07-0001"
 
   defp station do
-    w = Argosy.new(0)
+    w = Loom.Universe.new(0)
 
     %{
       w
-      | stern: %{"visit" => @visit, "phase" => "clear"},
-        raw_ice: %{"ICE-0001" => %{"state" => "raw"}},
+      | argosy: %{
+          w.argosy
+          | stern: %{"visit" => @visit, "phase" => "clear"},
+            raw_ice: %{"ICE-0001" => %{"state" => "raw"}}
+        },
         skiffs:
           Enum.map(
             w.skiffs,
-            &%{
-              &1
-              | phase: :on_route,
-                due_at: nil,
-                hangar_id: nil,
-                requested_at: nil,
-                fuel_kg: 200
-            }
+            &Loom.Skiff.with_fuel(%{&1 | activity: %Loom.MailRun{}}, Loom.Mass.kg(200))
           )
     }
   end
@@ -50,13 +46,28 @@ defmodule Loom.ServiceTest do
 
   test "H03 is exclusive, other lanes can serve compatible ships, and clearance wakes the tug" do
     w = station()
-    skiff = %{hd(w.skiffs) | phase: :departing, hangar_id: 3, requested_at: 0}
-    w = Argosy.replace(w, skiff) |> go("request", 1)
+
+    skiff = %{
+      hd(w.skiffs)
+      | activity:
+          Loom.Refueling.request(0)
+          |> Loom.Refueling.reserve(3)
+          |> Loom.Refueling.connect(0)
+          |> Loom.Refueling.record(Loom.Mass.grams(0), 0, true)
+    }
+
+    w = Loom.Universe.replace(w, skiff) |> go("request", 1)
     assert step(w) == "waiting"
     assert promised(w) == 0
-    other = %{Enum.at(w.skiffs, 1) | phase: :waiting, requested_at: 2, fuel_kg: 80}
-    w = w |> Argosy.replace(other) |> Argosy.assign_hangars()
-    assert Enum.at(w.skiffs, 1).hangar_id == 1
+
+    other =
+      Loom.Skiff.with_fuel(
+        %{Enum.at(w.skiffs, 1) | activity: Loom.Refueling.request(2)},
+        Loom.Mass.kg(80)
+      )
+
+    w = w |> Loom.Universe.replace(other) |> Argosy.assign_hangars()
+    assert Loom.Skiff.berth(Enum.at(w.skiffs, 1)) == 1
     {:ok, w} = Flight.settle(w, Flight.visit(skiff), "lane_clear", 3)
     assert step(w) == "outside"
     assert promised(w) == 12120
@@ -64,13 +75,17 @@ defmodule Loom.ServiceTest do
   end
 
   test "a short tank waits without claiming a bay or processing ice" do
-    w = station() |> put_in([Access.key(:tank), Access.key(:fuel_kg)], 11999) |> go("request", 1)
+    w =
+      station()
+      |> put_in([Access.key(:argosy), Access.key(:tank)], Loom.Tank.new(11999))
+      |> go("request", 1)
+
     assert step(w) == "waiting"
     assert hd(Service.customer(w)).hangar_id == nil
     assert w == Flight.advance(w, 999)
     {:ok, w} = Argosy.receive_batch(w, 1, 1, 1000)
     assert step(w) == "outside" and promised(w) == 12000
-    assert w.raw_ice == station().raw_ice
+    assert w.argosy.raw_ice == station().argosy.raw_ice
   end
 
   test "no contact with a stale visit, wrong gate, moving, off-axis or rotating tug" do
@@ -88,7 +103,7 @@ defmodule Loom.ServiceTest do
       assert :hold == Service.confirm(w, @visit, "approach", bad, 5)
     end
 
-    assert Flight.advance(w, 999).tank == w.tank
+    assert Flight.advance(w, 999).argosy.tank == w.argosy.tank
   end
 
   @tag :tmp_dir
@@ -96,15 +111,18 @@ defmodule Loom.ServiceTest do
     tmp_dir: dir
   } do
     w = dock() |> go("approach", 10) |> Flight.advance(13)
-    assert w.tank.fuel_kg == 47880 and promised(w) == 11880
+    assert Loom.Tank.stock_kg(w.argosy.tank) == 47880 and promised(w) == 11880
     assert :hold == Service.confirm(w, @visit, "approach", pose("approach"), 14)
     p = Path.join(dir, "shift.json")
     Snapshot.save!(p, w)
     w = Snapshot.load!(p, 310) |> Flight.advance(310)
     assert step(w) == "disconnect"
-    assert w.tank.fuel_kg == 36000 and w.delivered_kg == 12000
+
+    assert Loom.Tank.stock_kg(w.argosy.tank) == 36000 and
+             Loom.Mass.to_kg(w.argosy.delivered) == 12000
+
     assert Flight.advance(w, 999) == w
-    assert w.raw_ice == station().raw_ice
+    assert w.argosy.raw_ice == station().argosy.raw_ice
     w = w |> go("disconnect", 311) |> go("withdraw", 312)
     assert hd(Service.customer(w)).hangar_id == 3
     w = go(w, "rise", 313)

@@ -24,7 +24,7 @@ defmodule LoomWeb.MissionLiveTest do
       w = Loom.Maintenance.install(state.world)
       dt = w.maintenance["dt-01"] |> Map.put("step", "waiting") |> Map.put("requested", 0)
       welder = w.maintenance["welder-01"] |> Map.put("step", "gallery") |> Map.put("requested", 0)
-      skiffs = Enum.map(w.skiffs, &%{&1 | hangar_id: nil, phase: :on_route, due_at: nil})
+      skiffs = Enum.map(w.skiffs, &%{&1 | activity: %Loom.MailRun{}})
 
       %{
         state
@@ -108,7 +108,7 @@ defmodule LoomWeb.MissionLiveTest do
     render_click(other, "refill", %{"batch" => "1"})
     assert has_element?(other, ".gauge", "59,960")
     assert has_element?(other, "#refill:not([disabled])", "Refill")
-    assert Loom.Watch.read().batch == 1
+    assert Loom.Watch.read().argosy.batch == 1
   end
 
   test "only the Quay can request the displayed batch and no browser can set the mass" do
@@ -116,9 +116,9 @@ defmodule LoomWeb.MissionLiveTest do
     render_click(forecast, "refill", %{"batch" => "1"})
     {:ok, quay, _} = live(build_conn(), "/")
     render_click(quay, "refill", %{"batch" => "2"})
-    assert Loom.Watch.read().batch == 0
+    assert Loom.Watch.read().argosy.batch == 0
     render_click(quay, "refill", %{"batch" => "1", "kg" => "1000000"})
-    assert Loom.Watch.read().tank.fuel_kg == 60_000
+    assert Loom.Tank.stock_kg(Loom.Watch.read().argosy.tank) == 60_000
   end
 
   test "refilling a stalled quay clears the next six ships without resetting departures", %{
@@ -131,7 +131,7 @@ defmodule LoomWeb.MissionLiveTest do
     assert has_element?(view, ".queue", "Awaiting refinery supply")
     view |> element("#refill") |> render_click()
     assert has_element?(view, ".deck", "6 / 6 assigned")
-    assert Loom.Watch.read().departures == stopped.departures
+    assert Loom.Watch.read().argosy.departures == stopped.argosy.departures
   end
 
   test "the Director can follow a waiting Skiff without touching simulation state" do

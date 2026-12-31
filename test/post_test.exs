@@ -1,23 +1,16 @@
 defmodule Loom.PostTest do
   use ExUnit.Case
-  alias Loom.{Argosy, Flight, Post, Snapshot, Watch}
+  alias Loom.{Flight, Post, Snapshot, Watch}
   @moduletag :tmp_dir
   defp one do
-    w = Argosy.new(10)
+    w = Loom.Universe.new(10)
 
     %{
       w
       | radio: [],
         post_a: Map.take(w.post_a, ["P1-0001"]),
         skiffs: [
-          %{
-            hd(w.skiffs)
-            | phase: :on_route,
-              requested_at: nil,
-              due_at: nil,
-              hangar_id: nil,
-              fuel_kg: 200
-          }
+          %{hd(w.skiffs) | activity: %Loom.MailRun{}} |> Loom.Skiff.with_fuel(Loom.Mass.kg(200))
         ]
     }
   end
@@ -30,12 +23,25 @@ defmodule Loom.PostTest do
     refute Post.contact?(s, "collected", %{m | "v" => [0, 0.2, 0]})
     refute Post.contact?(s, "collected", %{m | "q" => [0, 0, 0, 1]})
     refute Post.contact?(%{s | id: 2}, "collected", m)
-    refute Post.contact?(%{s | phase: :approaching}, "collected", m)
 
-    assert Post.contact?(%{s | picked_at: 3, payload: Post.parcel(one(), s)}, "delivered", %{
+    refute Post.contact?(
+             %{s | activity: Loom.Refueling.request(1) |> Loom.Refueling.reserve(1)},
+             "collected",
              m
-             | "p" => [-164, 343, 26]
-           })
+           )
+
+    assert Post.contact?(
+             %{
+               s
+               | current_delivery: %{s.current_delivery | picked_at: 3},
+                 cargo: %Loom.CargoHold{payload: Post.parcel(one(), s)}
+             },
+             "delivered",
+             %{
+               m
+               | "p" => [-164, 343, 26]
+             }
+           )
   end
 
   test "the same parcel survives a low-fuel diversion and restart, with one receipt", %{
@@ -52,15 +58,15 @@ defmodule Loom.PostTest do
     assert :hold == GenServer.call(p, {:flight, pick, "collected"})
     assert Post.cargo_kg(current.(p)) == 96
     assert :ok == GenServer.call(p, {:test_low, 1})
-    assert current.(p).phase == :approaching
+    assert current.(p).activity.phase == :approaching
     assert :hold == GenServer.call(p, {:flight, Flight.visit(current.(p)), "delivered"})
     assert :confirmed == GenServer.call(p, {:flight, Flight.visit(current.(p)), "docked"})
     GenServer.stop(p)
     {:ok, p} = Watch.start_link(Keyword.put(opts, :clock, fn -> 1000 end))
-    assert current.(p).phase == :departing
+    assert current.(p).activity.phase == :departing
     assert :confirmed == GenServer.call(p, {:flight, Flight.visit(current.(p)), "lane_clear"})
     assert Post.stop(current.(p)) == "B"
-    assert current.(p).picked_at == 100
+    assert current.(p).current_delivery.picked_at == 100
     assert Post.label(current.(p)) == "P1-0001"
     drop = Flight.visit(current.(p))
     assert :confirmed == GenServer.call(p, {:flight, drop, "delivered"})
@@ -79,39 +85,39 @@ defmodule Loom.PostTest do
     w = one()
     s = hd(w.skiffs)
 
-    assert Map.keys(Map.from_struct(s.directive)) |> Enum.sort() == [
+    assert Map.keys(Map.from_struct(s.current_delivery.directive)) |> Enum.sort() == [
              :destination,
              :id,
              :payload_id,
              :pickup
            ]
 
-    p = %{w.post_a[s.directive.payload_id] | mass_kg: 47}
+    p = %{w.post_a[s.current_delivery.directive.payload_id] | mass: Loom.Mass.kg(47)}
     w = %{w | post_a: %{p.id => p}}
     assert Loom.Skiff.mass_kg(s) == 11_000
-    assert s.payload == nil
+    assert s.cargo.payload == nil
     assert {:ok, a} = Flight.settle(w, Flight.visit(s), "collected", 12)
     loaded = hd(a.skiffs)
-    assert loaded.payload == p
-    assert s.directive == loaded.directive
+    assert loaded.cargo.payload == p
+    assert s.current_delivery.directive == loaded.current_delivery.directive
     assert a.post_a == %{}
     assert Loom.Skiff.mass_kg(loaded) == 11_047
     assert {:ok, b} = Flight.settle(a, Flight.visit(loaded), "delivered", 15)
     empty = hd(b.skiffs)
-    assert empty.payload == nil
+    assert empty.cargo.payload == nil
     assert b.post_b["1"] == p
-    assert b.post_a[empty.directive.payload_id].id != p.id
-    assert empty.directive.id != s.directive.id
+    assert b.post_a[empty.current_delivery.directive.payload_id].id != p.id
+    assert empty.current_delivery.directive.id != s.current_delivery.directive.id
     assert Loom.Skiff.mass_kg(empty) == 11_000
     assert :hold == Flight.settle(b, Flight.visit(loaded), "delivered", 16)
   end
 
   test "all eight lanes keep distinct parcels over repeated trips" do
-    w = Argosy.new(0)
+    w = Loom.Universe.new(0)
 
     ready = %{
       w
-      | skiffs: Enum.map(w.skiffs, &%{&1 | phase: :on_route, hangar_id: nil, due_at: nil})
+      | skiffs: Enum.map(w.skiffs, &%{&1 | activity: %Loom.MailRun{}})
     }
 
     final =
@@ -129,7 +135,7 @@ defmodule Loom.PostTest do
         end)
       end)
 
-    assert Enum.all?(final.skiffs, &(&1.deliveries == 8 and &1.payload == nil))
+    assert Enum.all?(final.skiffs, &(&1.deliveries == 8 and &1.cargo.payload == nil))
     assert map_size(final.post_a) == 8
     assert map_size(final.post_b) == 8
 

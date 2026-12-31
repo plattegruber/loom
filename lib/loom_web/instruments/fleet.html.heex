@@ -27,72 +27,82 @@
     </button>
   </div>
 </section>
-<section class={"panel ship-readings #{@ship.phase}"}>
+<section class={"panel ship-readings #{@ship.activity.phase}"}>
   <div>
-    <div class="metric">Status</div><strong class="state"><i></i>{phase(@ship.phase)}</strong>
+    <div class="metric">Status</div><strong class="state"><i></i>{phase(@ship.activity.phase)}</strong>
   </div>
   <div>
-    <div class="metric">Fuel on board</div><strong>{number(@ship.fuel_kg)} / 200 kg</strong>
+    <div class="metric">Fuel on board</div><strong>{number(Loom.Skiff.fuel_kg(@ship))} / {Loom.Mass.to_kg(
+      @ship.vehicle.tank.capacity
+    )} kg</strong>
   </div>
   <%= cond do %>
-    <% @ship.phase == :waiting -> %>
+    <% @ship.activity.phase == :waiting -> %>
       <div>
         <div class="metric">
           Queue position {Enum.find_index(@queue, &(&1.id == @ship.id)) + 1}
         </div><strong>{@hold}</strong>
       </div>
-    <% is_nil(@ship.due_at) -> %>
+    <% is_nil(@ship.activity.due_at) -> %>
       <div>
-        <%= if @ship.phase==:on_route do %>
+        <%= if @ship.activity.phase==:on_route do %>
           <div class="metric">Current goal</div><strong>{if @flight,
             do: Loom.Post.task(@ship),
             else: "Mail run"}</strong>
         <% else %>
-          <div class="metric">{next_event(@ship.phase)}</div><strong>{if @ship.phase == :fueling,
-            do: "Awaiting supply",
-            else: "Awaiting flight report"}</strong>
+          <div class="metric">{next_event(@ship.activity.phase)}</div><strong>{if @ship.activity.phase ==
+                                                                                    :fueling,
+                                                                                  do:
+                                                                                    "Awaiting supply",
+                                                                                  else:
+                                                                                    "Awaiting flight report"}</strong>
         <% end %>
       </div>
     <% true -> %>
       <div>
-        <div class="metric">{next_event(@ship.phase)}</div><strong>{max(@ship.due_at - @now, 0)}s · {utc(
-          @ship.due_at
-        )} UTC</strong>
+        <div class="metric">{next_event(@ship.activity.phase)}</div><strong>{max(
+          @ship.activity.due_at - @now,
+          0
+        )}s · {utc(@ship.activity.due_at)} UTC</strong>
       </div>
   <% end %>
 </section>
 <section :if={@flight} class="panel dispatch" aria-label="Delivery order">
   <header>
-    <h2>Parcel {Loom.Post.label(@ship)} · Order {@ship.directive.id}</h2>
-    <span class="mono">{if @ship.phase == :on_route, do: "ON DUTY", else: "FUEL STOP"}</span>
+    <h2>Parcel {Loom.Post.label(@ship)} · Order {@ship.current_delivery.directive.id}</h2>
+    <span class="mono">{if @ship.activity.phase == :on_route, do: "ON DUTY", else: "FUEL STOP"}</span>
   </header>
   <div class="post-route">
-    <strong class={is_nil(@ship.picked_at) && "current"}>A · Pickup</strong>
-    <span class="rail"><span class={@ship.picked_at && "carrying"}></span></span>
-    <strong class={@ship.picked_at && "current"}>B · Delivery</strong>
+    <strong class={is_nil(@ship.current_delivery.picked_at) && "current"}>A · Pickup</strong>
+    <span class="rail"><span class={@ship.current_delivery.picked_at && "carrying"}></span></span>
+    <strong class={@ship.current_delivery.picked_at && "current"}>B · Delivery</strong>
   </div>
   <p>
-    <%= if @ship.payload do %>
-      On board · {Loom.Post.cargo_kg(@ship)} kg · Collected at {utc(@ship.picked_at)} UTC.
+    <%= if @ship.cargo.payload do %>
+      On board · {Loom.Post.cargo_kg(@ship)} kg · Collected at {utc(
+        @ship.current_delivery.picked_at
+      )} UTC.
     <% else %>
-      At {@ship.directive.pickup} · {Loom.Post.parcel(@desk, @ship).mass_kg} kg · Skiff empty.
+      At {@ship.current_delivery.directive.pickup} · {Loom.Mass.to_kg(
+        Loom.Post.parcel(@desk, @ship).mass
+      )} kg · Skiff empty.
     <% end %>
     <%= cond do %>
-      <% @ship.phase != :on_route -> %>
+      <% @ship.activity.phase != :on_route -> %>
         Fuel reserve reached. Resume at {Loom.Post.stop(@ship)} after clearing Argosy.
       <% @flight == 0 -> %>
         Waiting for the flight link.
-      <% @ship.picked_at -> %>
-        Next stop is {@ship.directive.destination} for handoff.
+      <% @ship.current_delivery.picked_at -> %>
+        Next stop is {@ship.current_delivery.directive.destination} for handoff.
       <% true -> %>
         Awaiting pickup at A.
     <% end %>
   </p>
   <div class="receipt">
     <.link patch={"/map/#{@ship.id}"} class="maplink"><.icon name="map" /> View route</.link>
-    <span>{number(@ship.deliveries)} delivered</span><span :if={
-      @ship.delivered_at && @desk.post_b[to_string(@ship.id)]
-    }>{Map.fetch!(@desk.post_b, to_string(@ship.id)).id} received · {utc(@ship.delivered_at)} UTC</span>
+    <span>{number(@ship.deliveries)} delivered</span><span :if={@ship.last_receipt}>{@ship.last_receipt.payload_id} received · {utc(
+      @ship.last_receipt.delivered_at
+    )} UTC</span>
   </div>
 </section>
 <section :if={@flight} class="panel propellant" aria-label="Propellant and mass">
@@ -103,7 +113,9 @@
       class="back"
       phx-click="test_low"
       phx-value-id={@ship.id}
-      disabled={@flight == 0 or @ship.phase != :on_route or @ship.fuel_kg <= 5}
+      disabled={
+        @flight == 0 or @ship.activity.phase != :on_route or Loom.Skiff.fuel_kg(@ship) <= 5
+      }
       data-confirm={"Set Skiff #{pad(@ship.id)} to 5 kg? This changes the live ship and requests refueling."}
     >Test · Set to 5 kg</button>
   </header>
@@ -112,31 +124,33 @@
     role="meter"
     aria-label="Propellant remaining"
     aria-valuemin="0"
-    aria-valuemax="200"
-    aria-valuenow={@ship.fuel_kg}
+    aria-valuemax={Loom.Mass.to_kg(@ship.vehicle.tank.capacity)}
+    aria-valuenow={Loom.Skiff.fuel_kg(@ship)}
   >
     <div
-      class={if @ship.fuel_kg <= Loom.Propellant.low(), do: "low"}
-      style={"width:#{@ship.fuel_kg/2}%"}
+      class={if Loom.Skiff.fuel_kg(@ship) <= Loom.Propellant.low(), do: "low"}
+      style={"width:#{Loom.FuelTank.fraction(@ship.vehicle.tank)*100}%"}
     >
     </div>
   </div>
   <div class="fuel-caption">
-    <span>{number(@ship.fuel_kg)} kg · {round(@ship.fuel_kg / 2)}%</span>
+    <span>{number(Loom.Skiff.fuel_kg(@ship))} kg · {round(
+      Loom.FuelTank.fraction(@ship.vehicle.tank) * 100
+    )}%</span>
     <span>{number(Loom.Skiff.mass_kg(@ship))} kg total mass</span>
   </div>
   <p>
     <%= cond do %>
-      <% @ship.phase == :fueling -> %>
-        Connected to H{pad(@ship.hangar_id)} · {if @ship.due_at,
+      <% @ship.activity.phase == :fueling -> %>
+        Connected to H{pad(Loom.Skiff.berth(@ship))} · {if @ship.activity.due_at,
           do: "Pumping #{Loom.Propellant.rate()} kg/s",
           else: "Pump paused"} · {number(@ship.loaded_g / 1000)} kg received
-      <% @ship.phase == :waiting -> %>
+      <% @ship.activity.phase == :waiting -> %>
         Refuel requested · Waiting for clearance
-      <% @ship.phase == :approaching -> %>
-        Refuel requested · Approaching H{pad(@ship.hangar_id)}
-      <% @ship.phase == :departing -> %>
-        Clearing H{pad(@ship.hangar_id)} · Resuming at {Loom.Post.stop(@ship)}
+      <% @ship.activity.phase == :approaching -> %>
+        Refuel requested · Approaching H{pad(Loom.Skiff.berth(@ship))}
+      <% @ship.activity.phase == :departing -> %>
+        Clearing H{pad(Loom.Skiff.berth(@ship))} · Resuming at {Loom.Post.stop(@ship)}
       <% true -> %>
         Returns at {Loom.Propellant.low()} kg · Argosy supplies {Loom.Propellant.rate()} kg/s per berth
     <% end %>
@@ -148,16 +162,16 @@
     :for={ship <- @skiffs}
     patch={"/fleet/#{ship.id}"}
     aria-current={ship.id == @ship.id && "page"}
-    class={ship.phase}
+    class={ship.activity.phase}
   >
     <strong>Skiff {pad(ship.id)}</strong>
-    <span class="state"><i></i>{if @flight && ship.phase == :on_route,
+    <span class="state"><i></i>{if @flight && ship.activity.phase == :on_route,
       do: Loom.Post.task(ship),
-      else: phase(ship.phase)}</span>
-    <span class="mono">{if ship.hangar_id,
-      do: "H#{pad(ship.hangar_id)}",
+      else: phase(ship.activity.phase)}</span>
+    <span class="mono">{if Loom.Skiff.berth(ship),
+      do: "H#{pad(Loom.Skiff.berth(ship))}",
       else: if(@flight, do: Loom.Post.stop(ship), else: "—")}</span>
-    <span>{number(ship.fuel_kg)} kg</span>
+    <span>{number(Loom.Skiff.fuel_kg(ship))} kg</span>
     <.icon name="arrow" />
   </.link>
 </section>

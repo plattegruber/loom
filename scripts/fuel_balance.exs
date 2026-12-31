@@ -32,20 +32,20 @@ defmodule Balance do
   defp visits(_, _, _, _, raw), do: raw
 
   defp run(seed, stay, burn) do
-    w = Argosy.new(0) |> Tank.commission()
+    w = Loom.Universe.new(0) |> Tank.commission()
     raw = visits(seed, round(stay * 3600), round(stay * 1800), 1, %{})
-    lots = Refinery.book(%{w | raw_ice: raw}) |> Refinery.lots()
+    lots = Refinery.book(put_in(w.argosy.raw_ice,raw)) |> Refinery.lots()
     # Charge each tug its entire order at acceptance. Ignore pending storage
     # above the bank limit. Start with the legacy tank completely empty.
     draws = Enum.map(lots, &{div(&1["accepted_at"], 1000), -Service.order_g() / 1.0e6})
     credits = for l <- lots, l["finish_at"] <= @end_s, do: {l["finish_at"], l["yield_g"] / 1.0e6}
-    opening = (w.tank.fuel_kg - 48_000) / 1000
+    opening = (Loom.Tank.stock_kg(w.argosy.tank) - 48_000) / 1000
     events = Enum.sort(draws ++ credits ++ [{@day, 0}, {@end_s, 0}])
 
     {_, _, low, first} =
       Enum.reduce(events, {0, opening, opening, opening}, fn {t, d}, {last, stock, low, first} ->
         before = stock - burn * (t - last) / @day
-        after_event = min(w.tank.capacity_kg / 1000, before + d)
+        after_event = min(Loom.Tank.capacity_kg(w.argosy.tank) / 1000, before + d)
         floor = min(before, after_event)
         {t, after_event, min(low, floor), if(t <= @day, do: min(first, floor), else: first)}
       end)
