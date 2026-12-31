@@ -50,6 +50,9 @@ defmodule LoomWeb.MissionLive do
              |> observe()}
         end
 
+      :returns ->
+        {:noreply, assign(socket, selected: nil, projection: nil)}
+
       :forecast ->
         {:noreply, project(socket)}
     end
@@ -129,6 +132,8 @@ defmodule LoomWeb.MissionLive do
     assign(socket,
       world: world,
       flight: Loom.Flight.linked(sync),
+      tug: Loom.Return.survey(sync),
+      grants: if(sync, do: map_size(sync.entities), else: 0),
       survey: if(socket.assigns.live_action == :map, do: Loom.Chart.snapshot(world, sync)),
       queue: queue,
       now: System.system_time(:second),

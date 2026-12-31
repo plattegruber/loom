@@ -54,6 +54,50 @@ defmodule Loom.Watch do
     end
   end
 
+  # The stern is independent of H01..H06. Persist the draw with the
+  # reservation first so failing between the two stores cannot reroll it.
+  def handle_call({:reserve_stern, visit, bp}, _, state) when bp in 1000..2000 do
+    case state.world.stern do
+      nil ->
+        slot = %{"visit" => visit, "entry_bp" => bp, "closed" => true, "stopped" => false}
+
+        w =
+          %{state.world | stern: slot}
+          |> Argosy.transmit(
+            nil,
+            "Dredger 07",
+            "Split Keel aboard. Requesting the stern approach."
+          )
+          |> Argosy.transmit(
+            nil,
+            "Argosy",
+            "07, approach reserved. Intake closed. Stop 783 m short and retain the catch."
+          )
+
+        {:reply, {:ok, bp}, commit(state, w)}
+
+      %{"visit" => ^visit, "entry_bp" => saved} ->
+        {:reply, {:ok, saved}, state}
+
+      _ ->
+        {:reply, :occupied, state}
+    end
+  end
+
+  def handle_call({:stern_stop, visit}, _, state) do
+    case state.world.stern do
+      %{"visit" => ^visit, "stopped" => false} = slot ->
+        w =
+          %{state.world | stern: %{slot | "stopped" => true}}
+          |> Argosy.transmit(nil, "Dredger 07", "Holding outside the stern. Split Keel secured.")
+
+        {:reply, :ok, commit(state, w)}
+
+      _ ->
+        {:reply, :ok, state}
+    end
+  end
+
   def handle_call({:meters, readings}, _from, %{physical: true} = state) do
     t = state.clock.()
     w = state.world |> Loom.Propellant.meter(readings, t) |> Loom.Flight.advance(t)

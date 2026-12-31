@@ -13,7 +13,7 @@ defmodule Loom.Flight do
       try do
         ActorSync.status(Loom.Sync)
       catch
-        :exit, _ -> 0
+        :exit, _ -> nil
       end
     end
   end
@@ -33,6 +33,12 @@ defmodule Loom.Flight do
       store: store,
       transport: :tls_tunnel,
       types: %{
+        "dredger" => %{
+          version: 1,
+          binding: :spawn_if_missing,
+          fields: [{"dispatch", :string, :elixir}, {"meter", :double, :unreal_while_granted}],
+          events: %{"on_station" => args}
+        },
         "skiff" => %{
           version: 2,
           binding: :spawn_if_missing,
@@ -49,6 +55,7 @@ defmodule Loom.Flight do
 
     services = [
       %{id: ActorSync, start: {__MODULE__, :open_sync, [opts]}, type: :supervisor},
+      {Loom.Return, []},
       {__MODULE__, []}
     ]
 
@@ -65,7 +72,7 @@ defmodule Loom.Flight do
     if File.exists?(file) do
       d = load(file)
 
-      if Enum.any?(d.entities, fn {_, e} -> e["schema"] == 1 end) do
+      if Enum.any?(d.entities, fn {_, e} -> e["type"] == "skiff" and e["schema"] == 1 end) do
         File.cp!(file, file <> ".before-meter")
         # A terminated v1 process may have left outstanding leases. Recover using
         # the v1 contract alone before the offline migration. No clients accepted.
@@ -234,6 +241,8 @@ defmodule Loom.Flight do
   def advance(e, now, _), do: update_in(e, ["motion", "at"], &max(now, &1))
 
   @impl ActorSync.Host
+  def report(d, %{"entity_id" => "dredger-07"} = msg, mode), do: Loom.Return.report(d, msg, mode)
+
   def report(
         d,
         %{"entity_id" => key, "name" => name, "at" => at, "args" => %{"visit" => tag}},
@@ -270,9 +279,9 @@ defmodule Loom.Flight do
   # Never call back into the sync server from the watch. On restart the durable
   # watch wins, including the gap between a saved transfer and a lost receipt.
   defp meters(entities) do
-    Map.new(entities, fn {"skiff-" <> n, e} ->
+    for {"skiff-" <> n, e} <- entities, into: %{} do
       {String.to_integer(n), Loom.Propellant.grams(e["fields"]["meter"])}
-    end)
+    end
   end
 
   def start_link(_), do: GenServer.start_link(__MODULE__, nil)
@@ -291,6 +300,14 @@ defmodule Loom.Flight do
     Loom.Chart.sample(state, System.system_time(:second))
     :ok = GenServer.call(Watch, {:meters, meters(state.entities)})
     w = Watch.read()
+
+    if match?(%{"stopped" => false}, w.stern) do
+      case Loom.Return.survey(state) do
+        %{phase: "holding", visit: tag} -> :ok = GenServer.call(Watch, {:stern_stop, tag})
+        _ -> :ok
+      end
+    end
+
     now = Map.new(w.skiffs, fn s -> {id(s.id), fields(s, w)} end)
     for {key, val} <- now, last[key] != val, do: :ok = ActorSync.put_fields(Loom.Sync, key, val)
     Process.send_after(self(), :publish, 500)

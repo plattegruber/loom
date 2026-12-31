@@ -11,6 +11,7 @@ defmodule Loom.Argosy do
     :at,
     :skiffs,
     :gauge,
+    stern: nil,
     post_a: %{},
     post_b: %{},
     tank: %Tank{},
@@ -29,6 +30,7 @@ defmodule Loom.Argosy do
   @type t :: %__MODULE__{
           at: integer(),
           skiffs: [Skiff.t()],
+          stern: map() | nil,
           tank: Tank.t(),
           gauge: %{fuel_kg: integer(), at: integer()},
           radio: [transmission()],

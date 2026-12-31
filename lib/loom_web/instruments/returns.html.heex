@@ -1,0 +1,65 @@
+<section :if={@tug} class="panel returns" id="return-07" aria-label="Dredger approach">
+  <header>
+    <div class="metric">Expedition {@tug.visit} · Argosy stern</div>
+    <h1>Dredger 07</h1>
+    <div class="status07"><i class={@tug.physics && "active"}></i>{@tug.status}</div>
+    <div class="distance07">
+      {:erlang.float_to_binary(@tug.distance / 1000, decimals: 3)} km <span>to intake</span>
+    </div>
+  </header>
+  <div class="path07">
+    <div class="metric">
+      Approach corridor <span>To hold · {number(round(@tug.remaining))} m</span>
+    </div>
+    <div class="line07">
+      <div style={"width:#{Float.round(100 * min(1.0, max(0.0, 1.0 - @tug.remaining / 60416.67)), 4)}%"}>
+      </div>
+    </div>
+    <div class="metric">61.2 km <span>Stop 783 m short</span></div>
+  </div>
+  <div class="stats07">
+    <div>
+      <div class="metric">Speed</div><strong>{:erlang.float_to_binary(@tug.speed, decimals: 2)} m/s</strong>
+    </div>
+    <div>
+      <div class="metric">Propellant</div><strong>{number(round(@tug.fuel))} kg</strong>
+    </div>
+    <div>
+      <div class="metric">Used locally</div><strong>{:erlang.float_to_binary(@tug.used * 1.0,
+        decimals: 2
+      )} kg</strong>
+    </div>
+    <div>
+      <div class="metric">Loaded mass</div><strong>{:erlang.float_to_binary(@tug.mass / 1000,
+        decimals: 2
+      )} t</strong>
+    </div>
+  </div>
+</section>
+<section :if={@tug} class="panel instructions07">
+  <div>
+    <div class="metric">Stern intake <span>Reserved · Closed</span></div>
+    <h2>Keep the catch aboard</h2>
+    <p :if={!@tug.physics}>
+      Unreal is offline for this vessel. The last confirmed position, velocity and fuel are held until authority returns.
+    </p>
+    <p :if={@tug.physics}>
+      Argosy has reserved the approach for 07. The intake is closed for the first braking trial. Hold outside the postal lanes until cleared.
+    </p>
+    <p>
+      Arrival fuel · {number(@tug.initial)} kg ({Float.round(
+        100 * @tug.initial / @tug.capacity,
+        2
+      )}%)
+    </p>
+  </div>
+  <div>
+    <div class="metric">Cargo · {@tug.ice.id}</div>
+    <h2>Split Keel · 146.63 t</h2>
+    <p>Held by Dredger 07. No transfer or refinery credit.</p>
+    <p>{number(@tug.fleet.away)} expeditions away · {@tug.fleet.local} local</p>
+  </div>
+</section>
+<section :if={!@tug} class="panel instructions07">
+  <div>Awaiting a local Dredger track.</div>
+</section>

@@ -8,11 +8,12 @@
       <.link patch="/" aria-current={@live_action == :quay && "page"}><.icon name="quay" />Quay</.link>
       <.link patch={"/fleet/#{@selected || 1}"} aria-current={@live_action == :fleet && "page"}><.icon name="ship" />Fleet</.link>
       <.link patch={"/map/#{@selected || 1}"} aria-current={@live_action == :map && "page"}><.icon name="map" />Map</.link>
+      <.link patch="/returns" aria-current={@live_action == :returns && "page"}><.icon name="ship" />Returns</.link>
       <.link patch="/forecast" aria-current={@live_action == :forecast && "page"}><.icon name="plot" />Forecast</.link>
     </nav>
     <div class="system">
       <span class="connection"><i></i><span class="online">{if @flight,
-        do: "UE · #{@flight}/#{length(@world.skiffs)}",
+        do: "UE · #{@flight}/#{@grants}",
         else: "Live · 1×"}</span><span class="offline">Link lost</span></span>
       <time>{utc(@now)} <span>UTC</span></time>
     </div>
@@ -22,6 +23,8 @@
       <%= case @live_action do %>
         <% :quay -> %>
           <.viewer stills={@stills} frame={@frame} />
+          <.link :if={@tug} patch="/returns" class="panel return-call">Dredger 07 · {@tug.status}
+          <span>{Float.round(@tug.distance / 1000, 2)} km →</span></.link>
           <.reserves world={@world} promised={@promised} />
           <.register lanes={@lanes} now={@now} />
           <.queue queue={@queue} hold={@hold} now={@now} />
@@ -44,6 +47,8 @@
             desk={@world}
             ship={Enum.find(@world.skiffs, &(&1.id == @hull))}
           />
+        <% :returns -> %>
+          <.returns tug={@tug} />
         <% :forecast -> %>
           <.outlook projection={@projection} offset={@offset} />
       <% end %>
@@ -57,7 +62,7 @@
   </main>
   <footer>
     <span>LOOM &nbsp; / &nbsp; {if @flight,
-      do: "ACTOR SYNC · #{@flight}/#{length(@world.skiffs)} IN UNREAL",
+      do: "ACTOR SYNC · #{@flight}/#{@grants} IN UNREAL",
       else: "V0.0.1"}</span><span>Argosy &nbsp; · &nbsp; Fuel works</span>
   </footer>
 </div>

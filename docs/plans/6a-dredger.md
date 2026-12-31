@@ -24,6 +24,16 @@ Run `elixir docs/plans/approach.exs` for the dwell comparison, or append `--swee
 
 With 20,000 expeditions, independent exponential return times averaging five years, and nine hours locally per visit, the trials averaged 10.98 arrivals per day and 4.12 present. More than four were present about 39% of the time. The largest peak was 16. Use 16 as a congestion rehearsal. With that arrival rate, a single intake serving every arrival must average under 2 h 11 min per visit to keep up. Three days of processing per loaded return would imply about 33 simultaneous lots. These are illustrative assumptions. Successful catches, demand and refinery capacity must be balanced together.
 
+### First return in Mission Control
+
+[Watch Dredger 07](https://control.loom.voyage/returns) · [Admission and evidence](../../lib/loom/return.ex) · [Host tests](../../test/return_test.exs)
+
+One encounter is enabled. The initial condition is a boundary crossing 61.2 km out at 60 m/s. The pool accounts for 19,999 away and one local. The next arrival and eventual return to the pool remain disabled. The first catch is deliberately fixed to the measured Split Keel asset (146,631.491 kg). The visit draws 10–20% of a provisional 50 t fuel tank once. The provisional bare tug weighs 50 t. Velocity, attitude, engine meter and visit survive a renderer restart.
+
+The pilot aims for the loaded centre at (−91, 1050, 55) m in the Argosy frame, 783.33 m outside the intake. The stern stays closed and reserved. The six worker bays are independent. The pilot needs a settled approach for two seconds. Loom validates the visit, authority, freshness, pose and velocity before accepting the stop. This milestone ends there. No release, refinery credit, replenishment or new expedition follows automatically.
+
+In the isolated late-approach rehearsal, the renderer failed during braking with 20.383 m left to fly. The next grant restored 1.248 m/s and 8.629 kg cumulative burn at exactly the checkpointed position. All nine mobile bodies resumed. The tug settled 8.5 mm from its target. This test starts 27 m outside the hold and its burn is not the cost of the full approach.
+
 ### The first visible glint
 
 In the [Dredger 07 art rehearsal](https://loom.voyage/asset-diary/dredger/returner/) a 5 km sail caught sunlight at 61.2 km when the 20 m hull could no longer be distinguished. This is a tested view, not a maximum detection distance. A long lens can see farther. Existing background hulls omit the foil. Give distant arrivals and departing tracks a low-cost pair of reflective wings using the same sun, planet, pose and deployment fraction. Avoid allocating the detailed 540,709-triangle hull and 327,680-triangle catch until they matter. Compare the glint and silhouette across both transitions on an uncut approach, an outbound reversal and a spectator camera change. Test renderer cost separately from actor count.

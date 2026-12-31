@@ -13,6 +13,7 @@ Start here when a change crosses Loom, ActorSync, Unreal or a flight library. Th
 | How does the ship fly the authorized route? | The individual pilot in Unreal | Chooses maneuvers, approach, braking, alignment and hold. Skiffs and Dredgers fly independently. |
 | How do free DT-01s approach together? | FlightWeave, called by the swarm controller | Coordinates guidance and may match members to permitted sockets within a commissioned job. |
 | Who chooses which engines fire? | The active pilot uses JetSelect | Unreal applies the result and measures actual motion and propellant use. |
+| What changes when cargo leaves? | Unreal pilot and physics body | Use a shared mass layout for flight control and the body. Loom commits custody from a physical report. |
 | Who proves contact or clearance? | Unreal while it holds physics authority | A fresh physical report is evidence. Loom checks the visit and commits the outcome once. |
 | Who owns fuel, parcel custody and lasting receipts? | Loom | Unreal reports motion and cumulative burn. Loom settles the debit and pumps against assigned stock. |
 | How does control move between processes? | ActorSync | Carries grants, checkpoints and reports. The protocol does not decide that a job succeeded. |
@@ -61,6 +62,12 @@ The distant fleet may number in the tens of thousands. Use aggregate expeditions
 **Accepted 2026-12-30 · Step 6A.** The dedicated intake at Argosy’s stern receives ice. A delivery starts a separate raw lot. Argosy processes it for several days and recovers only a fraction. The Dredger can refuel and leave before that work finishes. Separate intake clearance, service berth and refinery capacity.
 
 Individual pilots use JetSelect for engine thrust. Beam pressure on deployed mirrors contributes separately to momentum. Record propellant efficiency per vessel and beam use separately. Preserve the incoming and outgoing encounters as the priority views. [Asset direction](https://loom.voyage/asset-diary/dredger/#components) · [Processing boundary](plans/6a-dredger.md#what-passes-to-6b). Exact yields and energy ratings remain open.
+
+### 006 · A catch changes the balance of the vehicle
+
+**Implementation choice 2026-12-30 · Step 6A.** The tug and ice presently share one physics proxy. The hull datum and engine arms follow the mass-weighted centre. JetSelect uses the local inertia of the Chaos proxy for steering. Fuel sits at the bare tug centre for this calibration. At 5 t of fuel the loaded centre is 7.676 m forward of the datum, and the free tug centre is 2.4 m aft.
+
+At separation preserve each piece’s world pose and give it the velocity of its own centre, including angular motion. Do not animate a jump or add an impulse on release. The first return exercises these calculations separately at three fuel levels. Physical detachment awaits 6A.2. Revisit the proxy inertia and the source of mass properties when separately simulated collision bodies are available.
 
 ## Maintaining this record
 
