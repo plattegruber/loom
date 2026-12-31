@@ -25,6 +25,7 @@ Start here when a change crosses Loom, ActorSync, Unreal or a flight library. Th
 | Can a camera change an outcome? | No | The Director and flight map observe. Explicit operator commands are separate, named actions. |
 | What should a simulation test predict? | The actor’s rule and the obligations it creates | Vary what the actor can learn. Protect custody, authority and accounting across possible histories. See decision 015. |
 | What defines Ashgrove’s construction front? | Ring Eight component handoffs and Loom’s installation record | Use native part frames and persist the occupied slots. Old Town is an independent rebuild. See decision 016. |
+| Who advances the line? | The foreman allocates scarce fixtures. Unreal operates each head. | Only the outer ring accepts jobs. A truss receipt, a finished bay and an operating ring are three separate facts. See decision 017. |
 
 ## Accepted decisions
 
@@ -155,6 +156,12 @@ Use exact timing checks for specified mechanics such as [transmitter occupancy](
 **Accepted 2026-12-31.** Use the new Ring Eight kit as the sole source for the construction front. Derive geometry, mating surfaces, contacts, collision and distant views from the new components. A previous whole-station model could display completed work before a crew installed it. Exclude it from the live scene, including hidden geometry, placement references and fallbacks. Leave archived work untouched.
 
 Loom keeps a durable record of what occupies each position. Unreal can change rendering detail without changing that record. Old Town has a separate modeling effort. Connect it through named freight interfaces when ready. Extend the kit when the next physical operation exposes a missing interface. [First commission](plans/7a-ashgrove.md) · [Measured truss](plans/7a-b1.json)
+
+### 017 · Construction belongs to the outer ring
+
+The seven inner rings are closed. The workfront has a single persistent identity, separate from the flying truss. Individual bay operations have stable addresses within that front. A fixture can serve only one job at a time. The foreman can give another bay a different tool while it waits. A local electrical check does not activate the collector. Districts stay dark until the entire ring closes.
+
+One ActorSync group covers the guided machinery of Front A. The authority boundary is the work stroke. Loom grants a named operation and owns the installation record. Unreal reports actual fixture progress and final seating. When a part needs a free flight it should acquire its own payload identity and pilot like B1. Reconsider grouping if fixtures can leave the frame or separate physics hosts must operate the same front. [Front A](plans/7a-ashgrove.md#front-a)
 
 ## Maintaining this record
 

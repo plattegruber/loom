@@ -59,6 +59,26 @@ defmodule Loom.RingHost do
   @impl true
   def load(path) when is_binary(path), do: load({path, System.get_env("RING_PICKUP") == "1"})
 
+  def load({path, :workfront}) do
+    data = load({path, true})
+
+    update_in(
+      data.entities,
+      &Map.put_new_lazy(&1, Loom.RingLine.id(), fn ->
+        e = initial(System.system_time(:millisecond))
+
+        %{
+          e
+          | "entity_id" => Loom.RingLine.id(),
+            "group" => Loom.RingLine.id(),
+            "type" => "workfront",
+            "fields" => Loom.RingLine.initial_fields(),
+            "motion" => %{e["motion"] | "p" => [0, 0, 0]}
+        }
+      end)
+    )
+  end
+
   def load({path, pickup}) do
     if File.exists?(path) do
       Loom.Flight.load(path)

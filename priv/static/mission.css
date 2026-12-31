@@ -527,3 +527,36 @@ article:first-child p { color:var(--text) }
 #ashgrove .r-hero p{max-width:100%}
 .r-jumps button{padding:8px;font-size:12px}
 }
+
+/* The horn and the local pitch ledger */
+.yard-sky{display:flex;flex-direction:column;justify-content:end;padding:var(--pad);min-height:clamp(265px,24vw,380px);position:relative;background:linear-gradient(0deg,#04080df2,transparent 73%),linear-gradient(90deg,#04080d91,transparent 70%),url(/art/ring-workfront.webp) center/cover}
+.yard-sky h2{font-size:clamp(26px,2.25vw,39px);margin:8px 0 0}
+#ashgrove .yard-sky p{color:#e2e7ed;max-width:390px;margin-top:5px}
+.yard-sky small{position:absolute;right:15px;top:12px;color:var(--soft);font:11px var(--mono)}
+.yard-rings,.yard-map,.yard-trays{display:grid}
+.yard-rings{grid-template-columns:repeat(8,1fr);padding:15px 6px}
+.yard-rings span{text-align:center;font-size:12px;color:var(--dim);border-right:1px solid var(--edge)}
+.yard-rings b{display:block;color:var(--mint);font:16px var(--mono);margin-bottom:4px}
+.yard-rings span:nth-child(n+6) b{color:var(--soft)}
+.yard-rings span.focus,.yard-rings span.focus b{color:var(--amber);border:none}
+.yard-axis,.yard-order>div,.yard-key{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.yard-axis,.yard-key,.yard-order b,.yard-map a,.yard-trays{font:12px var(--mono);color:var(--dim)}
+.yard-axis{margin:22px 0 10px}.yard-map{grid-template-columns:repeat(25,minmax(0,1fr))}
+.yard-map a{display:block;text-align:center;border:1px solid transparent;padding:3px;border-radius:4px}
+.yard-map a:hover,.yard-map a[aria-current=true]{border-color:var(--amber);color:var(--amber)}
+.yard-stack{display:grid;gap:2px;margin-bottom:8px}
+.yard-stack span{height:8px;background:#2c333d;border-radius:1px}
+.yard-stack .done{background:#589e8f}
+.yard-stack .working{background:var(--amber)}
+.yard-key{justify-content:flex-start;gap:20px;margin-top:15px}
+.yard-key i{margin-right:5px;background:#589e8f}.yard-key span:nth-child(2) i{background:var(--amber)}.yard-key span:last-child i{background:#3e4e5a}
+#yard-detail h3{font-size:21px;letter-spacing:-.03em;font-weight:520;margin:16px 0 9px}
+.yard-order{margin-top:18px}
+.yard-order>div{border-top:1px solid var(--edge);color:var(--dim);padding:8px 0;font-size:13px}
+.yard-order .fitted{color:var(--soft)}
+.yard-order .fitted b,.yard-trays .fitted{color:var(--mint)}
+.yard .current,.yard .current b{color:var(--amber)}
+.yard-trays{grid-template-columns:repeat(8,1fr);margin-top:12px;gap:4px}
+.yard-trays span{text-align:center;background:#1d232b;padding:5px 0;border-radius:3px}
+@media(max-width:1110px){.yard-map a{font-size:10px;padding:1px}}
+@media(max-width:650px){.yard-map{grid-template-columns:repeat(13,1fr);row-gap:12px}.yard-stack span{height:5px}.yard-rings{grid-template-columns:repeat(4,1fr);row-gap:14px}.r-switch a{font-size:12px;padding:7px}.yard-key{gap:10px;font-size:10px}.yard-sky{min-height:292px}}

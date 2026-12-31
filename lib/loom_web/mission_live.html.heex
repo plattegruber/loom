@@ -31,7 +31,7 @@
     </div>
   </header>
   <main :if={@live_action == :ashgrove} id="ashgrove">
-    <LoomWeb.RingPanel.station ring={@ring} review={@review} />
+    <LoomWeb.RingPanel.station ring={@ring} review={@review} bay={@bay} freight={@freight} />
   </main>
   <main :if={@live_action != :ashgrove}>
     <div class="deck">
@@ -106,7 +106,7 @@
     />
   </main>
   <footer :if={@live_action == :ashgrove}>
-    <span>LOOM &nbsp; / &nbsp; ASHGROVE</span><span>Outer ring &nbsp; · &nbsp; Socket 01</span>
+    <span>LOOM &nbsp; / &nbsp; ASHGROVE</span><span>Outer ring &nbsp; · &nbsp; Front A</span>
   </footer>
   <footer :if={@live_action != :ashgrove}>
     <span>LOOM &nbsp; / &nbsp; {if @flight,

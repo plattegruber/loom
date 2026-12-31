@@ -4,136 +4,147 @@
     <h1>Ring Eight</h1>
   </div>
   <div class="r-switch" aria-label="Ring Eight view">
-    <.link patch="/ashgrove" aria-current={!@review && "page"}>Live watch</.link>
+    <.link patch="/ashgrove" aria-current={!@review && !@freight && "page"}>Construction</.link>
+    <.link patch="/ashgrove?view=freight" id="freight-link" aria-current={@freight && "page"}>Truss delivery</.link>
     <.link patch="/ashgrove?view=pickup" aria-current={@review && "page"} id="pickup-review">Pickup replay</.link>
   </div>
 </div>
-<%= if @review do %>
-  <section class="r-grid" phx-hook="RingReplay" phx-update="ignore" id="ring-film">
-    <div class="panel">
-      <video
-        playsinline
-        controls
-        muted
-        preload="metadata"
-        poster="/art/ring-eight.webp"
-        src="/art/ring-pickup.mp4"
-        aria-label="Recorded Unreal pickup and lift"
-      ></video>
-      <div class="r-jumps">
-        <button
-          :for={
-            {name, at} <- [
-              {"Approach", 0},
-              {"Below", 6},
-              {"Above", 11},
-              {"Contact", 26.5},
-              {"Lift", 30.64}
-            ]
-          }
-          data-seek={at}
-        >{name}</button>
-      </div>
-      <div class="r-inner">
-        <div class="eyebrow">Recorded trial &nbsp; / &nbsp; B1-0002</div>
-        <p>
-          These are the eight recorded pad contacts. Seeking through the film leaves the live watch untouched.
-        </p>
-      </div>
-    </div>
-    <div class="panel r-inner">
-      <h2>Pad locks <span data-count>0 / 8</span></h2>
-      <div :for={i <- 0..7} class="r-record" data-pad={i}>
-        <span>Pad {number(i)}</span><strong>Flying</strong><small>—</small>
-      </div>
-      <p data-decision>The rack holds the truss.</p>
-    </div>
-  </section>
-<% else %>
-  <div class="r-grid">
-    <div class="deck">
-      <section class="panel">
-        <div class="r-hero">
-          <div class="eyebrow">B1-0002 &nbsp; / &nbsp; Receiving truss</div>
-          <h2 id="ring-state">{label(@ring)}</h2>
-          <p id="ring-why">{why(@ring)}</p>
-          <small>Unreal still</small>
+<%= cond do %>
+  <% @review -> %>
+    <section class="r-grid" phx-hook="RingReplay" phx-update="ignore" id="ring-film">
+      <div class="panel">
+        <video
+          playsinline
+          controls
+          muted
+          preload="metadata"
+          poster="/art/ring-eight.webp"
+          src="/art/ring-pickup.mp4"
+          aria-label="Recorded Unreal pickup and lift"
+        ></video>
+        <div class="r-jumps">
+          <button
+            :for={
+              {name, at} <- [
+                {"Approach", 0},
+                {"Below", 6},
+                {"Above", 11},
+                {"Contact", 26.5},
+                {"Lift", 30.64}
+              ]
+            }
+            data-seek={at}
+          >{name}</button>
         </div>
-        <div class="r-path">
-          <span
-            :for={{name, i} <- Enum.with_index(~w(Radio Pickup Flight Join Clear))}
-            class={[progress(@ring) > i && "past", progress(@ring) == i && "current"]}
-          >{name}</span>
+        <div class="r-inner">
+          <div class="eyebrow">Recorded trial &nbsp; / &nbsp; B1-0002</div>
+          <p>
+            These are the eight recorded pad contacts. Seeking through the film leaves the live watch untouched.
+          </p>
         </div>
-      </section>
-      <section class="panel r-inner" id="ring-crew">
-        <h2>
-          Crew 1 <span>DT-01 &nbsp; / &nbsp; {if @ring, do: "8 drones", else: "No data"}</span>
-        </h2>
-        <div :for={{bank, indices} <- [{"Upper bank", 4..7}, {"Lower bank", 0..3}]} class="r-bank">
-          <div class="r-label">{bank}</div>
-          <div class="r-pads">
-            <div :for={i <- indices} id={"ring-pad-#{i}"}>
-              <% {state, detail, fill} = pad(@ring, i) %>
-              <div class="r-label">Pad {number(i)} <span>{detail}</span></div>
-              <strong>{state}</strong>
-              <div class="r-track">
-                <div style={"width: #{fill}%"}></div>
+      </div>
+      <div class="panel r-inner">
+        <h2>Pad locks <span data-count>0 / 8</span></h2>
+        <div :for={i <- 0..7} class="r-record" data-pad={i}>
+          <span>Pad {number(i)}</span><strong>Flying</strong><small>—</small>
+        </div>
+        <p data-decision>The rack holds the truss.</p>
+      </div>
+    </section>
+  <% @freight -> %>
+    <div class="r-grid">
+      <div class="deck">
+        <section class="panel">
+          <div class="r-hero">
+            <div class="eyebrow">B1-0002 &nbsp; / &nbsp; Receiving truss</div>
+            <h2 id="ring-state">{label(@ring)}</h2>
+            <p id="ring-why">{why(@ring)}</p>
+            <small>Unreal still</small>
+          </div>
+          <div class="r-path">
+            <span
+              :for={{name, i} <- Enum.with_index(~w(Radio Pickup Flight Join Clear))}
+              class={[progress(@ring) > i && "past", progress(@ring) == i && "current"]}
+            >{name}</span>
+          </div>
+        </section>
+        <section class="panel r-inner" id="ring-crew">
+          <h2>
+            Crew 1 <span>DT-01 &nbsp; / &nbsp; {if @ring, do: "8 drones", else: "No data"}</span>
+          </h2>
+          <div
+            :for={{bank, indices} <- [{"Upper bank", 4..7}, {"Lower bank", 0..3}]}
+            class="r-bank"
+          >
+            <div class="r-label">{bank}</div>
+            <div class="r-pads">
+              <div :for={i <- indices} id={"ring-pad-#{i}"}>
+                <% {state, detail, fill} = pad(@ring, i) %>
+                <div class="r-label">Pad {number(i)} <span>{detail}</span></div>
+                <strong>{state}</strong>
+                <div class="r-track">
+                  <div style={"width: #{fill}%"}></div>
+                </div>
+                <small :if={@ring}>DT {number(i + 1)} · {kg(Enum.at(@ring.fuel_g, i))}</small>
               </div>
-              <small :if={@ring}>DT {number(i + 1)} · {kg(Enum.at(@ring.fuel_g, i))}</small>
             </div>
           </div>
-        </div>
-        <p class="r-note">
-          Each drone shows fuel remaining. The shoe extends for 2 seconds, then latches for 1.5 seconds.
-        </p>
-      </section>
-    </div>
-    <aside class="deck">
-      <section class="panel r-inner" id="ring-ledger">
-        <h2>Socket 01 <span>Outer ring</span></h2>
-        <%= if @ring do %>
-          <dl>
-            <dt>Installed here</dt><dd>{Map.get(@ring.installed, 1, "Open")}</dd>
-            <dt>Pickup receipt</dt><dd>
-              {if @ring.pickup, do: utc(@ring.pickup.at) <> " UTC", else: "Pending"}
-            </dd>
-            <dt :if={@ring.pickup}>Locks at pickup</dt><dd :if={@ring.pickup}>
-              {length(@ring.pickup.pads)} / 8
-            </dd>
-            <dt>Truss speed</dt><dd>{decimal(@ring.speed_mps, 2)} m/s</dd>
-            <dt>Fuel used</dt><dd>
-              {if @ring.stage == "hold", do: "—", else: kg(Enum.sum(@ring.burn_g))}
-            </dd>
-            <dt :if={@ring.pickup}>Before lift</dt><dd :if={@ring.pickup}>
-              {kg(Enum.sum(@ring.pickup.burn_g))}
-            </dd>
-          </dl>
-          <div class="r-label">Truss position &nbsp; / &nbsp; metres</div>
-          <div class="r-pos">
-            <span :for={{a, v} <- Enum.zip(~w(X Y Z), @ring.position_m)}>{a}
-            <b>{decimal(v, 2)}</b></span>
+          <p class="r-note">
+            Each drone shows fuel remaining. The shoe extends for 2 seconds, then latches for 1.5 seconds.
+          </p>
+        </section>
+      </div>
+      <aside class="deck">
+        <section class="panel r-inner" id="ring-ledger">
+          <h2>Socket 01 <span>Outer ring</span></h2>
+          <%= if @ring do %>
+            <dl>
+              <dt>Installed here</dt><dd>{Map.get(@ring.installed, 1, "Open")}</dd>
+              <dt>Pickup receipt</dt><dd>
+                {if @ring.pickup, do: utc(@ring.pickup.at) <> " UTC", else: "Pending"}
+              </dd>
+              <dt :if={@ring.pickup}>Locks at pickup</dt><dd :if={@ring.pickup}>
+                {length(@ring.pickup.pads)} / 8
+              </dd>
+              <dt>Truss speed</dt><dd>{decimal(@ring.speed_mps, 2)} m/s</dd>
+              <dt>Fuel used</dt><dd>
+                {if @ring.stage == "hold", do: "—", else: kg(Enum.sum(@ring.burn_g))}
+              </dd>
+              <dt :if={@ring.pickup}>Before lift</dt><dd :if={@ring.pickup}>
+                {kg(Enum.sum(@ring.pickup.burn_g))}
+              </dd>
+            </dl>
+            <div class="r-label">Truss position &nbsp; / &nbsp; metres</div>
+            <div class="r-pos">
+              <span :for={{a, v} <- Enum.zip(~w(X Y Z), @ring.position_m)}>{a}
+              <b>{decimal(v, 2)}</b></span>
+            </div>
+          <% else %>
+            <p>Waiting for the foreman’s ledger.</p>
+          <% end %>
+        </section>
+        <section class="panel r-inner" id="ring-air">
+          <h2>Work channel <span>407.125 MHz</span></h2>
+          <p :if={!@ring || (!@ring.pending && @ring.log == [])}>
+            Channel quiet. The foreman calls for a truss when Unreal connects.
+          </p>
+          <div :if={@ring && @ring.pending} class="r-call">
+            <div class="eyebrow">{caller(@ring.pending)} · On air</div><p>
+              {words(@ring.pending, @ring.at)}
+            </p>
           </div>
-        <% else %>
-          <p>Waiting for the foreman’s ledger.</p>
-        <% end %>
-      </section>
-      <section class="panel r-inner" id="ring-air">
-        <h2>Work channel <span>407.125 MHz</span></h2>
-        <p :if={!@ring || (!@ring.pending && @ring.log == [])}>
-          Channel quiet. The foreman calls for a truss when Unreal connects.
-        </p>
-        <div :if={@ring && @ring.pending} class="r-call">
-          <div class="eyebrow">{caller(@ring.pending)} · On air</div><p>
-            {words(@ring.pending, @ring.at)}
-          </p>
-        </div>
-        <div :for={tx <- if(@ring, do: @ring.log, else: [])} class="r-call">
-          <div class="r-label">{caller(tx)} <span>{utc(tx.finish)} UTC</span></div><p>
-            {tx.words}
-          </p>
-        </div>
-      </section>
-    </aside>
-  </div>
+          <div :for={tx <- if(@ring, do: @ring.log, else: [])} class="r-call">
+            <div class="r-label">{caller(tx)} <span>{utc(tx.finish)} UTC</span></div><p>
+              {tx.words}
+            </p>
+          </div>
+        </section>
+      </aside>
+    </div>
+  <% @ring -> %>
+    <.front line={@ring.line} bay={@bay} ring={@ring} />
+  <% true -> %>
+    <section class="panel r-inner">
+      <h2>Workfront unavailable</h2><p>Waiting for a current construction survey.</p>
+    </section>
 <% end %>

@@ -29,6 +29,10 @@ defmodule Loom.RingStation do
 
     sync =
       RingHost.options({path <> ".flight", true}, Keyword.fetch!(opts, :key))
+      |> Keyword.put(:store, {path <> ".flight", :workfront})
+      |> Keyword.update!(:types, fn types ->
+        Map.put(types, "workfront", %{types["chord"] | events: %{}})
+      end)
       |> Keyword.put(:transport, :tls_tunnel)
       |> Keyword.put(:port, Keyword.get(opts, :port, 14474))
 
@@ -47,7 +51,7 @@ defmodule Loom.RingWatch do
   Mission Control reads a cached sample and cannot advance the watch.
   """
   use GenServer
-  alias Loom.{Ring, RingHost, Flight, Mass}
+  alias Loom.{Ring, RingHost, Flight, Mass, RingLine}
 
   def start_link(opts), do: GenServer.start_link(__MODULE__, opts)
 
@@ -57,6 +61,7 @@ defmodule Loom.RingWatch do
     Enum.each(
       [
         ActorSync.World,
+        RingLine,
         Ring,
         RingHost,
         Ring.Crew,
@@ -90,6 +95,8 @@ defmodule Loom.RingWatch do
       if File.exists?(path), do: Flight.load(path), else: %{ring: Ring.for_pickup(), pickup: nil}
 
     :ets.new(__MODULE__, [:named_table, :protected, read_concurrency: true])
+    state = Map.put_new_lazy(state, :line, &RingLine.initial/0)
+    state = update_in(state.line, &Map.put_new(&1, :held, %{}))
     {:ok, {path, state}, {:continue, :observe}}
   end
 
@@ -98,18 +105,30 @@ defmodule Loom.RingWatch do
 
   @impl true
   def handle_info(:observe, {path, prior}) do
-    {ring, row} = sample(prior.ring, ActorSync.status(Loom.RingSync))
+    status = ActorSync.status(Loom.RingSync)
+    {ring, row} = sample(prior.ring, status)
+    clear = is_list(row.withdrawal_m) and ring.installed[1] == Ring.part()
+    {line, projection} = RingLine.observe(prior.line, status, clear)
 
     pickup =
       if row.order == "secured/" <> Ring.grant(1) and is_nil(prior.pickup),
         do: %{at: row.at, pads: row.pads, burn_g: row.burn_g},
         else: prior.pickup
 
-    next = %{ring: ring, pickup: pickup}
+    next = %{ring: ring, pickup: pickup, line: line}
     if next != prior, do: Flight.save(path, next)
-    view = Map.merge(row, %{pickup: pickup, log: ring.log, pending: ring.pending})
+
+    view =
+      Map.merge(row, %{pickup: pickup, log: ring.log, pending: ring.pending, line: projection})
+
     :ets.insert(__MODULE__, {:view, System.monotonic_time(:millisecond), view})
     dispatch(ring, row)
+    target = RingLine.order(line)
+
+    if status.entities[RingLine.id()]["fields"]["order"] != target do
+      :ok = ActorSync.put_fields(Loom.RingSync, RingLine.id(), %{"order" => target})
+    end
+
     Process.send_after(self(), :observe, 200)
     {:noreply, {path, next}}
   end

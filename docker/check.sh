@@ -29,7 +29,9 @@ check_watch() {
   curl -fsS http://127.0.0.1:8080/ -o /tmp/quay.html
   grep -q 'Loom Mission Control' /tmp/quay.html
   curl -fsS http://127.0.0.1:8080/ashgrove -o /tmp/ashgrove.html
-  grep -q 'id="ring-pad-7"' /tmp/ashgrove.html
+  grep -q 'id="freight-link"' /tmp/ashgrove.html
+  curl -fsS 'http://127.0.0.1:8080/ashgrove?view=freight' -o /tmp/freight.html
+  grep -q 'id="ring-pad-7"' /tmp/freight.html
   curl -fsS 'http://127.0.0.1:8080/ashgrove?view=pickup' -o /tmp/replay.html
   grep -q 'id="ring-film"' /tmp/replay.html
   curl -fsS -r 0-63 http://127.0.0.1:8080/art/ring-pickup.mp4 -o /dev/null

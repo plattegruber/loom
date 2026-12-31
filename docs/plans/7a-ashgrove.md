@@ -8,6 +8,18 @@ Open [Ashgrove](https://control.loom.voyage/ashgrove), then launch `Fly-Live-Ash
 
 Ring Eight runs alongside Argosy in its own ActorSync world. The workstation forwards loopback 14474 through the private network to 14475. The server keeps the flight checkpoint and foreman journal beside the snapshot with suffixes `.ring.flight` and `.ring.foreman`. The journal records the eight contacts before the foreman releases the rack. The web view reads a cached observation and shows missing samples as unavailable. For isolated development enable `LOOM_RING=1` with a local flight key. Stop any other Ring Eight launcher before using the same local port.
 
+## Front A
+
+[Construction overview](https://control.loom.voyage/ashgrove) · [Truss delivery](https://control.loom.voyage/ashgrove?view=freight) · [Work orders](../../lib/loom/ring_line.ex)
+
+The overview covers a finite worksite of 25 adjacent bays at one of the four advancing ends. The first 24 have an initial survey of installed parts and partly travelled tools. Bay 24 holds B1-0001. Bay 25 is the incoming B1-0002 at socket 01. It needs acceptance of the joint and clearance of every drone before the welder may start. No other ring receives jobs. The kit advances at 0.12 degrees per pitch. The native 63.443 m spacing places the magnet datum at about 30.29 km radius. Two 60 degree spans are the starting geometry.
+
+Each station records its first outstanding operation. The work order contains the cursor and granted duration for each station, in bay order. Zero duration means no tool. The Unreal return contains the matching cursor, elapsed milliseconds and remaining micrometres. Only the current workfront grant, matching order, completed stroke and a final error of at most 1.5 mm can add an acceptance. The journal saves each receipt under its bay and operation before publishing the next order. Grant loss pauses the fixtures. Occupied bays do not reset on view changes. The previous single-truss save upgrades in place, preserving its original order, flight and receipts.
+
+The receiving yoke is welded and scanned, followed by the two bridges, saddle, magnet, retainers, cold lines and bus. The trial spaces chillers and radiators every four bays, docks every six and unoccupied districts every three. The local test, service plate, hatch and cowl frame precede the 29 individually addressed trays. Guided equipment uses kinematic strokes. Welding and continuity are tool passes, with no structural or electrical analysis. The only independent cargo flight in this watch is B1. There is no automatic fabrication, restocking or generation of another front on completion.
+
+Rings One to Five collect, Six and Seven are closed and idle. The taper and inner pitch counts are provisional. Each inner ring has a detailed inspection sector and a lower detail circumferential model. No legacy whole-station mesh is loaded. The diagram in Mission Control shows the entire selected workfront. Its counts exclude the rest of the station.
+
 ## Pickup from the temporary rack
 
 Launch `Fly-Ring-Pickup.cmd` in Perijove to start with eight free DT-01s. The previous `Fly-First-Commission.cmd` remains available for the shorter attached-start trial. Both launchers use the same local watch and continue through installation and withdrawal. Use one at a time. Press M to fly freely. During pickup hold 2 for the lower bank or 3 for the upper shoe.

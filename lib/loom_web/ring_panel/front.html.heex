@@ -1,0 +1,135 @@
+<% selected = Enum.at(@line.rows, @bay + 23) %>
+<% jobs =
+  for {{name, _, _}, i} <- Enum.with_index(Loom.RingLine.steps()),
+      Loom.RingLine.required?(@bay, i),
+      do: {i, name} %>
+<% active = Enum.count(@line.rows, & &1.running) %>
+<% enclosed = Enum.count(@line.rows, &(&1.op == 46)) %>
+<div class="r-grid yard">
+  <div class="deck">
+    <section class="panel">
+      <div class="yard-sky">
+        <div class="eyebrow">Front A &nbsp; / &nbsp; Outer ring</div>
+        <h2 id="line-state">
+          {cond do
+            enclosed == 25 -> "Front enclosed"
+            !@line.online -> "Work on hold"
+            true -> "#{active} bays working"
+          end}
+        </h2>
+        <p>
+          {cond do
+            enclosed == 25 ->
+              "Local checks are complete. Collection still requires a closed ring."
+
+            !@line.online ->
+              "Open Fly-Live-Ashgrove.cmd to resume construction in Unreal."
+
+            true ->
+              "Each crew waits for its tools and the preceding operation. Select a bay to see the work order."
+          end}
+        </p>
+        <small>Unreal still</small>
+      </div>
+      <div class="yard-rings">
+        <span :for={i <- 1..8} class={if i == 8, do: "focus"}><b>{number(i)}</b>{cond do
+          i <= 5 -> "Online"
+          i < 8 -> "Idle"
+          true -> "Building"
+        end}</span>
+      </div>
+    </section>
+    <section id="yard-board" class="panel r-inner">
+      <h2>Assembly line <span>{enclosed} / 25 enclosed</span></h2>
+      <div class="yard-axis"><span>Earlier bays</span><span>Advancing end →</span></div>
+      <div class="yard-map">
+        <.link
+          :for={r <- @line.rows}
+          patch={"/ashgrove?bay=#{r.bay+24}"}
+          id={"bay-#{r.bay+24}"}
+          aria-current={r.bay == @bay && "true"}
+          aria-label={"Bay #{number(r.bay+24)} · #{r.name}"}
+          title={r.name}
+        >
+          <div class="yard-stack">
+            <span
+              :for={n <- [46, 39, 32, 25, 17, 14, 12, 9, 7, 5, 2, 0]}
+              class={
+                cond do
+                  r.op >= n -> "done"
+                  r.running && n == goal(r.op) -> "working"
+                  true -> nil
+                end
+              }
+            ></span>
+          </div>
+          {number(r.bay + 24)}
+        </.link>
+      </div>
+      <div class="yard-key">
+        <span><i></i> Installed</span><span><i></i> Working</span><span><i></i> Pending</span>
+      </div>
+      <p class="r-note">
+        Each column tracks one bay from steel to outer skin. The last 29 trays close the cowl. A closed bay stays dark until the ring closes.
+      </p>
+    </section>
+    <.link patch="/ashgrove?view=freight" class="panel return-call" id="yard-delivery">
+      Bay 25 · Receiving truss B1-0002 <span>{label(@ring)} →</span>
+    </.link>
+  </div>
+  <aside class="deck">
+    <section class="panel r-inner" id="yard-detail">
+      <h2>Bay {number(@bay + 24)} <span>{number(max(0, selected.op - 17))} / 29 trays</span></h2>
+      <h3>{selected.name}</h3>
+      <div :if={selected.ms > 0} class="r-track">
+        <div style={"width: #{100*selected.elapsed/selected.ms}%"}></div>
+      </div>
+      <p id="yard-why">
+        {cond do
+          selected.op < 0 ->
+            "Socket 01 needs a pin receipt and all eight drones clear before the welder can start."
+
+          selected.op == 46 ->
+            "This bay has passed its local checks. Its field remains off."
+
+          selected.ms == 0 ->
+            "All matching tools are assigned. The foreman will release one after the current fixture clears."
+
+          !@line.online ->
+            "Waiting for Unreal. Only the work already recorded here counts."
+
+          true ->
+            "#{round(selected.elapsed / 1000)} of #{div(selected.ms, 1000)} s on the fixture. The next operation needs a seated tool and a complete stroke."
+        end}
+      </p>
+      <div class="yard-order">
+        <div class={if selected.op >= 0, do: "fitted"}>
+          <span>Receiving truss</span><b>{if selected.op >= 0, do: "Seated", else: "Pending"}</b>
+        </div>
+        <div
+          :for={{i, name} <- jobs}
+          :if={i < 17}
+          class={if i < selected.op, do: "fitted", else: if(i == selected.op, do: "current")}
+        >
+          <span>{name}</span>
+          <b>{cond do
+            at = @line.receipts[{@bay, i}] -> utc(at)
+            i < selected.op -> "Surveyed"
+            i == selected.op -> if selected.running, do: "Working", else: "Next"
+            true -> "—"
+          end}</b>
+        </div>
+      </div>
+      <div class="yard-trays">
+        <span
+          :for={{tray, i} <- Enum.with_index(Loom.RingLine.trays(), 17)}
+          class={if i < selected.op, do: "fitted", else: if(i == selected.op, do: "current")}
+          title={if at = @line.receipts[{@bay, i}], do: "#{tray} · #{utc(at)} UTC", else: tray}
+        >{tray}</span>
+      </div>
+      <p class="r-note">
+        Surveyed parts were here at the start of the watch. New work shows the time of acceptance in UTC.
+      </p>
+    </section>
+  </aside>
+</div>

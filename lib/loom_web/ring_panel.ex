@@ -81,6 +81,7 @@ defmodule LoomWeb.RingPanel do
   defp why(_), do: "Waiting for valid telemetry."
 
   defp number(n), do: String.pad_leading(to_string(n), 2, "0")
+  defp goal(n), do: Enum.find([0, 2, 5, 7, 9, 12, 14, 17, 25, 32, 39, 46], &(&1 > n))
   defp decimal(n, d), do: :erlang.float_to_binary(n / 1, decimals: d)
   defp kg(g), do: decimal(g / 1000, 2) <> " kg"
   defp distance(m) when m < 0.1, do: decimal(m * 1000, 1) <> " mm"
