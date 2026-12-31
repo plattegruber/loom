@@ -4,10 +4,23 @@
     <h1>Dredger 07</h1>
     <div class="status07"><i class={@tug.physics && "active"}></i>{@tug.status}</div>
     <div class="distance07">
-      {:erlang.float_to_binary(@tug.distance / 1000, decimals: 3)} km <span>to intake</span>
+      {:erlang.float_to_binary(@tug.distance / 1000, decimals: 3)} km
+      <span>{if @tug.service, do: "to target", else: "to intake"}</span>
     </div>
   </header>
-  <div class="path07">
+  <div :if={@tug.service} class="path07">
+    <div class="metric">H03 · propellant <span>{number(@tug.received)} / 12,000 kg</span></div>
+    <div class="line07">
+      <div style={"width:#{@tug.received/120}%"}></div>
+    </div>
+    <div class="metric">
+      40 kg/s
+      <span>{if @tug.received == 12000,
+        do: "Order complete",
+        else: "#{ceil((12000 - @tug.received) / 40)} s pump time left"}</span>
+    </div>
+  </div>
+  <div :if={!@tug.service} class="path07">
     <div class="metric">
       Approach corridor
       <span>{if @tug.phase == "approach",
@@ -45,8 +58,12 @@
 <section :if={@tug} class="panel instructions07">
   <div>
     <div class="metric">
-      Stern intake
+      {if @tug.service, do: "Service · H03", else: "Stern intake"}
       <span>{cond do
+        @tug.service in ~w(outbound ready) -> "Released"
+        @tug.service == "waiting" -> "Waiting"
+        @tug.service == "fueling" -> "Connected"
+        @tug.service -> "Reserved"
         @tug.phase == "clear" -> "Available"
         @tug.phase in ["approach", "holding", "accepted"] -> "Reserved · Closed"
         true -> "Reserved · Open"
@@ -54,6 +71,7 @@
     </div>
     <h2>
       {cond do
+        @tug.service -> @tug.status
         @tug.phase == "clear" -> "Lane clear"
         @tug.accepted -> "Move off axis"
         @tug.released and @tug.speed < 0.05 -> "Await intake confirmation"
@@ -63,9 +81,33 @@
       end}
     </h2>
     <p :if={!@tug.physics}>
-      Unreal is offline for this vessel. The last confirmed position, velocity and fuel are held until authority returns.
+      Unreal is offline for this vessel. Motion is held. An already connected line can finish pumping.
     </p>
-    <p :if={@tug.physics}>
+    <p :if={@tug.service}>
+      {case @tug.service do
+        "waiting" ->
+          "Waiting for H03 and 12,000 kg of uncommitted stock. The other wrists have not been cleared for this tug."
+
+        "fueling" ->
+          "Valve open. Pumping from Argosy’s existing reserves."
+
+        "disconnect" ->
+          "Valve closed. Hold until the wrist is stowed."
+
+        s when s in ~w(withdraw rise) ->
+          "Keep the bay reserved until the tug clears the apron."
+
+        "ready" ->
+          "Holding outside the gallery with the sail folded. No beam assigned yet."
+
+        "outbound" ->
+          "H03 can take another ship. Proceed to the sail corridor."
+
+        _ ->
+          "H03 reserved. The pump stays shut until the hatch opens and the service arm seats."
+      end}
+    </p>
+    <p :if={@tug.physics && !@tug.service}>
       {case @tug.phase do
         "approach" -> "Stop outside the postal lanes for the stern inspection."
         "holding" -> "Waiting for a clear path through the intake and a safe escape route."
@@ -88,7 +130,7 @@
     <p>
       {cond do
         @tug.accepted ->
-          "One raw lot at Argosy. No fuel credited."
+          "One raw lot at Argosy. No fuel credited from ice."
 
         @tug.released ->
           if(@tug.fragment_y >= 266.67,

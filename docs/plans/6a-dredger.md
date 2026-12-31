@@ -80,6 +80,21 @@ The empty tug requests service through Argosy’s existing register while the pl
 
 **Propulsion per hull.** Give each vessel measured dry mass, propellant capacity, current fuel and calibrated mass flow per engine family. Meter achieved thrust over time using its effective exhaust velocity. Mass includes cargo only while held. Keep measured local burn separate from estimated fuel consumed before entry. Do not silently apply the Skiff’s exhaust velocity or a single mileage multiplier to every tug.
 
+### First service order
+
+The pilot requests service from a settled hold after the intake is free. One D07-0001 order requests **12,000 kg** from existing stock. This provisional beam-assisted sortie allowance leaves room for postal traffic. The heavy connection passes **40 kg/s** for five minutes. Skiff lines stay at 2 kg/s. Refining is independent. The catch remains raw.
+
+| Owner | Responsibility |
+| --- | --- |
+| Loom watch and Argosy register | Keep the service order, queue time, H03 ownership, pump timestamp and remaining grams together in the station snapshot. Count the balance in promised stock. Allow compatible traffic on other lanes while H03 is occupied. |
+| Loom flight host | Publish the cumulative transfer alongside the visit and retained ice receipt. Accept reports only from a current grant with a recent settled pose and the expected step. Replay cannot add fuel. |
+| Unreal pilot | Use JetSelect for translation and rotation. Follow the outer lane, align with the open port and prove the B1 wrist seated. Reprove motion after losing authority. |
+| Unreal presentation | Animate the hatch, carriage and arm. Amber denotes an inactive line, green indicates pumping. **R** follows Dredger 07. |
+
+The route uses metres in the S01 frame. At (−1, 340, 55) the tug has freed the intake. Turn to yaw 90° and move to (75, 340, 55). Follow the gallery to Y = −415.9795, descend to Z = 0, and approach X = 2.4. This places the hull datum at X = 0. Seat only with the door open, cap open and tip error below 8 mm. The authority checks the corresponding body pose within 10 mm. Reverse the arm motion before backing away. Keep H03 until the tug has risen above the apron. Stop again at (75, 340, 55) with the sail folded.
+
+An outage stops motion. A sealed line can keep pumping under station authority. If the valve closes offline the tug still owes the full withdrawal and clearance sequence. A shortage before assignment never creates inventory. If a shortage occurs while pumping, preserve the connection. The decision to sail and the beam remain separate.
+
 ## 6A.4 · The beam and the next return
 
 Loom schedules a projector bank, line of sight and energy budget. The individual pilot clears the deployment sweep, turns broadside and confirms an open, aligned sail. Show real blanking and retargeting of the assigned optics. Apply light pressure as an external force in Unreal. For an ideal normal mirror the upper bound is twice intercepted power divided by light speed. Model incidence, intercepted fraction, pointing, reflectivity and exposure limits before choosing production values. The beam can accelerate an outbound tug or brake an inbound one. It cannot pull a receding ship back.

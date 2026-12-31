@@ -180,6 +180,13 @@ defmodule Loom.Watch do
     end
   end
 
+  def handle_call({:service, visit, step, motion}, _, %{physical: true} = state) do
+    case Loom.Service.confirm(state.world, visit, step, motion, state.clock.()) do
+      {:ok, w} -> {:reply, :confirmed, commit(state, w)}
+      :hold -> {:reply, :hold, state}
+    end
+  end
+
   def handle_call({:flight, tag, name}, _from, %{physical: true} = state) do
     state = advance(state)
 

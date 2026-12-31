@@ -126,7 +126,8 @@ defmodule LoomWeb.MissionLive do
 
   defp observe(socket) do
     world = Watch.read()
-    queue = BerthRegister.queue(world.skiffs)
+    customers = BerthRegister.customers(world)
+    queue = BerthRegister.queue(customers)
     sync = Loom.Flight.status()
 
     assign(socket,
@@ -137,8 +138,8 @@ defmodule LoomWeb.MissionLive do
       survey: if(socket.assigns.live_action == :map, do: Loom.Chart.snapshot(world, sync)),
       queue: queue,
       now: System.system_time(:second),
-      lanes: Map.new(Enum.filter(world.skiffs, & &1.hangar_id), &{&1.hangar_id, &1}),
-      promised: BerthRegister.promised_kg(world.skiffs),
+      lanes: Map.new(Enum.filter(customers, & &1.hangar_id), &{&1.hangar_id, &1}),
+      promised: BerthRegister.promised_kg(customers),
       hold: hold_reason(world, queue)
     )
   end
@@ -146,7 +147,9 @@ defmodule LoomWeb.MissionLive do
   defp hold_reason(_, []), do: "No pending requests"
 
   defp hold_reason(world, [first | _]) do
-    case BerthRegister.clearance(world.skiffs, first, world.gauge.fuel_kg) do
+    case BerthRegister.clearance(BerthRegister.customers(world), first, world.gauge.fuel_kg) do
+      {:ok, _} -> "Awaiting assignment"
+      {:error, :occupied} when first.id == :dredger -> "H03 occupied · waiting for clearance"
       {:error, :occupied} -> "All lanes committed"
       {:error, :insufficient_fuel} -> "Awaiting refinery supply"
     end

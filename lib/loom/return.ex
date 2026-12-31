@@ -237,24 +237,70 @@ defmodule Loom.Return do
     [_, y, _] = m["p"]
     speed = :math.sqrt(norm2(m["v"]))
     burned = row["fields"]["meter"]
-    left = max(0.0, fuel - burned)
+    parts = String.split(row["fields"]["dispatch"], "/")
+    service = Enum.at(parts, 8)
+    received = String.to_integer(Enum.at(parts, 9, "0")) / 1000
+    left = max(0.0, fuel + received - burned)
     distance = y - @lip
 
     status =
       cond do
-        owners[@key] != :physics -> "Flight held"
-        phase == "clear" -> "Clear of the stern"
-        phase == "accepted" -> "Raw ice received · clearing lane"
-        released and speed < 0.05 -> "Tug stopped · ice in transit"
-        released -> "Ice coasting · tug braking"
-        phase == "cleared" -> "Cleared for release"
-        phase == "inbound" -> "Final approach"
-        phase == "holding" -> "Holding at the stern"
-        y > 60400 -> "Under sail"
-        y > 56000 -> "Reeling in the sail"
-        speed < 0.05 -> "Confirming stop"
-        speed < 59.99 -> "Braking"
-        true -> "Coasting"
+        owners[@key] != :physics ->
+          "Flight held"
+
+        service ->
+          Map.fetch!(
+            %{
+              "waiting" => "Queued for H03",
+              "outside" => "Turning for H03",
+              "gallery" => "Alongside Argosy",
+              "descend" => "Aligning with H03",
+              "approach" => "Docking at H03",
+              "fueling" => "Refueling at H03",
+              "disconnect" => "Disconnecting H03",
+              "withdraw" => "Backing out of H03",
+              "rise" => "Climbing clear of H03",
+              "outbound" => "To sail corridor",
+              "ready" => "Awaiting beam clearance"
+            },
+            service
+          )
+
+        phase == "clear" ->
+          "Clear of the stern"
+
+        phase == "accepted" ->
+          "Raw ice received · clearing lane"
+
+        released and speed < 0.05 ->
+          "Tug stopped · ice in transit"
+
+        released ->
+          "Ice coasting · tug braking"
+
+        phase == "cleared" ->
+          "Cleared for release"
+
+        phase == "inbound" ->
+          "Final approach"
+
+        phase == "holding" ->
+          "Holding at the stern"
+
+        y > 60400 ->
+          "Under sail"
+
+        y > 56000 ->
+          "Reeling in the sail"
+
+        speed < 0.05 ->
+          "Confirming stop"
+
+        speed < 59.99 ->
+          "Braking"
+
+        true ->
+          "Coasting"
       end
 
     %{
@@ -270,7 +316,16 @@ defmodule Loom.Return do
       mass: @dry + left + if(released, do: 0, else: item.mass_kg),
       phase: phase,
       status: status,
-      distance: distance,
+      service: service,
+      received: received,
+      distance:
+        if(service,
+          do:
+            :math.sqrt(
+              norm2(Enum.zip_with(m["p"], Loom.Service.destination(service), &Kernel.-/2))
+            ),
+          else: distance
+        ),
       remaining: max(0.0, y - 1050),
       speed: speed,
       fleet: Loom.Expeditions.count(all),

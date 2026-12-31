@@ -35,6 +35,7 @@ defmodule Loom.Propellant do
       %{phase: :fueling} = s, acc -> pump(acc, s, t)
       _, acc -> acc
     end)
+    |> Loom.Service.pump(t)
     |> decide(t)
   end
 

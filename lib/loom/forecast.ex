@@ -46,9 +46,9 @@ defmodule Loom.Forecast do
   defp sample(world) do
     %{
       stock: world.gauge.fuel_kg,
-      available: world.gauge.fuel_kg - BerthRegister.promised_kg(world.skiffs),
+      available: world.gauge.fuel_kg - BerthRegister.promised_kg(BerthRegister.customers(world)),
       departures: world.departures,
-      queued: length(BerthRegister.queue(world.skiffs)),
+      queued: length(BerthRegister.queue(BerthRegister.customers(world))),
       phases: Enum.map(world.skiffs, & &1.phase)
     }
   end

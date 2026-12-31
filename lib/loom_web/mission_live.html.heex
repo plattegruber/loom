@@ -24,7 +24,9 @@
         <% :quay -> %>
           <.viewer stills={@stills} frame={@frame} />
           <.link :if={@tug} patch="/returns" class="panel return-call">Dredger 07 · {@tug.status}
-          <span>{Float.round(@tug.distance / 1000, 2)} km →</span></.link>
+          <span>{if @tug.service == "fueling",
+            do: "#{round(@tug.received)} / 12,000 kg",
+            else: "#{Float.round(@tug.distance / 1000, 2)} km"} →</span></.link>
           <.reserves world={@world} promised={@promised} />
           <.register lanes={@lanes} now={@now} />
           <.queue queue={@queue} hold={@hold} now={@now} />

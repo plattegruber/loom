@@ -1,10 +1,13 @@
 <section class="queue panel">
   <h2><.icon name="clock" /> Holding queue <span>{pad(length(@queue))} waiting</span></h2>
   <p class={if @hold == "Awaiting refinery supply", do: "warn"}>{@hold}</p>
-  <.link :for={{skiff, index} <- Enum.with_index(@queue, 1)} patch={"/fleet/#{skiff.id}"}>
-    <span class="mono">{pad(index)}</span><strong>Skiff {pad(skiff.id)}</strong><span>{number(
-      Skiff.required_kg(skiff)
-    )} kg</span>
+  <.link
+    :for={{skiff, index} <- Enum.with_index(@queue, 1)}
+    patch={if skiff.id == :dredger, do: "/returns", else: "/fleet/#{skiff.id}"}
+  >
+    <span class="mono">{pad(index)}</span><strong>{if skiff.id == :dredger,
+      do: "Dredger 07",
+      else: "Skiff #{pad(skiff.id)}"}</strong><span>{number(Loom.BerthRegister.required(skiff))} kg</span>
     <span>{max(0, @now - skiff.requested_at)}s</span><.icon name="arrow" />
   </.link>
 </section>

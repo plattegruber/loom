@@ -27,16 +27,21 @@
     <div :for={id <- 1..6} class="bay">
       <% ship = @lanes[id] %>
       <%= if ship do %>
-        <.link patch={"/fleet/#{ship.id}"} class={"occupied #{ship.phase}"}>
+        <.link
+          patch={if ship.id == :dredger, do: "/returns", else: "/fleet/#{ship.id}"}
+          class={"occupied #{ship.phase}"}
+        >
           <div class="bay-heading mono">
             H{pad(id)}
             <span>{if ship.due_at, do: "#{max(ship.due_at - @now, 0)}s", else: "Flight"}</span>
           </div>
           <div class="craft-line">
             <div>
-              <strong>Skiff {pad(ship.id)}</strong><span class="state"><i></i>{phase(ship.phase)}</span>
+              <strong>{if ship.id == :dredger, do: "Dredger 07", else: "Skiff #{pad(ship.id)}"}</strong><span class="state"><i></i>{phase(
+                ship.phase
+              )}</span>
             </div>
-            <svg class="craft" viewBox="0 0 112 56" aria-hidden="true"><use href="#courier" /></svg>
+            <svg :if={ship.id != :dredger} class="craft" viewBox="0 0 112 56" aria-hidden="true"><use href="#courier" /></svg>
           </div>
         </.link>
       <% else %>

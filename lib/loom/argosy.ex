@@ -170,11 +170,22 @@ defmodule Loom.Argosy do
 
   def assign_hangars(world) do
     world = %{world | gauge: Tank.read_gauge(world.tank, world.at)}
-    world.skiffs |> BerthRegister.queue() |> Enum.reduce_while(world, &clear_request/2)
+
+    world
+    |> BerthRegister.customers()
+    |> BerthRegister.queue()
+    |> Enum.reduce_while(world, &clear_request/2)
   end
 
   defp clear_request(skiff, world) do
-    case BerthRegister.clearance(world.skiffs, skiff, world.gauge.fuel_kg) do
+    case BerthRegister.clearance(BerthRegister.customers(world), skiff, world.gauge.fuel_kg) do
+      {:ok, 3} when skiff.id == :dredger ->
+        {:cont, Loom.Service.assign(world)}
+
+      # An occupied H03 need not idle other compatible lanes.
+      {:error, :occupied} when skiff.id == :dredger ->
+        {:cont, world}
+
       {:ok, lane} ->
         cleared = %{skiff | phase: :approaching, hangar_id: lane, due_at: world.at + 10 + lane}
 

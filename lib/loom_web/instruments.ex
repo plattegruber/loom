@@ -1,7 +1,6 @@
 defmodule LoomWeb.Instruments do
   @moduledoc "Presentation helpers for the Director's cockpit."
   use Phoenix.Component
-  alias Loom.Skiff
   embed_templates "instruments/*"
 
   @doc "Format a Unix second for the UTC clock."

@@ -41,7 +41,8 @@ defmodule Loom.Flight do
             {"meter", :double, :unreal_while_granted},
             {"fragment", :string, :unreal_while_granted}
           ],
-          events: Map.new(~w(on_station lane_open aligned released through clear), &{&1, args})
+          events:
+            Map.new(~w(on_station lane_open aligned released through clear service), &{&1, args})
         },
         "skiff" => %{
           version: 2,
@@ -269,6 +270,30 @@ defmodule Loom.Flight do
   def advance(e, now, _), do: update_in(e, ["motion", "at"], &max(now, &1))
 
   @impl ActorSync.Host
+  def report(
+        d,
+        %{
+          "entity_id" => "dredger-07" = key,
+          "name" => "service",
+          "args" => %{"visit" => tag},
+          "at" => at
+        },
+        :live
+      ) do
+    row = d.entities[key]
+    m = row["motion"]
+    parts = String.split(row["fields"]["dispatch"], "/")
+    visit = hd(parts)
+    step = Enum.at(parts, 8, "request")
+
+    ok =
+      Enum.at(parts, 6) == "clear" and tag == visit <> "/" <> step and
+        match?(%{seq: seq} when seq > 0, d.grants[key]) and abs(at - m["at"]) <= 700
+
+    result = if ok, do: GenServer.call(Watch, {:service, visit, step, m}), else: :hold
+    {d, to_string(result)}
+  end
+
   def report(d, %{"entity_id" => "dredger-07"} = msg, mode), do: Loom.Return.report(d, msg, mode)
 
   def report(
@@ -340,6 +365,17 @@ defmodule Loom.Flight do
     end
 
     now = Map.new(w.skiffs, fn s -> {id(s.id), fields(s, w)} end)
+    # The register survives a crash between a stock write and publication.
+    # Rebuild the mirror from the committed amount, never from a timer in UE.
+    if Loom.Service.get(w) do
+      dispatch = state.entities["dredger-07"]["fields"]["dispatch"]
+      base = dispatch |> String.split("/") |> Enum.take(8) |> Enum.join("/")
+      updated = base <> Loom.Service.suffix(w)
+
+      if updated != dispatch,
+        do: :ok = ActorSync.put_fields(Loom.Sync, "dredger-07", %{"dispatch" => updated})
+    end
+
     for {key, val} <- now, last[key] != val, do: :ok = ActorSync.put_fields(Loom.Sync, key, val)
     Process.send_after(self(), :publish, 500)
     {:noreply, now}
