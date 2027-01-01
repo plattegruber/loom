@@ -12,6 +12,21 @@
 <% enclosed = Enum.count(@line.rows, &(&1.op == 46)) %>
 <div class="r-grid yard">
   <div class="deck">
+    <% job = @line[:truss] %>
+    <section :if={job} class="panel">
+      <div class="eyebrow">
+        Bed 18 · 407.125 MHz · {if job.crossing, do: "7A reserved", else: "7A free"}
+      </div>
+      <h2>Truss {job.serial} → Pitch {job.pitch}</h2>
+      <p>
+        {job.label} · {cond do
+          !@line.online -> "Awaiting flight authority"
+          job.stage in [:outbound, :installed] -> crews[1].stage
+          true -> "Eight DT-01s"
+        end}
+      </p>
+      <p :for={{sender, words} <- job.calls}><strong>{sender}</strong> {words}</p>
+    </section>
     <section class="panel">
       <div class="yard-sky">
         <div class="eyebrow">Front A &nbsp; / &nbsp; Outer ring</div>

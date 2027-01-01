@@ -10,7 +10,7 @@ The installed service set monitors two channels. Pilots call and read back on **
 
 Independent transmitters can overlap. Argosy can receive several clear calls while talking. Its single controller speaks one reply at a time. Ties resolve by Skiff identity. This is an intentionally reliable simulation. No deliberate loss, noise, signal degradation or interference is modeled.
 
-Transmission range is 10 km in the local Unreal quay frame. Argosy’s antenna is at the centre of the six seats. The watch retains the connectivity between stations. It does not copy every position into the radio record. An isolated rehearsal without flight positions assumes a local network. Audience membership is sampled when a sentence is scheduled. A service exchange that has already started retains its link to its intended peer.
+All registered stations within Loom can reach one another on their network. The audience is sampled when a sentence is scheduled. The service and construction networks keep independent journals and use the same transmitter, tuning, listening and airtime rules. The first construction circuit uses 407.125 MHz. See [decision 024](../decisions.md#024--reliable-reception-throughout-loom).
 
 The receiver shows recorded traffic and currently airing words. Selecting a carrier filters the station’s dual-watch record. Reception does not change the destination or grant authority. An overheard clearance gives the listener no right to move.
 

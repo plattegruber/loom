@@ -41,7 +41,7 @@ defmodule Loom.RimVisitTest do
     w = start()
     assert Enum.count(w.rim_drones, fn {_, d} -> d.state == :ready end) == 6
     assert BerthRegister.promised_kg(BerthRegister.customers(w)) == 0
-    assert w == observe(w, 3, 0, [10001, 0, 0])
+    assert observe(w, 3, 0, [100_000, 0, 0]).rim_drones[8111].state == :calling
     w = observe(w, 3, 23000, [500, -4800, -1300]) |> QuayRadio.advance(125)
     assert w.rim_drones[8111].state == :approaching
     assert w == observe(w, 8, 22000, [5.73, -210.9695, -0.18])

@@ -58,6 +58,10 @@ defmodule Loom.RingWatch do
         ActorSync.World,
         RingLine,
         Loom.RingProduction,
+        Loom.TrussDispatch,
+        Loom.TrussDispatch.Truss,
+        Loom.Radio.Call,
+        Loom.Radio,
         Ring,
         RingHost,
         Ring.Crew,
@@ -110,7 +114,7 @@ defmodule Loom.RingWatch do
     {line, projection} =
       if Map.has_key?(prior.line, :first) do
         visit = service(prior.line, status, sync)
-        Loom.RingProduction.observe(prior.line, status, visit)
+        Loom.RingProduction.observe(prior.line, status, visit, &ready?(sync, &1))
       else
         {legacy, view} = Loom.OldTown.observe(prior.line, status, clear)
 
@@ -150,6 +154,17 @@ defmodule Loom.RingWatch do
     Process.send_after(self(), :observe, 200)
     {:noreply, {path, sync, next}}
   end
+
+  defp ready?(Loom.Sync, i) do
+    roster = Loom.Watch.read().rim_drones
+
+    crew =
+      for j <- 1..8, do: roster[8110 + j] || Loom.RimDrone.new(1, j, Mass.kg(83 + 3 * (j - 1)))
+
+    match?({:locked, _}, Loom.RimDrone.dispatch(crew, i + 24, List.duplicate(Mass.kg(30), 8)))
+  end
+
+  defp ready?(_, _), do: true
 
   # Only a stopped, unloaded frame in the shared universe can surrender a shoe.
   defp service(line, status, Loom.Sync) do

@@ -7,7 +7,7 @@ end
 
 defmodule Loom.DomainCheck do
   @moduledoc false
-  @values ~w(Skiff Mass CargoHold Delivery FuelTank MailRun Payload Vehicle Pump Directive Refueling Radio Ring RingLine OldTown RingProduction RimDrone)
+  @values ~w(Skiff Mass CargoHold Delivery FuelTank MailRun Payload Vehicle Pump Directive Refueling Radio Ring RingLine OldTown RingProduction TrussDispatch RimDrone)
   @library [
     Kernel,
     Access,
@@ -86,7 +86,7 @@ defmodule Loom.DomainCheck do
   defp allowed?(Range, :new), do: true
   defp allowed?(Function, :identity), do: true
   defp allowed?(:erlang, f), do: f in @bifs
-  defp allowed?(:maps, f) when f in [:remove, :from_list, :values], do: true
+  defp allowed?(:maps, f) when f in [:remove, :from_list, :values, :keys], do: true
   defp allowed?(Enum, f) when f in [:random, :shuffle, :take_random], do: false
   defp allowed?(m, _) when m in @library, do: true
 

@@ -4,11 +4,18 @@ Open [Mission Control](https://control.loom.voyage/ashgrove) for orders and rece
 
 ## Live dispatch through 7A
 
-Agreed direction, pending integration. Start with one commission, one bed and one crew. Keep the truss identity separate from its transport job from manufacture through installation. A finished truss can wait for a crew.
+One B1 receiving truss at a time leaves upper-right bed 18 with DT-01s 8111 through 8118. The other five beds are outside this first commission. Existing in-flight jobs finish before their crew changes over. Other production crews retain their own work.
 
-The foreman requests a truss. The factory accepts the order and requests transport. A crew offers only if it has heard the call and can commit. Traffic control holds 7A for the addressed crew through its clearance and readback. The preceding climb can cue the next hoist. Only a matching physical clearance report frees the lane. Preserve the reservation and load through an Unreal restart. Installation still requires the workfront receipt.
+1. The foreman checks for eight available shoes, requests a serialled truss for the leading open pitch, and the factory calls the crew on 407.125 MHz. The crew answers before pickup. Mission Control shows the active truss, the reason for waiting, the 7A reservation and the most recent calls.
+2. Unreal lowers the head, seats the shoes and brings the carrier to the load. It stops at contact until Loom accepts the evidence. The loaded crew flies to the holding point and requests 7A.
+3. Traffic control reserves 7A for this serial on receipt of the request. Only completed clearance and readback authorize movement. The reservation survives a restart. The carrier crosses, climbs, enters the bay, then departs. Only an outbound pilot report at least 125 m past the elbow or on a later flight leg frees 7A.
+4. At the receiver, the existing fit, speed and burn checks gate one installed identity. The attached crew returns on its own meter. A service visit holds the next commission until the drone is back in place.
 
-Use [the shared radio](../decisions.md#023--live-dispatch-uses-loomradio) for calls between actors. Measure the route from Old Town to the workfront against the 10 km local range before relying on direct reception. A relay or a longer-range station remains an open design choice. Keep reception reliable within range. Mission Control should show which message informed the crew and what it is waiting for.
+The [foreman journal](../../lib/loom/truss_dispatch.ex) carries the load, pending speech, reservation and installed identities. The F2 order suffix `W,serial,pitch,permit` gates pickup, lift and crossing. The progress suffix `W,serial,pitch,tick,marker` preserves the fixed-step pickup cursor and reports contact, holding or clearance. A zero heartbeat advertises support. Existing M and R checkpoints retain the individual meters and Argosy service leg. Keep the trajectory and step rate stable for a saved load. The bearing change on departure is interpolated over the first kilometre. JetSelect solves translation. The first crew uses the [shared radio](../decisions.md#024--reliable-reception-throughout-loom).
+
+### Integrated dispatch check · 2027-01-01
+
+In an isolated accelerated run, the crew held truss 1 at the crossing on pickup tick 21,535. We stopped both processes during the readback. The restored pilot resumed with 32.393 kg already burned. The receiving joint registered a 0.730 mm gap and 0.896 mm/s terminal speed at pitch 36. All eight shoes came home. The low member, 8111, refuelled at Argosy H02 and returned to its seat. Only then did the foreman issue truss 2 for pitch 37. The crew began this test with 83 kg in 8111 and 110 kg in the other seven tanks. These are test inputs. Live inventory was untouched. Flight time was accelerated and the actual pump clock ran. This checks one bed, one carrier and the existing relief mechanism. It provides no measurement of six simultaneous departures or sustained frame rate.
 
 ## Integrated watch
 
@@ -74,7 +81,7 @@ The first trial starts with the shoes locked. The body has an approximate inerti
 
 Run `Fly-Ring-Front.cmd` in Perijove. The temporary freight rack and work platform expose `Freight_Seat`, `Freight_Clear` and `R8_Seat` for the next adapter. Their local separation is for inspection only. Keys 1–8 select independent poses. M toggles free flight. The models give the freight team room to work while the city is in development. Changing camera poses has no effect on custody or construction.
 
-Start with one installed B1 truss and one available B1 truss within local radio range. For the first flight trial the available part can begin in a supported hold with its eight DT-01s attached, awaiting authority to move. This initial condition lets us test the join without inventing a loading dock or claiming a pickup occurred. Allocate distinct persistent identities to the two trusses. Do not spawn a replacement at the seam.
+Start with one installed B1 truss and one available B1 truss within Loom. For the first flight trial the available part can begin in a supported hold with its eight DT-01s attached, awaiting authority to move. This initial condition lets us test the join without inventing a loading dock or claiming a pickup occurred. Allocate distinct persistent identities to the two trusses. Do not spawn a replacement at the seam.
 
 The construction foreman knows the surveyed pocket and the installation record. When the pocket needs a chord, the foreman can broadcast a request. A crew that hears it can offer service based on its own availability, fuel and commitments. The foreman can grant one crew the job. A request, an offer, a grant and an installed part are four different facts.
 
@@ -82,7 +89,7 @@ The construction foreman knows the surveyed pocket and the installation record. 
 
 Give two otherwise identical crews in separate runs the same request. In one run the foreman has already awarded the job to someone else. The crew has heard nothing about that award. Does it make the same offer? Can the foreman prevent a second grant? When a crew receives the answer, can Mission Control show which message informed its next choice?
 
-Use the existing local radio range. Try a busy crew and an available crew. Leave the request open if nobody accepts. Check that overhearing a grant confers no authority and that a restart preserves a commitment. Record one installed identity only after valid physical evidence from Unreal. Replaying that evidence must leave the count unchanged.
+Use the shared radio. Try a busy crew and an available crew. Leave the request open if nobody accepts. Check that overhearing a grant confers no authority and that a restart preserves a commitment. Record one installed identity only after valid physical evidence from Unreal. Replaying that evidence must leave the count unchanged.
 
 Keep the clock, fuel cost and elapsed wait visible. Observe who gets the job and how long construction takes. [Decision 015](../decisions.md#015--test-what-an-actor-can-know-and-decide) explains what to assert across runs.
 

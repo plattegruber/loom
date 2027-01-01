@@ -107,7 +107,7 @@ defmodule Loom.RimDroneTest do
   end
 
   @tag :tmp_dir
-  test "out of range, two applicants, a held arm, restart during clearance and a single readback",
+  test "two distant applicants, a held arm, restart during clearance and a single readback",
        %{tmp_dir: dir} do
     a = RimDrone.new(1, 1, Mass.kg(40))
     b = RimDrone.new(1, 2, Mass.kg(32))
@@ -121,9 +121,6 @@ defmodule Loom.RimDroneTest do
 
     assert QuayRadio.hail_drones(w) == w
     coords = %{0 => [0, 0, 0], a.id => [10001, 0, 0], b.id => [11000, 0, 0]}
-    w = %{w | air: Radio.survey(w.air, coords)}
-    assert QuayRadio.hail_drones(w) == w
-    coords = %{coords | a.id => [9999, 0, 0], b.id => [9900, 0, 0]}
     w = QuayRadio.hail_drones(%{w | air: Radio.survey(w.air, coords)})
     assert QuayRadio.hail_drones(w) == w
     assert length(w.air.pending) == 2

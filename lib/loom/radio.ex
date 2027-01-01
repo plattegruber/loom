@@ -1,10 +1,11 @@
 defmodule Loom.Radio do
   @moduledoc """
-  Reliable local voice traffic on the quay. A transmitter speaks one sentence at a time.
-  Separate transmitters may speak concurrently. Radio 0 is Argosy control.
+  Reliable station traffic within Loom. A transmitter speaks one sentence at a time.
+  Separate transmitters may speak concurrently. Station 0 is Argosy control on the service net.
   """
   defmodule Frequency do
     @moduledoc "Exact carrier frequency, in integer kHz."
+    @derive Jason.Encoder
     @enforce_keys [:khz]
     defstruct [:khz]
     @opaque t :: %__MODULE__{khz: 30_000..2_999_999}
@@ -32,7 +33,7 @@ defmodule Loom.Radio do
   end
 
   defmodule Transmission do
-    @moduledoc "An utterance with a stable sequence number and the stations within range."
+    @moduledoc "An utterance with a stable sequence number and the registered listeners."
     @enforce_keys [:seq, :kind, :ship, :lane, :start, :finish, :listeners]
     @derive Jason.Encoder
     defstruct @enforce_keys
@@ -48,15 +49,34 @@ defmodule Loom.Radio do
           }
   end
 
-  @range_m 10_000
+  defmodule Call do
+    @moduledoc "An addressed call on a tuned network. Its controller owns the meaning of the words."
+    @enforce_keys [:from, :to, :channel, :kind, :words, :ref, :listeners, :start, :finish, :seq]
+    @derive Jason.Encoder
+    defstruct @enforce_keys
+
+    @type t :: %__MODULE__{
+            from: non_neg_integer(),
+            to: non_neg_integer(),
+            channel: Loom.Radio.Frequency.t(),
+            kind: atom(),
+            words: String.t(),
+            ref: pos_integer(),
+            listeners: [non_neg_integer()],
+            start: integer(),
+            finish: integer(),
+            seq: pos_integer()
+          }
+  end
+
   @history 60
   @derive Jason.Encoder
   defstruct seq: 0, pending: [], history: [], open: [], links: %{}
 
   @type t :: %__MODULE__{
           seq: non_neg_integer(),
-          pending: [Transmission.t()],
-          history: [Transmission.t()],
+          pending: [Transmission.t() | Call.t()],
+          history: [Transmission.t() | Call.t()],
           open: [pos_integer()],
           links: %{optional(non_neg_integer()) => [non_neg_integer()]}
         }
@@ -67,14 +87,18 @@ defmodule Loom.Radio do
   @doc "One speaker at 150 words per minute, with a minimum two-second key."
   @spec duration(String.t()) :: pos_integer()
   def duration(sentence), do: max(2, ceil(length(String.split(sentence)) / 2.5))
-  @spec frequency(Transmission.t()) :: Frequency.t()
+  @spec frequency(Transmission.t() | Call.t()) :: Frequency.t()
+  def frequency(%Call{channel: channel}), do: channel
   def frequency(tx), do: if(sender(tx) == 0, do: tower(), else: calls())
 
-  @typep address :: Transmission.t() | %{kind: Transmission.kind(), ship: pos_integer()}
+  @typep address ::
+           Call.t() | Transmission.t() | %{kind: Transmission.kind(), ship: pos_integer()}
   @spec sender(address()) :: non_neg_integer()
+  def sender(%Call{from: id}), do: id
   def sender(%{kind: kind}) when kind in [:clearance, :stand_by], do: 0
   def sender(tx), do: tx.ship
   @spec recipient(address()) :: non_neg_integer()
+  def recipient(%Call{to: id}), do: id
   def recipient(tx), do: if(sender(tx) == 0, do: tx.ship, else: 0)
 
   @spec name(non_neg_integer()) :: String.t()
@@ -85,8 +109,10 @@ defmodule Loom.Radio do
 
   @spec text(
           Transmission.t()
+          | Call.t()
           | %{kind: Transmission.kind(), ship: pos_integer(), lane: nil | 1..6}
         ) :: String.t()
+  def text(%Call{words: words}), do: words
   def text(%{kind: :request, ship: id}), do: "Argosy, #{name(id)} requesting propellant service."
   def text(%{kind: :stand_by, ship: id}), do: "#{name(id)}, stand by. Your place is held."
 
@@ -95,7 +121,7 @@ defmodule Loom.Radio do
 
   def text(%{kind: :readback, ship: id, lane: h}), do: "Hangar #{pad(h)} confirmed, #{name(id)}."
 
-  @spec words(Transmission.t(), integer()) :: String.t()
+  @spec words(Transmission.t() | Call.t(), integer()) :: String.t()
   def words(tx, now) do
     words = String.split(text(tx))
     count = div(length(words) * max(0, now - tx.start), tx.finish - tx.start)
@@ -103,7 +129,7 @@ defmodule Loom.Radio do
   end
 
   @doc "The listener may overhear an instruction without being its recipient."
-  @spec receive_at(Receiver.t(), Transmission.t(), integer()) ::
+  @spec receive_at(Receiver.t(), Transmission.t() | Call.t(), integer()) ::
           :silent | :speaking | :addressed | :overheard
   def receive_at(rx, tx, now) do
     cond do
@@ -121,21 +147,51 @@ defmodule Loom.Radio do
     end
   end
 
-  @doc "Positions in the common quay frame. Persist only changes to connectivity, never the flight path."
+  @doc "All stations registered in Loom have a reliable link. Positions do not limit reception."
   @spec survey(t(), map()) :: t()
   def survey(air, positions) do
-    links =
-      Map.new(positions, fn {id, [x, y, z]} ->
-        peers =
-          for {peer, [a, b, c]} <- positions,
-              peer != id,
-              (a - x) * (a - x) + (b - y) * (b - y) + (c - z) * (c - z) <= @range_m * @range_m,
-              do: peer
+    ids = Enum.sort(Map.keys(positions))
+    %{air | links: Map.new(ids, fn id -> {id, ids -- [id]} end)}
+  end
 
-        {id, Enum.sort(peers)}
-      end)
+  defp free_at(air, from, now) do
+    Enum.reduce(air.pending, now, fn tx, t ->
+      if sender(tx) == from, do: max(t, tx.finish), else: t
+    end)
+  end
 
-    %{air | links: links}
+  @doc "Queue on the speaker's own transmitter. The net owner persists the queue with its journal."
+  @spec call(
+          t(),
+          Receiver.t(),
+          non_neg_integer(),
+          Frequency.t(),
+          pos_integer(),
+          atom(),
+          String.t(),
+          integer()
+        ) :: t()
+  def call(air, %Receiver{station: from, channels: channels}, to, channel, ref, kind, words, now)
+      when is_integer(now) and is_integer(ref) and ref > 0 and is_atom(kind) and is_binary(words) and
+             words != "" do
+    listeners = Map.get(air.links, from, [])
+    true = channel in channels and to in listeners
+    start = free_at(air, from, now)
+
+    tx = %Call{
+      seq: air.seq + 1,
+      from: from,
+      to: to,
+      listeners: listeners,
+      ref: ref,
+      kind: kind,
+      words: words,
+      channel: channel,
+      start: start,
+      finish: start + duration(words)
+    }
+
+    %{air | seq: tx.seq, pending: air.pending ++ [tx]}
   end
 
   @spec reachable?(t(), pos_integer()) :: boolean()
@@ -149,11 +205,7 @@ defmodule Loom.Radio do
     true = valid?(kind, lane)
     from = sender(%{kind: kind, ship: id})
 
-    start =
-      Enum.reduce(air.pending, now, fn tx, t ->
-        if sender(tx) == from, do: max(t, tx.finish), else: t
-      end)
-
+    start = free_at(air, from, now)
     audience = Map.get(air.links, from, [0 | roster] -- [from])
     # A confirmed exchange uses a reliable link. A queued sentence keeps its audience.
     target = recipient(%{kind: kind, ship: id})
@@ -187,7 +239,7 @@ defmodule Loom.Radio do
     end)
   end
 
-  @spec take_due(t(), integer()) :: :idle | {integer(), [Transmission.t()], t()}
+  @spec take_due(t(), integer()) :: :idle | {integer(), [Transmission.t() | Call.t()], t()}
   def take_due(air, now) do
     case Enum.min_by(air.pending, & &1.finish, fn -> nil end) do
       %{finish: at} when at <= now ->

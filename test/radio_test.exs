@@ -53,13 +53,12 @@ defmodule Loom.RadioTest do
     assert Skiff.berth(one) == 1 and is_nil(Skiff.berth(two))
   end
 
-  test "the range edge includes the last metre and excludes distant eavesdroppers" do
+  test "stations across Loom can hear the same call without gaining clearance" do
     rx = Receiver.tune(2, [Radio.calls()])
-    a = Radio.survey(%Radio{}, %{0 => [0, 0, 0], 1 => [10000, 0, 0], 2 => [-1, 0, 0]})
+    a = Radio.survey(%Radio{}, %{0 => [0, 0, 0], 1 => [1_000_000, 0, 0], 2 => [0, -100_000, 0]})
     assert Radio.reachable?(a, 1)
     [tx] = Radio.speak(a, :request, 1, nil, 0, [1, 2]).pending
-    assert Radio.receive_at(rx, tx, 99) == :silent
-    refute Radio.reachable?(Radio.survey(a, %{0 => [0, 0, 0], 1 => [10000, 1, 0]}), 1)
+    assert Radio.receive_at(rx, tx, 99) == :overheard
   end
 
   test "a reboot at any second preserves words, speaker order, grants and receipts", %{

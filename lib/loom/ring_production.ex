@@ -5,7 +5,7 @@ defmodule Loom.RingProduction do
   Unreal checkpoints each flight in that grant. A parked tool cannot file a
   receipt for a different pitch, even after its screen column has been reused.
   """
-  alias Loom.{RingLine, OldTown}
+  alias Loom.{RingLine, OldTown, TrussDispatch}
   @last 2000
   @tools ["Seam welder", "Inspection head", "Pin crew"]
   @stages [
@@ -62,7 +62,7 @@ defmodule Loom.RingProduction do
         k = line.steps[i]
 
         cond do
-          k == 46 or {i, k} in occupied ->
+          k == 46 or (k == -1 and is_map(line[:works])) or {i, k} in occupied ->
             runs
 
           k == -1 and Map.get(line.steps, i - 1, 46) == -1 ->
@@ -84,7 +84,7 @@ defmodule Loom.RingProduction do
     slots = Enum.map_join(span(line), ",", &line.steps[&1])
     work = Enum.map_join(Enum.sort(line.runs), ";", fn {lane, {i, k}} -> "#{lane},#{i},#{k}" end)
     extra = if line[:visit], do: ";" <> line.visit, else: ""
-    "F2|#{line.first}|#{slots}|#{work}#{extra}"
+    "F2|#{line.first}|#{slots}|#{work}#{extra}#{TrussDispatch.order(line)}"
   end
 
   defp samples("F2|" <> text) do
@@ -138,7 +138,7 @@ defmodule Loom.RingProduction do
       ["V", _, id, mode, _] ->
         task =
           case mode do
-            "seeking" -> "Flying into Argosy radio range"
+            "seeking" -> "Approaching the Argosy holding point"
             "calling" -> "Waiting for H02 clearance"
             "approaching" -> "Approaching the fuel arm"
             "fueling" -> "Taking propellant at H02"
@@ -157,25 +157,32 @@ defmodule Loom.RingProduction do
   @spec observe(map(), map()) :: {map(), map()}
   def observe(saved, status), do: observe(saved, status, nil)
 
-  def observe(saved, status, visit) do
+  def observe(saved, status, visit), do: observe(saved, status, visit, fn _ -> true end)
+
+  def observe(saved, status, visit, ready) do
     line = saved |> Map.put_new(:first, -23) |> Map.put_new(:runs, %{})
     id = RingLine.id()
     fields = status.entities[id]["fields"]
     online = status.owners[id] == :physics
     evidence = samples(fields["progress"])
 
+    now = div(status.at, 1000)
+    confirmed = online and fields["order"] == order(line)
+
     line =
-      if online and fields["order"] == order(line),
-        do:
-          accept(
-            line,
-            if(visit, do: Map.delete(evidence, 1), else: evidence),
-            div(status.at, 1000)
-          ),
-        else: line
+      if confirmed do
+        {line, rows} = TrussDispatch.observe(line, fields["progress"], evidence, now)
+        accept(line, if(visit, do: Map.delete(rows, 1), else: rows), now)
+      else
+        line
+      end
 
     line = if visit, do: Map.put(line, :visit, visit), else: Map.delete(line, :visit)
     line = line |> extend() |> assign()
+
+    line = if confirmed, do: TrussDispatch.reconcile(line, now, ready), else: line
+
+    truss = TrussDispatch.view(line, now)
 
     crews =
       Map.new(line.runs, fn {lane, {i, k}} ->
@@ -192,10 +199,16 @@ defmodule Loom.RingProduction do
            name: name(k),
            site: site(k),
            stage:
-             if(lane == 1 and is_binary(visit),
-               do: service_label(visit),
-               else: phase(k, result)
-             ),
+             cond do
+               lane == 1 and is_binary(visit) ->
+                 service_label(visit)
+
+               lane == 1 and truss != nil and truss.stage not in [:outbound, :installed] ->
+                 truss.label
+
+               true ->
+                 phase(k, result)
+             end,
            returning: line.steps[i] != k
          }}
       end)
@@ -229,6 +242,7 @@ defmodule Loom.RingProduction do
 
     {line,
      %{
+       truss: truss,
        rows: rows,
        receipts: line.receipts,
        online: online,
