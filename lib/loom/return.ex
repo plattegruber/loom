@@ -14,7 +14,7 @@ end
 
 defmodule Loom.Return do
   @moduledoc """
-  Resident pilot directive for the single admitted return. ActorSync's
+  Resident pilot directive for the return holding the stern reservation. ActorSync's
   durable row is the checkpoint, including the reservation, the separately
   identified catch, cumulative engine meter and last granted pose. A view
   may read that row but cannot create a visit or advance it.
@@ -44,7 +44,10 @@ defmodule Loom.Return do
   # ActorSync tombstones a retired entity permanently. Keep the original
   # live identity intact and give each subsequent visit its own flight group.
   def key(entities),
-    do: Enum.find_value(entities, fn {k, row} -> if row["type"] == "dredger", do: k end)
+    do:
+      Enum.find_value(entities, fn {k, row} ->
+        if row["type"] == "dredger" and not Loom.Inbound.outer?(row), do: k
+      end)
 
   defp identity(@visit), do: @key
   defp identity("D07-" <> seq), do: @key <> "-" <> seq
@@ -68,7 +71,18 @@ defmodule Loom.Return do
       true ->
         visit = (w.argosy.stern && w.argosy.stern["visit"]) || @visit
         {:ok, bp} = GenServer.call(Loom.Watch, {:reserve_stern, visit, :rand.uniform(1001) + 999})
-        ActorSync.put(sync, admission(visit, bp, System.system_time(:millisecond)))
+        id = identity(visit)
+
+        if existing = entities[id] do
+          true = Loom.Inbound.outer?(existing)
+
+          order =
+            existing["fields"]["dispatch"] |> String.split("/") |> Enum.take(6) |> Enum.join("/")
+
+          ActorSync.put_fields(sync, id, %{"dispatch" => order <> "/approach"})
+        else
+          ActorSync.put(sync, admission(visit, bp, System.system_time(:millisecond)))
+        end
     end
   end
 
@@ -184,8 +198,14 @@ defmodule Loom.Return do
   end
 
   # A current, witnessed checkpoint is required at every irreversible edge.
-  def report(d, %{"name" => name, "at" => at, "args" => %{"visit" => tag}}, :live) do
-    key = key(d.entities)
+  def report(d, %{"name" => _, "at" => _, "args" => %{"visit" => _}} = msg, :live) do
+    id = key(d.entities)
+    if id && Map.get(msg, "entity_id", id) == id, do: receipt(d, id, msg), else: {d, "hold"}
+  end
+
+  def report(d, _, _), do: {d, "hold"}
+
+  defp receipt(d, key, %{"name" => name, "at" => at, "args" => %{"visit" => tag}}) do
     row = d.entities[key]
     fields = row["fields"]
     order = fields["dispatch"]
@@ -243,8 +263,6 @@ defmodule Loom.Return do
       {d, "hold"}
     end
   end
-
-  def report(d, _, _), do: {d, "hold"}
 
   def survey(%{entities: all, owners: owners}) do
     if id = key(all), do: survey_row(id, all[id], all, owners)

@@ -35,7 +35,7 @@ defmodule LoomWeb.RingPanel do
     do: "Socket 01 holds B1-0002. All eight drones have cleared the joint."
 
   defp why(%{owner: :host, order: "waiting", pending: nil, log: []}),
-    do: "Open Fly-Live-Ashgrove.cmd on the Unreal workstation to bring the crew on watch."
+    do: "Open Fly-Loom.cmd on the Unreal workstation to bring the crew on watch."
 
   defp why(%{owner: :host}),
     do:

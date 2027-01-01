@@ -560,3 +560,12 @@ article:first-child p { color:var(--text) }
 .yard-trays span{text-align:center;background:#1d232b;padding:5px 0;border-radius:3px}
 @media(max-width:1110px){.yard-map a{font-size:10px;padding:1px}}
 @media(max-width:650px){.yard-map{grid-template-columns:repeat(13,1fr);row-gap:12px}.yard-stack span{height:5px}.yard-rings{grid-template-columns:repeat(4,1fr);row-gap:14px}.r-switch a{font-size:12px;padding:7px}.yard-key{gap:10px;font-size:10px}.yard-sky{min-height:292px}}
+.inbound {padding:14px var(--pad);display:grid;gap:10px}
+.approach-head,.inbound-row {display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.approach-head a {color:var(--soft);font-size:14px}
+.approach-head span,.inbound-row strong {color:var(--mint);font:12px var(--mono)}
+.approach-head button {border:1px solid var(--amber);color:var(--amber);background:transparent;border-radius:5px;font:13px var(--mono);padding:8px 12px;cursor:pointer}
+.approach-head button:enabled:hover {color:var(--canvas);background:var(--amber)}
+.approach-head button:disabled {opacity:.5;cursor:default}
+.inbound-row,.inbound small {color:var(--soft);font:12px var(--mono)}
+.inbound-row {border-top:1px solid #ffffff18;padding-top:10px}

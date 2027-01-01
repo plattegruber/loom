@@ -18,6 +18,11 @@ defmodule Loom.Flight do
     end
   end
 
+  require Logger
+  def observe(:fallback, reason), do: Logger.warning("Flight grants held: #{inspect(reason)}")
+  def observe(:reject, reason), do: Logger.warning("Flight refused: #{inspect(reason)}")
+  def observe(_, _), do: :ok
+
   def children(nil), do: []
 
   def children(key) do
@@ -29,6 +34,10 @@ defmodule Loom.Flight do
       world: "argosy",
       key: key,
       port: 14471,
+      # Physics runs locally at frame rate. Each group sample is a durable write.
+      interval: 250,
+      lease: 12_000,
+      observe: &__MODULE__.observe/2,
       host: __MODULE__,
       store: store,
       transport: :tls_tunnel,
@@ -68,6 +77,8 @@ defmodule Loom.Flight do
         }
       }
     ]
+
+    opts = Keyword.update!(opts, :types, &Map.merge(&1, Loom.UniverseHost.types()))
 
     services = [
       %{id: ActorSync, start: {__MODULE__, :open_sync, [opts]}, type: :supervisor},
@@ -136,7 +147,7 @@ defmodule Loom.Flight do
       end
     end
 
-    ActorSync.start_link(opts)
+    ActorSync.start_link(Keyword.put(opts, :host, Loom.UniverseHost))
   end
 
   def hold(world) do
@@ -394,11 +405,13 @@ defmodule Loom.Flight do
     end
   end
 
-  def start_link(_), do: GenServer.start_link(__MODULE__, nil)
+  def start_link(_), do: GenServer.start_link(__MODULE__, nil, name: __MODULE__)
+  def pop_dredger, do: GenServer.call(__MODULE__, :pop_dredger)
   @impl GenServer
   def init(_),
     do:
       (
+        Process.send_after(self(), :arrival_draw, Loom.Inbound.interval())
         Loom.Chart.start()
 
         unless System.get_env("LOOM_MAIL_ONLY") == "1" do
@@ -419,6 +432,15 @@ defmodule Loom.Flight do
       )
 
   @impl GenServer
+  def handle_call(:pop_dredger, _, state), do: {:reply, Loom.Inbound.arrive(), state}
+
+  @impl GenServer
+  def handle_info(:arrival_draw, state) do
+    if Loom.Inbound.arrives?(:rand.uniform()), do: Loom.Inbound.arrive()
+    Process.send_after(self(), :arrival_draw, Loom.Inbound.interval())
+    {:noreply, state}
+  end
+
   def handle_info(:publish, last) do
     state = ActorSync.status(Loom.Sync)
     Loom.Chart.sample(state, System.system_time(:second))

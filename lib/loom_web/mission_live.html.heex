@@ -35,6 +35,33 @@
   </main>
   <main :if={@live_action != :ashgrove}>
     <div class="deck">
+      <section
+        :if={@live_action in [:quay, :returns]}
+        class="panel inbound"
+        aria-label="Dredger approaches"
+      >
+        <div class="approach-head">
+          <.link patch="/returns">Approach lanes
+          <span>{length(@incoming)} / {Loom.Inbound.capacity()}</span></.link>
+          <button
+            type="button"
+            id="pop-dredger"
+            phx-click="pop_dredger"
+            phx-disable-with="Calling…"
+            disabled={is_nil(@flight) or length(@incoming) >= Loom.Inbound.capacity()}
+          >Pop in a Dredger</button>
+        </div>
+        <small :if={@arrival_note} role="status">{@arrival_note}</small>
+        <div :for={d <- @incoming} id={"arrival-#{d.visit}"} class="inbound-row">
+          <strong>{d.visit}</strong>
+          <span>{d.ice}</span>
+          <span>{cond do
+            !d.physics -> "Flight held"
+            d.ready -> "Waiting for stern"
+            true -> "#{Float.round(d.range / 1000, 2)} km to gate · #{round(d.speed)} m/s"
+          end}</span>
+        </div>
+      </section>
       <%= case @live_action do %>
         <% :quay -> %>
           <.viewer stills={@stills} frame={@frame} />

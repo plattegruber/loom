@@ -26,6 +26,7 @@ defmodule LoomWeb.MissionLive do
        offset: 0,
        station: -1,
        band: "both",
+       arrival_note: nil,
        drill: nil
      )
      |> observe()}
@@ -95,6 +96,23 @@ defmodule LoomWeb.MissionLive do
   end
 
   @impl true
+  def handle_event("pop_dredger", _, %{assigns: %{live_action: action}} = socket)
+      when action in [:quay, :returns] do
+    result = if Process.whereis(Loom.Flight), do: Loom.Flight.pop_dredger(), else: :offline
+
+    note =
+      case result do
+        {:ok, visit} -> "#{visit} inbound · R in Unreal to cycle ships"
+        :full -> "All four approach lanes are in use."
+        :offline -> "Flight host offline."
+        :busy -> "No safe approach. Try again."
+      end
+
+    {:noreply, socket |> assign(:arrival_note, note) |> observe()}
+  end
+
+  def handle_event("pop_dredger", _, socket), do: {:noreply, socket}
+
   def handle_event("refill", params, socket) do
     %{live_action: station, world: world} = socket.assigns
     next_batch = world.argosy.batch + 1
@@ -192,6 +210,7 @@ defmodule LoomWeb.MissionLive do
       flight: Loom.Flight.linked(sync),
       workers: if(sync, do: sync.owners, else: %{}),
       tug: Loom.Return.survey(sync),
+      incoming: Loom.Inbound.list(sync),
       grants: if(sync, do: map_size(sync.entities), else: 0),
       survey: if(socket.assigns.live_action == :map, do: Loom.Chart.snapshot(world, sync)),
       queue: queue,

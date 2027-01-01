@@ -4,9 +4,9 @@
 
 ## Mission Control
 
-Open [Ashgrove](https://control.loom.voyage/ashgrove), then launch `Fly-Live-Ashgrove.cmd` in Perijove. The first Unreal grant starts the call. The hosted foreman tracks a truss for Bay 25 and a magnet for Bay 17. Closing Unreal puts flight on hold. Reopening joins that same job, including its completed state. Opening the web page grants nothing. The [pickup replay](https://control.loom.voyage/ashgrove?view=pickup) follows the recorded trial, with separate pad timestamps and fuel readings.
+Open [Ashgrove](https://control.loom.voyage/ashgrove), then launch `Fly-Loom.cmd` in Perijove. The first Unreal grant starts the call. The hosted foreman tracks a truss for Bay 25 and a magnet for Bay 17. Closing Unreal puts flight on hold. Reopening joins that same job, including its completed state. Opening the web page grants nothing. The [pickup replay](https://control.loom.voyage/ashgrove?view=pickup) follows the recorded trial, with separate pad timestamps and fuel readings.
 
-Ring Eight runs alongside Argosy in its own ActorSync world. The workstation forwards loopback 14474 through the private network to 14475. The server keeps the flight checkpoint and foreman journal beside the snapshot with suffixes `.ring.flight` and `.ring.foreman`. The journal records the eight contacts before the foreman releases the rack. The web view reads a cached observation and shows missing samples as unavailable. For isolated development enable `LOOM_RING=1` with a local flight key. Stop any other Ring Eight launcher before using the same local port.
+Argosy and Ashgrove share one flight checkpoint and one ActorSync session through the private network. Use Tab to switch, G to fly between them, or M for free flight. The first unified load reads the old `.ring.flight` once. The foreman continues to use `.ring.foreman`. Closing the camera view has no effect on the work. The present bounded orders stop after the commissioned placements. See [decision 019](../decisions.md#019--one-live-universe).
 
 ## Front A
 

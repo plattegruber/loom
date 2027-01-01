@@ -1,23 +1,18 @@
 defmodule Loom.RingStation do
   @moduledoc """
-  Supervises the persistent freight watch separately from Argosy. A private
-  tunnel carries the Ring Eight protocol. The web endpoint only observes it.
+  Standalone supervisors are available for offline fit tests. The live foreman joins Loom.Sync.
   """
   use Supervisor
   alias Loom.{RingHost, RingWatch}
 
   @spec children(binary() | nil) :: [Supervisor.child_spec() | {module(), keyword()}]
-  def children(key) do
-    if key && (System.get_env("FLY_MACHINE_ID") || System.get_env("LOOM_RING") == "1") do
-      [
-        {__MODULE__,
-         key: key,
-         path: Application.fetch_env!(:loom, :snapshot) <> ".ring",
-         private: !!System.get_env("FLY_MACHINE_ID")}
-      ]
-    else
-      []
-    end
+  def children(nil), do: []
+
+  def children(_key) do
+    [
+      {RingWatch,
+       path: Application.fetch_env!(:loom, :snapshot) <> ".ring.foreman", sync: Loom.Sync}
+    ]
   end
 
   def start_link(opts), do: Supervisor.start_link(__MODULE__, opts)
@@ -38,9 +33,7 @@ defmodule Loom.RingStation do
       |> Keyword.put(:transport, :tls_tunnel)
       |> Keyword.put(:port, Keyword.get(opts, :port, 14474))
 
-    ingress = if opts[:private], do: [{Loom.FlightPort, private: 14475, host: 14474}], else: []
-
-    Supervisor.init([{ActorSync, sync}, {RingWatch, path: path <> ".foreman"}] ++ ingress,
+    Supervisor.init([{ActorSync, sync}, {RingWatch, path: path <> ".foreman"}],
       strategy: :rest_for_one
     )
   end
@@ -92,6 +85,7 @@ defmodule Loom.RingWatch do
   @impl true
   def init(opts) do
     path = Keyword.fetch!(opts, :path)
+    sync = Keyword.get(opts, :sync, Loom.RingSync)
 
     state =
       if File.exists?(path), do: Flight.load(path), else: %{ring: Ring.for_pickup(), pickup: nil}
@@ -99,15 +93,16 @@ defmodule Loom.RingWatch do
     :ets.new(__MODULE__, [:named_table, :protected, read_concurrency: true])
     state = Map.put_new_lazy(state, :line, &RingLine.initial/0)
     state = update_in(state.line, &Map.put_new(&1, :held, %{}))
-    {:ok, {path, state}, {:continue, :observe}}
+    {:ok, {path, sync, state}, {:continue, :observe}}
   end
 
   @impl true
   def handle_continue(:observe, state), do: handle_info(:observe, state)
 
   @impl true
-  def handle_info(:observe, {path, prior}) do
-    status = ActorSync.status(Loom.RingSync)
+  def handle_info(:observe, {path, sync, prior}) do
+    status = ActorSync.status(sync)
+    status = if sync == Loom.Sync, do: Loom.UniverseHost.local(status), else: status
     {ring, row} = sample(prior.ring, status)
     clear = is_list(row.withdrawal_m) and ring.installed[1] == Ring.part()
     {line, projection} = Loom.OldTown.observe(prior.line, status, clear)
@@ -124,20 +119,20 @@ defmodule Loom.RingWatch do
       Map.merge(row, %{pickup: pickup, log: ring.log, pending: ring.pending, line: projection})
 
     :ets.insert(__MODULE__, {:view, System.monotonic_time(:millisecond), view})
-    dispatch(ring, row)
+    dispatch(ring, row, sync)
     target = Loom.OldTown.survey(line)
 
     if projection.dispatch do
       :ok =
-        ActorSync.put_fields(Loom.RingSync, Loom.OldTown.id(), %{"order" => Loom.OldTown.visit()})
+        ActorSync.put_fields(sync, Loom.OldTown.id(), %{"order" => Loom.OldTown.visit()})
     end
 
     if status.entities[RingLine.id()]["fields"]["order"] != target do
-      :ok = ActorSync.put_fields(Loom.RingSync, RingLine.id(), %{"order" => target})
+      :ok = ActorSync.put_fields(sync, RingLine.id(), %{"order" => target})
     end
 
     Process.send_after(self(), :observe, 200)
-    {:noreply, {path, next}}
+    {:noreply, {path, sync, next}}
   end
 
   @doc "Project one authoritative observation. Used by both the service and workstation."
@@ -201,14 +196,14 @@ defmodule Loom.RingWatch do
   end
 
   @doc "Publish a journalled instruction only at the two allowed handoffs."
-  @spec dispatch(Ring.t(), map()) :: :ok
-  def dispatch(ring, row) do
+  @spec dispatch(Ring.t(), map(), atom()) :: :ok
+  def dispatch(ring, row, sync) do
     target = Ring.instruction(ring)
 
     if (row.order == "waiting" and target != "waiting") or
          (row.order == "secured/" <> Ring.grant(1) and target == Ring.grant(1) and
             row.stage == "9" and row.locked == 8) do
-      :ok = ActorSync.put_fields(Loom.RingSync, RingHost.id(), %{"order" => target})
+      :ok = ActorSync.put_fields(sync, RingHost.id(), %{"order" => target})
     end
 
     :ok

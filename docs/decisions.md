@@ -25,6 +25,8 @@ Start here when a change crosses Loom, ActorSync, Unreal or a flight library. Th
 | Can a camera change an outcome? | No | The Director and flight map observe. Explicit operator commands are separate, named actions. |
 | What should a simulation test predict? | The actor’s rule and the obligations it creates | Vary what the actor can learn. Protect custody, authority and accounting across possible histories. See decision 015. |
 | What defines Ashgrove’s construction front? | Ring Eight component handoffs and Loom’s installation record | Use native part frames and persist the occupied slots. Old Town is an independent rebuild. See decision 016. |
+| How many live worlds? | One ActorSync world, one Unreal session | Add new sites and work orders to the running universe. Keep isolated demonstrations as tests. See 019. |
+| Who chooses Dredger arrivals? | Loom's expedition pool and Argosy | Independent arrivals, separate holds, one reserved stern. See 020. |
 | Who advances the line? | Loom commissions cargo from its own factory. Unreal flies the load and operates the receiver. | Only the outer ring accepts jobs. A truss receipt, a finished bay and an operating ring are three separate facts. See decisions 017 and 018. |
 
 ## Accepted decisions
@@ -168,6 +170,20 @@ The original fixture study used measured tool strokes. Its scheduling tests rema
 Each Ring Eight product family has its own factory identity, dispatch gate and queue. The [sixteen-site register](plans/old-town-factories.csv) is the contract with the city team. A left and right bridge can share a works. A cowl frame and its different trays can share a works. A welder, scanner and pin stroke are actions. A factory makes the tool or the part. A work order at the ring decides when to use it.
 
 A payload retains its identity from the rack to its permanent seat. Free DT-01s use FlightWeave and trim. The attached load uses JetSelect with the main engines of the drones on its own sockets. The receiver takes the weight before withdrawal, then closes and locks after clearance. Only the active grant, matching order, released crew, completed mechanism and in-tolerance pose can give Loom a receipt. Time spent in flight alone cannot install cargo. An unimplemented route stays pending. See [Old Town](plans/7a-old-town.md).
+
+### 019 · One live universe
+
+**Accepted 2026-12-31.** The live watch grows in place so flight authority, persistence, load and proximity problems appear as each feature lands. Keep the existing ActorSync world ID `argosy` for continuity. The first shared load imports all three Ring Eight records together and preserves the foreman journal. The Ring Eight datum is 25 km down the negative Y axis, a provisional placement. Only the boundary translates coordinates. The foreman still measures each fit in metres relative to the local datum.
+
+Use the same session to cross between sites. Changing cameras never releases a physics grant or commissions another part. Isolated fit tests and films remain available offline. Revisit the single host when measured capacity calls for multiple regions. [Import and recovery tests](../test/universe_host_test.exs) · [Flight host](../lib/loom/universe_host.ex)
+
+### 020 · Independent arrivals with a single stern
+
+**Accepted 2026-12-31.** A busy refinery should still see further vessels approach. Every 30 seconds the pool makes a fresh draw with about a 0.38% chance of arrival, based on 20,000 expeditions averaging five years. The operator button asks for the same kind of arrival without the probability check. There is no countdown, missed-draw backlog or preordained next visit. The first legacy return keeps its existing flight.
+
+Each arrival carries its own visit, catch, fuel, heading and measured motion. Loom samples the half of the sky away from Jupiter, screens for the outbound corridor, the collimator and nearby arrivals, and assigns one of four holding gates. At capacity, distant traffic stays in the pool. The leading visit must settle at its gate under physics authority and wait for the previous visit to leave the local service cycle. The stern grant changes the directive of the existing body. Reseeding the position or granting fuel for a manual arrival would violate custody.
+
+Four gates and one complete service cycle at a time are initial limits. Revisit them when we can overlap stern, gallery and beam service safely. [Arrival tests](../test/inbound_test.exs) · [Admission](../lib/loom/return.ex)
 
 ## Maintaining this record
 

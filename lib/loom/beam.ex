@@ -59,7 +59,16 @@ defmodule Loom.Beam do
     owner = state.owners[key]
 
     if (t && t.service == "ready") || w.expedition["step"] in ["away", "admitting"] do
-      updated = GenServer.call(Watch, {:beam, t, owner})
+      observation =
+        case {t, w.expedition["step"], Loom.Inbound.list(state)} do
+          {nil, "away", [%{ready: true, physics: true} = lead | _]} ->
+            {:gate, lead.visit, lead.bp}
+
+          _ ->
+            t
+        end
+
+      updated = GenServer.call(Watch, {:beam, observation, owner})
 
       case updated.expedition["step"] do
         "away" when owner == :host -> ActorSync.delete(Loom.Sync, key)
@@ -80,25 +89,21 @@ defmodule Loom.Beam do
 
   defp v2(a), do: Enum.sum(Enum.map(a, &(&1 * &1)))
 
-  def observe(%{expedition: %{"step" => "away"} = e} = w, nil, _, now) do
-    if now >= e["due"] do
-      n = e["closed"] + 1
-      id = "D07-" <> String.pad_leading(to_string(n), 4, "0")
-      bp = 1000 + :erlang.phash2({id, e["seed"]}, 1001)
-      slot = %{"visit" => id, "entry_bp" => bp, "closed" => true, "stopped" => false}
-      next = Map.take(e, ~w(seed closed last spent))
+  # A reservation is committed before changing the incoming body's directive.
+  def observe(%{expedition: %{"step" => "away"} = e} = w, {:gate, id, bp}, nil, now)
+      when bp in 1000..2000 do
+    slot = %{"visit" => id, "entry_bp" => bp, "closed" => true, "stopped" => false}
 
-      stage(
-        put_in(w.argosy.stern, slot),
-        next,
-        "admitting",
-        now,
-        "#{id} at the boundary. Stern reserved."
-      )
-    else
-      w
-    end
+    stage(
+      put_in(w.argosy.stern, slot),
+      Map.take(e, ~w(seed closed last spent)),
+      "admitting",
+      now,
+      "#{id} at the holding gate. Stern reserved."
+    )
   end
+
+  def observe(w, {:gate, _, _}, _, _), do: w
 
   def observe(w, nil, _, _), do: reset_exit(w)
 
@@ -223,15 +228,11 @@ defmodule Loom.Beam do
         "position" => t.position
       }
 
-      # Statistical interarrival time for 20,000 expeditions of mean 5 years.
-      wait = return_gap(e["seed"], t.visit)
-
       after_trip = %{
         "seed" => e["seed"],
         "last" => last,
         "spent" => (e["spent"] || 0) + b.energy,
-        "closed" => e["closed"] + 1,
-        "due" => now + wait
+        "closed" => e["closed"] + 1
       }
 
       stage(
@@ -246,6 +247,7 @@ defmodule Loom.Beam do
     end
   end
 
+  # Analytical fuel-balance script only. The live pool draws while the stern is busy too.
   def return_gap(seed, visit) do
     draw = (1 + :erlang.phash2({seed, visit}, 999_999)) / 1_000_000
     max(60, round(-:math.log(draw) * 5 * 365.25 * 86400 / 20000))

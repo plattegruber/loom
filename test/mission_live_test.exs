@@ -19,6 +19,14 @@ defmodule LoomWeb.MissionLiveTest do
     %{clock: now}
   end
 
+  test "the quay and Returns share an arrival control, held while flight is offline" do
+    for path <- ["/", "/returns"] do
+      {:ok, view, _} = live(build_conn(), path)
+      assert has_element?(view, "button#pop-dredger[disabled]", "Pop in a Dredger")
+      assert render_click(view, :pop_dredger) =~ "Flight host offline."
+    end
+  end
+
   test "the replay deep link serves the recording even before LiveView connects" do
     page = build_conn() |> get("/ashgrove?view=pickup") |> html_response(200)
     assert page =~ ~s(id="ring-film")

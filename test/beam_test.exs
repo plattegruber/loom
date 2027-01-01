@@ -88,14 +88,14 @@ defmodule Loom.BeamTest do
     assert Loom.Service.customer(away) == []
     assert away.expedition["closed"] == 1
     assert away.expedition["spent"] == 897_000
-    due = away.expedition["due"]
-    assert Beam.observe(away, t, :host, due) == away
-    assert Beam.observe(away, nil, nil, due - 1) == away
-    next = Beam.observe(away, nil, nil, due)
+    refute Map.has_key?(away.expedition, "due")
+    assert Beam.observe(away, t, :host, 21) == away
+    assert Beam.observe(away, nil, nil, 999_999) == away
+    next = Beam.observe(away, {:gate, "D07-0002", 1420}, nil, 22)
     assert next.argosy.raw_ice == w.argosy.raw_ice
     assert next.expedition["last"] == away.expedition["last"]
     assert next.argosy.stern["visit"] == "D07-0002"
-    row = Return.admission(next.argosy.stern["visit"], next.argosy.stern["entry_bp"], due * 1000)
+    row = Return.admission(next.argosy.stern["visit"], next.argosy.stern["entry_bp"], 22_000)
     assert row["entity_id"] != "dredger-07"
     assert row["group"] == row["entity_id"]
     t2 = Return.survey(%{entities: %{row["entity_id"] => row}, owners: %{}})
