@@ -24,11 +24,9 @@ defmodule Loom.Snapshot do
   @doc "Load the watch. Only an absent file starts a new universe."
   @spec load!(Path.t(), integer()) :: Universe.t()
   def load!(path, now) do
-    case File.read(path) do
-      {:ok, bytes} -> decode!(Jason.decode!(bytes))
-      {:error, :enoent} -> Universe.new(now)
-      {:error, reason} -> raise File.Error, reason: reason, action: "read", path: path
-    end
+    Loom.Checkpoint.read(path, fn bytes -> decode!(Jason.decode!(bytes)) end, fn ->
+      Universe.new(now)
+    end)
   end
 
   @doc "Sync beside the destination before atomically replacing the previous shift."

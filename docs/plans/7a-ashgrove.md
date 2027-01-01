@@ -4,6 +4,18 @@ Open [Mission Control](https://control.loom.voyage/ashgrove) for orders and rece
 
 ## Live dispatch through 7A
 
+### Two crews at 7A
+
+**Current watch.** Bed 18 has DT-01s 8111–8118 and bed 16 has 8121–8128. Press **Ctrl+U** at Ashgrove to look across both holding positions. The [Mission Control workfront](https://control.loom.voyage/ashgrove) lists truss serials, destinations, stages, clearance holder and recent transmissions. Native flight runs at normal speed.
+
+Both factories can lower and load together. They hold outside the shared ascent. The controller grants by pitch after hearing a complete request. A spoken readback precedes movement. Only measured clearance at least 125 m outbound or a subsequent leg releases 7A. The next flight can follow before installation. Final approach waits for the previous joint. Empty carriers bypass 7A on two lower routes and return to their own beds. The pickup calculations run on Unreal worker threads and use the existing solver and grip data. The bearing changes on departure and return are interpolated over the first kilometre of each axial leg.
+
+The upgraded pilot advertises `D,2`. Finish inherited work and H02 visits before promoting a single-seat ledger. The T order carries lane, serial, pitch and movement permission. T evidence carries lane, serial, pitch, pickup tick and physical milestone. Lanes 1 and 22 have independent M meter rows. B rows encode the other seven-integer checkpoints in base 36 for the 1024-character field. The order and progress formats are paired. Use the current unified launcher once the workfront has upgraded. A host restart keeps both job records, the same speech queue and the existing installation archive.
+
+**Accelerated local verification.** Both crews held at different elevations at the first restart. Truss 1 had clearance and truss 2 was waiting. Both pilots restored their own meters and pickup ticks. The two trusses installed once at pitches 36 and 37, with gaps 0.730 and 0.749 mm. Bed 18 dispatched truss 3 while bed 16 sent 8121 for fuel. A second restart recovered an interrupted Windows checkpoint during H02 service, including truss 3 at 92,694.231 m into its axial run. The member returned to bed 16 before the foreman assigned truss 4. This trial used a disposable watch, accelerated pilot steps and a low starting gauge on 8121. It verifies two crews on this pair of routes.
+
+### First single-crew implementation
+
 One B1 receiving truss at a time leaves upper-right bed 18 with DT-01s 8111 through 8118. The other five beds are outside this first commission. Existing in-flight jobs finish before their crew changes over. Other production crews retain their own work.
 
 1. The foreman checks for eight available shoes, requests a serialled truss for the leading open pitch, and the factory calls the crew on 407.125 MHz. The crew answers before pickup. Mission Control shows the active truss, the reason for waiting, the 7A reservation and the most recent calls.

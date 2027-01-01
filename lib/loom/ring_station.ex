@@ -58,6 +58,8 @@ defmodule Loom.RingWatch do
         ActorSync.World,
         RingLine,
         Loom.RingProduction,
+        Loom.TrussTraffic,
+        Loom.TrussTraffic.Job,
         Loom.TrussDispatch,
         Loom.TrussDispatch.Truss,
         Loom.Radio.Call,
@@ -93,7 +95,9 @@ defmodule Loom.RingWatch do
     sync = Keyword.get(opts, :sync, Loom.RingSync)
 
     state =
-      if File.exists?(path), do: Flight.load(path), else: %{ring: Ring.for_pickup(), pickup: nil}
+      if Loom.Checkpoint.present?(path),
+        do: Flight.load(path),
+        else: %{ring: Ring.for_pickup(), pickup: nil}
 
     :ets.new(__MODULE__, [:named_table, :protected, read_concurrency: true])
     state = Map.put_new_lazy(state, :line, &RingLine.initial/0)
@@ -114,7 +118,7 @@ defmodule Loom.RingWatch do
     {line, projection} =
       if Map.has_key?(prior.line, :first) do
         visit = service(prior.line, status, sync)
-        Loom.RingProduction.observe(prior.line, status, visit, &ready?(sync, &1))
+        Loom.RingProduction.observe(prior.line, status, visit, &ready?(sync, &1, &2))
       else
         {legacy, view} = Loom.OldTown.observe(prior.line, status, clear)
 
@@ -155,18 +159,37 @@ defmodule Loom.RingWatch do
     {:noreply, {path, sync, next}}
   end
 
-  defp ready?(Loom.Sync, i) do
+  defp ready?(Loom.Sync, lane, i) do
+    team = if lane == 22, do: 2, else: 1
     roster = Loom.Watch.read().rim_drones
 
     crew =
-      for j <- 1..8, do: roster[8110 + j] || Loom.RimDrone.new(1, j, Mass.kg(83 + 3 * (j - 1)))
+      for j <- 1..8,
+          do:
+            roster[8100 + 10 * team + j] || Loom.RimDrone.new(team, j, Mass.kg(83 + 3 * (j - 1)))
 
     match?({:locked, _}, Loom.RimDrone.dispatch(crew, i + 24, List.duplicate(Mass.kg(30), 8)))
   end
 
-  defp ready?(_, _), do: true
+  defp ready?(_, _, _), do: true
 
   # Only a stopped, unloaded frame in the shared universe can surrender a shoe.
+  defp service(%{traffic: _} = line, status, Loom.Sync) do
+    id = RingLine.id()
+    fields = status.entities[id]["fields"]
+
+    with :physics <- status.owners[id],
+         true <- fields["order"] == Loom.RingProduction.order(line),
+         text when is_binary(text) <- fields["progress"],
+         %{relief: relief} <- Loom.Watch.read(),
+         {i, bed} <- Loom.TrussTraffic.service_candidate(line, text, relief),
+         {loads, _} = evidence when is_list(loads) <- Loom.RimVisit.evidence(text, i) do
+      GenServer.call(Loom.Watch, {:rim_visit, {i, bed}, evidence}) || {:settled, i}
+    else
+      _ -> line[:visit]
+    end
+  end
+
   defp service(line, status, Loom.Sync) do
     id = RingLine.id()
     fields = status.entities[id]["fields"]

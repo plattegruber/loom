@@ -30,6 +30,10 @@ The initial stock assumption is 83 to 104 kg across eight tanks. The first missi
 
 The order suffix V carries pitch, member, state and fuel allowance in grams. M in progress carries the eight cumulative meters or the single migration marker. R carries the active member, segment, cumulative burn, physical evidence and pilot checkpoint. Ignore old readings and mismatched identities. The watch retains stock and the pump clock. The foreman retains the open assignment. See [return tests](../../test/rim_visit_test.exs).
 
+## Two active crews
+
+The [dual-bed watch](7a-ashgrove.md#two-crews-at-7a) retains one shared H02 service path. Each home stop has an independent duty number and eight meters. A second crew can continue an assigned flight during a visit. If both are home, the active visit keeps the berth and approach path. A member must return to its assigned bed and mount. The first two measured round trips used 200.772 and 200.645 kg, with a maximum individual burn of 28.625 kg against the 30 kg estimate. These figures describe one pair of pitches.
+
 ## Operational cost
 
 An accelerated local run stopped the host and Unreal during a transfer. The pilot restored at H02, reached 110 kg and returned with 72.677 kg. At live speeds the journey takes hours each way. A serialized corridor can dominate truss throughput. Measure the queue before extending the same arrangement to other factories.

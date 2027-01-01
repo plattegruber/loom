@@ -5,25 +5,33 @@ defmodule Loom.RimVisit do
   """
   alias Loom.{Argosy, Mass, Vehicle, Propellant, Pump, QuayRadio, Radio, RimDrone, Universe}
   @enforce_keys [:pitch]
-  defstruct [:pitch, :active, :pump_at, meter: 0, visits: 0]
+  defstruct [:pitch, :bed, :active, :pump_at, meter: 0, visits: 0]
 
   @type t :: %__MODULE__{
           pitch: integer(),
-          active: nil | 8111..8118,
+          bed: nil | 16 | 18,
+          active: nil | 8111..8118 | 8121..8128,
           pump_at: nil | integer(),
           meter: non_neg_integer(),
           visits: non_neg_integer()
         }
-  @ids 8111..8118
+  defp ids(16), do: 8121..8128
+  defp ids(_), do: 8111..8118
   @reserve_trip 30
   def encode(nil), do: nil
   def encode(s), do: Map.from_struct(s)
   def restore(nil), do: nil
 
-  def restore(%{"pitch" => p, "active" => id, "pump_at" => t, "meter" => g, "visits" => n})
-      when p in -23..2000 and (id in @ids or is_nil(id)) and (is_integer(t) or is_nil(t)) and
+  def restore(%{"pitch" => p, "active" => id, "pump_at" => t, "meter" => g, "visits" => n} = row)
+      when p in -23..2000 and (id in 8111..8118 or id in 8121..8128 or is_nil(id)) and
+             (is_integer(t) or is_nil(t)) and
              is_integer(g) and g >= 0 and is_integer(n) and n >= 0,
-      do: %__MODULE__{pitch: p, active: id, pump_at: t, meter: g, visits: n}
+      do: checked_restore(Map.get(row, "bed"), p, id, t, g, n)
+
+  defp checked_restore(b, p, id, t, g, n) do
+    true = b in [nil, 16, 18] and (is_nil(id) or id in ids(b))
+    %__MODULE__{bed: b, pitch: p, active: id, pump_at: t, meter: g, visits: n}
+  end
 
   # M records carry cumulative per-engine grams, except on the handover
   # from a pre-upgrade flight where only the old team total existed.
@@ -57,7 +65,8 @@ defmodule Loom.RimVisit do
   defp report(["R", _, id, leg, g, x, y, z, v, tip, door, _resume]) do
     case Enum.map([id, leg, g, x, y, z, v, tip, door], &Integer.parse/1) do
       [{id, ""}, {leg, ""}, {burn, ""}, {x, ""}, {y, ""}, {z, ""}, {v, ""}, {tip, ""}, {door, ""}]
-      when id in @ids and leg in 0..16 and burn in 0..500_000 and v >= 0 and tip >= 0 and
+      when (id in 8111..8118 or id in 8121..8128) and leg in 0..16 and burn in 0..500_000 and
+             v >= 0 and tip >= 0 and
              door in 0..1000 ->
         %{
           id: id,
@@ -76,9 +85,23 @@ defmodule Loom.RimVisit do
 
   defp report(_), do: nil
 
-  def step(w, i, {loads, report}, t) do
-    w = if is_nil(w.relief) or w.relief.pitch < i, do: land(w, i, loads), else: w
+  def step(w, {i, bed}, {loads, report}, t) when bed in [16, 18] do
+    first = w.rim_drones[Enum.at(ids(bed), 0)]
 
+    cond do
+      w.relief && w.relief.active && w.relief.pitch != i -> {w, :busy}
+      w.relief && w.relief.pitch == i && w.relief.bed == bed -> process_at_home(w, i, report, t)
+      first && first.duty >= i + 24 -> {w, nil}
+      true -> process_at_home(land(w, i, loads, bed), i, report, t)
+    end
+  end
+
+  def step(w, i, {loads, report}, t) when is_integer(i) do
+    w = if is_nil(w.relief) or w.relief.pitch < i, do: land(w, i, loads, nil), else: w
+    process_at_home(w, i, report, t)
+  end
+
+  defp process_at_home(w, i, report, t) do
     if w.relief.pitch == i do
       w = w |> process(report, t) |> choose()
       v = w.relief
@@ -97,15 +120,16 @@ defmodule Loom.RimVisit do
     end
   end
 
-  defp land(w, i, loads) do
+  defp land(w, i, loads, bed) do
+    team = if bed == 16, do: 2, else: 1
     n = i + 24
 
     rows =
       for j <- 1..8, into: %{} do
-        id = 8110 + j
+        id = 8100 + 10 * team + j
         # A partial old haul has no individual readings. Commission at home.
         initial = if loads == :handover, do: 60 + 7 * (j - 1), else: 83 + 3 * (j - 1)
-        d = w.rim_drones[id] || RimDrone.new(1, j, Mass.kg(initial))
+        d = w.rim_drones[id] || RimDrone.new(team, j, Mass.kg(initial))
 
         d =
           if loads == :handover do
@@ -130,12 +154,12 @@ defmodule Loom.RimVisit do
     %{
       w
       | rim_drones: Map.merge(w.rim_drones, rows),
-        relief: %__MODULE__{pitch: i, visits: (w.relief && w.relief.visits) || 0}
+        relief: %__MODULE__{pitch: i, bed: bed, visits: (w.relief && w.relief.visits) || 0}
     }
   end
 
   defp choose(%{relief: %{active: nil}} = w) do
-    case Enum.find(@ids, &(w.rim_drones[&1].state == :seeking)) do
+    case Enum.find(ids(w.relief.bed), &(w.rim_drones[&1].state == :seeking)) do
       nil ->
         w
 
@@ -152,7 +176,7 @@ defmodule Loom.RimVisit do
   defp choose(w), do: w
 
   @spec home_seat(integer(), 8111..8118) :: [float()]
-  def home_seat(pitch, id) when id in @ids do
+  def home_seat(pitch, id) when id in 8111..8118 do
     j = id - 8111
     angle = 2 * :math.pi() * Loom.RingProduction.physical(pitch) / 3000
     dx = if rem(j, 4) < 2, do: -9, else: 9
@@ -162,6 +186,21 @@ defmodule Loom.RimVisit do
       -3030 + :math.cos(angle) * dx + :math.sin(angle) * dz,
       -126_342.95 + if(j < 4, do: -2.675, else: 2.675),
       -30173.978 - :math.sin(angle) * dx + :math.cos(angle) * dz
+    ]
+  end
+
+  # Empty carriers return to the parked pickup datum, facing -X.
+  # The tank probe is 120 mm behind the shoe's reference point.
+  defp mount(%{bed: nil, pitch: p}, id), do: home_seat(p, id)
+
+  defp mount(%{bed: b}, id) do
+    j = rem(id, 10) - 1
+    {x, y, z} = if b == 18, do: {-3053.5, 1648, -702.66}, else: {-3124.5, 1550, -844.66}
+
+    [
+      x - 30 - 26.36 + if(j < 4, do: -2.675, else: 2.675),
+      -128_066.59 + y + 0.005 + if(rem(j, 4) < 2, do: 9, else: -9),
+      -30259.978 + z + if(rem(j, 2) == 0, do: -5.5, else: 5.5)
     ]
   end
 
@@ -218,7 +257,7 @@ defmodule Loom.RimVisit do
 
         # The same eight shoes as the truss carrier. A stopped pilot at
         # the 4 m stand-off is still outside the crew.
-        [sx, sy, sz] = home_seat(w.relief.pitch, id)
+        [sx, sy, sz] = mount(w.relief, id)
 
         if abs(x - sx) < 0.03 and abs(y - sy) < 0.03 and abs(z - sz) < 0.03 do
           ready = %{d | vehicle: vehicle, state: :ready, requested_at: nil, next_cost: nil}

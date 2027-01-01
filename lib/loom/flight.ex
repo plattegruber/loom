@@ -100,7 +100,7 @@ defmodule Loom.Flight do
     Code.ensure_loaded!(ActorSync.World)
     file = opts[:store]
 
-    if File.exists?(file) do
+    if Loom.Checkpoint.present?(file) do
       d = load(file)
 
       if Enum.any?(d.entities, fn {_, e} ->
@@ -285,15 +285,19 @@ defmodule Loom.Flight do
 
   @impl ActorSync.Host
   def load(file) do
-    case File.read(file) do
-      {:ok, b} ->
-        :erlang.binary_to_term(b, [:safe])
-
-      {:error, :enoent} ->
+    Loom.Checkpoint.read(
+      file,
+      fn bytes ->
+        {term, used} = :erlang.binary_to_term(bytes, [:safe, :used])
+        true = used == byte_size(bytes) and is_map(term)
+        term
+      end,
+      fn ->
         now = System.system_time(:millisecond)
         w = Watch.read()
         %{entities: Map.new(w.skiffs, &initial(&1, w, now))}
-    end
+      end
+    )
   end
 
   @impl ActorSync.Host

@@ -5,7 +5,7 @@ defmodule Loom.RingProduction do
   Unreal checkpoints each flight in that grant. A parked tool cannot file a
   receipt for a different pitch, even after its screen column has been reused.
   """
-  alias Loom.{RingLine, OldTown, TrussDispatch}
+  alias Loom.{RingLine, OldTown, TrussDispatch, TrussTraffic}
   @last 2000
   @tools ["Seam welder", "Inspection head", "Pin crew"]
   @stages [
@@ -27,7 +27,7 @@ defmodule Loom.RingProduction do
   ]
   @type pitch :: -23..2000
   @type task :: {pitch(), -1..45}
-  @type runs :: %{optional(0..21) => task()}
+  @type runs :: %{optional(0..22) => task()}
   def physical(i) when i > 1000, do: i + 500
   def physical(i), do: i
   def span(line), do: line.first..(line.first + 24)
@@ -84,14 +84,21 @@ defmodule Loom.RingProduction do
     slots = Enum.map_join(span(line), ",", &line.steps[&1])
     work = Enum.map_join(Enum.sort(line.runs), ";", fn {lane, {i, k}} -> "#{lane},#{i},#{k}" end)
     extra = if line[:visit], do: ";" <> line.visit, else: ""
-    "F2|#{line.first}|#{slots}|#{work}#{extra}#{TrussDispatch.order(line)}"
+
+    "F2|#{line.first}|#{slots}|#{work}#{extra}#{TrussDispatch.order(line)}#{TrussTraffic.order(line)}"
   end
 
   defp samples("F2|" <> text) do
     Enum.reduce(String.split(text, ";", trim: true), %{}, fn row, acc ->
-      case Enum.map(String.split(row, ","), &Integer.parse/1) do
+      {row, base} =
+        case row do
+          "B" <> r -> {r, 36}
+          _ -> {row, 10}
+        end
+
+      case Enum.map(String.split(row, ","), &Integer.parse(&1, base)) do
         [{lane, ""}, {i, ""}, {k, ""}, {stage, ""}, {d, ""}, {v, ""}, {burn, ""}]
-        when lane in 0..21 and stage in 0..14 and d >= 0 and burn >= 0 ->
+        when lane in 0..22 and stage in 0..14 and d >= 0 and burn >= 0 ->
           Map.put(acc, lane, {i, k, stage, d, v, burn})
 
         _ ->
@@ -107,7 +114,7 @@ defmodule Loom.RingProduction do
       case samples[lane] do
         {^i, ^k, 9, gap, speed, burn}
         when gap <= 1500 and abs(speed) <= 1000 and
-               (burn > 0 or lane >= 19) ->
+               (burn > 0 or lane in 19..21) ->
           if acc.steps[i] == k do
             %{
               acc
@@ -171,16 +178,21 @@ defmodule Loom.RingProduction do
 
     line =
       if confirmed do
-        {line, rows} = TrussDispatch.observe(line, fields["progress"], evidence, now)
-        accept(line, if(visit, do: Map.delete(rows, 1), else: rows), now)
+        {line, rows} = TrussTraffic.observe(line, fields["progress"], evidence, now, visit)
+        accept(line, rows, now)
       else
         line
       end
 
-    line = if visit, do: Map.put(line, :visit, visit), else: Map.delete(line, :visit)
+    line = if is_binary(visit), do: Map.put(line, :visit, visit), else: Map.delete(line, :visit)
     line = line |> extend() |> assign()
 
-    line = if confirmed, do: TrussDispatch.reconcile(line, now, ready), else: line
+    check = if is_function(ready, 1), do: fn _, i -> ready.(i) end, else: ready
+
+    line =
+      if confirmed, do: TrussTraffic.reconcile(line, fields["progress"], now, check), else: line
+
+    traffic = TrussTraffic.view(line, now)
 
     truss = TrussDispatch.view(line, now)
 
@@ -192,6 +204,8 @@ defmodule Loom.RingProduction do
             _ -> nil
           end
 
+        job = if traffic, do: Enum.find(traffic.jobs, &(&1.lane == lane))
+
         {lane,
          %{
            bay: i,
@@ -200,8 +214,11 @@ defmodule Loom.RingProduction do
            site: site(k),
            stage:
              cond do
-               lane == 1 and is_binary(visit) ->
+               is_binary(visit) and String.starts_with?(visit, "V,#{i},") and k == -1 ->
                  service_label(visit)
+
+               job != nil and job.stage not in [:outbound, :installed] ->
+                 job.label
 
                lane == 1 and truss != nil and truss.stage not in [:outbound, :installed] ->
                  truss.label
@@ -242,6 +259,7 @@ defmodule Loom.RingProduction do
 
     {line,
      %{
+       traffic: traffic,
        truss: truss,
        rows: rows,
        receipts: line.receipts,

@@ -101,7 +101,7 @@ defmodule Loom.RingHost do
   end
 
   def load({path, pickup}) do
-    if File.exists?(path) do
+    if Loom.Checkpoint.present?(path) do
       Loom.Flight.load(path)
     else
       e = initial(System.system_time(:millisecond))
