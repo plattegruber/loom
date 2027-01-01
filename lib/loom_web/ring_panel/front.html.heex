@@ -13,7 +13,7 @@
 <div class="r-grid yard">
   <div class="deck">
     <% fuel = fuel_report(assigns[:world]) %>
-    <section :if={fuel} class="panel" id="yard-fuel">
+    <section :if={fuel} class="panel r-inner" id="yard-fuel">
       <div class="eyebrow">DT-01 fuel · Old Town ↔ Argosy</div>
       <h2>{fuel.home} waiting at home · {fuel.at_arm} at H02</h2>
       <p :if={fuel.active}><strong>DT-01 {fuel.active}</strong> · {fuel.status}</p>
@@ -34,7 +34,7 @@
       </details>
     </section>
     <% traffic = @line[:traffic] %>
-    <section :if={traffic} class="panel" id="crossing-7a">
+    <section :if={traffic} class="panel r-inner" id="crossing-7a">
       <div class="eyebrow">Old Town · 407.125 MHz</div>
       <h2>
         {if traffic.crossing, do: "7A reserved for truss #{traffic.crossing}", else: "7A clear"}
@@ -50,6 +50,9 @@
         <strong>Bed {run.bed} · Truss {run.serial} → Pitch {run.pitch}</strong>
         <br />
         {cond do
+          run.stage == :installed && !@line.online ->
+            "Installed · Flight on hold"
+
           run.stage == :installed ->
             "Installed · #{crews[run.lane].stage}"
 
@@ -67,7 +70,7 @@
       <p :for={{sender, words} <- traffic.calls}><strong>{sender}</strong> {words}</p>
     </section>
     <% works = @line[:magnets] %>
-    <section :if={works} class="panel" id="magnet-dispatch">
+    <section :if={works} class="panel r-inner" id="magnet-dispatch">
       <div class="eyebrow">Old Town · Magnet works</div>
       <%= if works.current do %>
         <% current = works.current %>
@@ -97,7 +100,7 @@
       </p>
     </section>
     <% job = @line[:truss] %>
-    <section :if={job} class="panel">
+    <section :if={job} class="panel r-inner">
       <div class="eyebrow">
         Bed 18 · 407.125 MHz · {if job.crossing, do: "7A reserved", else: "7A free"}
       </div>
@@ -111,7 +114,7 @@
       </p>
       <p :for={{sender, words} <- job.calls}><strong>{sender}</strong> {words}</p>
     </section>
-    <section class="panel">
+    <section class="panel r-inner">
       <div class="yard-sky">
         <div class="eyebrow">Front A &nbsp; / &nbsp; Outer ring</div>
         <h2 id="line-state">
