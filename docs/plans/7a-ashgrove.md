@@ -2,6 +2,14 @@
 
 Open [Mission Control](https://control.loom.voyage/ashgrove) for orders and receipts. In the unified Unreal window press Tab from Argosy. Use **4** for the line, **5** for Old Town, **6** to follow active work, **7** for the receiver, **8** for the collimator and **9** for the carrier. The bracket keys select a crew for two minutes. Switching sites leaves the foreman running.
 
+## Live dispatch through 7A
+
+Agreed direction, pending integration. Start with one commission, one bed and one crew. Keep the truss identity separate from its transport job from manufacture through installation. A finished truss can wait for a crew.
+
+The foreman requests a truss. The factory accepts the order and requests transport. A crew offers only if it has heard the call and can commit. Traffic control holds 7A for the addressed crew through its clearance and readback. The preceding climb can cue the next hoist. Only a matching physical clearance report frees the lane. Preserve the reservation and load through an Unreal restart. Installation still requires the workfront receipt.
+
+Use [the shared radio](../decisions.md#023--live-dispatch-uses-loomradio) for calls between actors. Measure the route from Old Town to the workfront against the 10 km local range before relying on direct reception. A relay or a longer-range station remains an open design choice. Keep reception reliable within range. Mission Control should show which message informed the crew and what it is waiting for.
+
 ## Integrated watch
 
 Both native Old Town PORT sections (14 and 15, 1,852,106 triangles) sit 9,808.59 m aft of Ring One. The spindle points along +Y. The truss seat is at (−3030, 1750, 86) m. Loads clear the port toward −X then turn into the bore.

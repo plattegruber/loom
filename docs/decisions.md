@@ -10,6 +10,7 @@ Start here when a change crosses Loom, ActorSync, Unreal or a flight library. Th
 | --- | --- | --- |
 | What persists and who acts? | Universe and its actors | Entities keep durable identities. Components describe state or capabilities. Actors make decisions. Processes provide concurrency and supervision. See decision 009. |
 | Why take a job, go home or request fuel? | The relevant actor in Loom | A Skiff receives an order and a parcel identity. It need not know the sender’s motive. |
+| Who can enter freight bay 7A? | Old Town traffic control in Loom | Reserve for one crew. Exchange clearance and readback over Loom.Radio. Release on confirmed physical clearance from Unreal. See decision 023. |
 | Who gets a hangar, and when? | Argosy in Loom | The watch serializes claims against its register and fuel stock. An ETA cannot free a lane. |
 | How does the ship fly the authorized route? | The individual pilot in Unreal | Chooses maneuvers, approach, braking, alignment and hold. Skiffs and Dredgers fly independently. |
 | How do free DT-01s approach together? | FlightWeave, called by the swarm controller | Coordinates guidance and may match members to permitted sockets within a commissioned job. |
@@ -198,6 +199,12 @@ The [planner](../lib/loom/inbound.ex) checks planned segments with at least 280 
 The workfront grant covers the carriers and local equipment together. Loom owns assignments, leases and the durable acceptance book. Unreal owns travel and contact. It reports lane, pitch, operation, phase, distance, velocity and expenditure. Require the matching grant and issued order, completed release, error at most 1.5 mm and speed at most 1 mm/s for a receipt. Loss of authority freezes movement. Reconsider separate carrier grants for individual fuel inventory or interacting traffic.
 
 As the oldest bay closes, shift the 25-bay window. Preserve both existing arcs, skip the intervening finished span and stop when both gaps close. Only Ring Eight receives work. [Verification](../test/ring_production_test.exs) · [Limits](plans/7a-ashgrove.md)
+
+### 023 · Live dispatch uses Loom.Radio
+
+**Accepted 2027-01-01 · implementation pending.** Construction and refuelling share [Loom.Radio](../lib/loom/radio.ex). A crew should learn of a job or clearance through a transmission it can receive. Share tuning, range, listening, airtime and transmitter queues. Keep the meanings of offers, orders, reservations and readbacks with the actors that handle them. An overheard clearance conveys no authority. ActorSync carries orders and physical evidence between engines.
+
+The [first truss trial](../lib/loom/ring.ex) reused the radio primitives with its own pending call. The [production foreman](../lib/loom/ring_production.ex) still assigns work directly. Extend the common radio beyond Argosy's station and berth assumptions for [live dispatch](plans/7a-ashgrove.md#live-dispatch-through-7a). Revisit the communication path if the station survey shows that a direct link cannot reach. Preserve the local service range.
 
 ## Maintaining this record
 
