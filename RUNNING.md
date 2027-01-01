@@ -39,12 +39,17 @@ In Windows PowerShell use `iex.bat -S mix` for the last command. PowerShell rese
 Open [Mission Control](http://localhost:4000). The watch runs independently of every browser.
 
 - **Quay** shows the current tank reading, fuel promised, berth assignments and queue. Select a still or use the arrow keys while the viewer has focus. The expand button opens the selected field guide image.
+- **Live view** opens first in the observation deck when the 3D model of Argosy is present. Its spheres share the pooled gauge. Its hangars, array and intake read the same watch as the panels below. A hangar shows a level only once Unreal has metered fuel into the craft. Without the model the deck shows its stills.
 - **Refill** beside Propellant lets any visitor fill Argosy to 60,000 kg for the shared watch. The watch settles due transfers, records one refinery batch on the radio and clears waiting ships in order. The button reads **Full** until fuel moves out of the tank. This is a temporary supply control until the refinery runs on its own.
 - **Fleet** follows one Skiff through its mail run. Select any occupied hangar, queued ship or radio sender to inspect a vessel. A direct link such as [Skiff 07](http://localhost:4000/fleet/7) opens its channel.
 - **Radio traffic** can be filtered or paused independently in each browser. Enable the speaker for a short burst of static on new transmissions. Audio starts off.
 - **Forecast** projects three minutes of the current shift with no further supply. Scrub to inspect all eight vessels, available fuel and upcoming departures. Recalculate to start from a fresh observation. The radio continues to report live events.
 
 Images are stills from the [Loom field guide](https://loom.voyage/wiki/). Telemetry comes from the Elixir watch. No Unreal runtime or external asset service is required. The local Inter and IBM Plex Mono font licenses are in `priv/static/art`.
+
+### The model of Argosy
+
+Keep the model out of Git. Put `argosy.glb` in a `models` folder beside the snapshot: `data/models/argosy.glb` locally, `/data/models/argosy.glb` on the production volume. Mission Control serves that one file at `/models/argosy.glb`, so anyone who can open Mission Control can download it. Prepare it from the Blender export with `npm run model` and `tools/argosy.json` in [loom-ui](https://github.com/plattegruber/loom-ui). The files in `priv/static/ui` are the built output of that library.
 
 Use `mix run --no-halt` for a server without an interactive shell. Set `LOOM_HEADLESS=1` to disable HTTP entirely. Set `PORT` to change the local port. The HTTP listener accepts loopback connections only.
 

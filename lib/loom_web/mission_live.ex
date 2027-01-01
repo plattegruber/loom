@@ -18,8 +18,11 @@ defmodule LoomWeb.MissionLive do
     {:ok,
      socket
      |> assign(
-       stills: @stills,
+       # The live model opens first. Without its file the deck shows stills alone.
+       stills:
+         if(LoomWeb.ArgosyModel.available?(), do: [{"live", "Live"} | @stills], else: @stills),
        frame: 0,
+       finished: false,
        selected: nil,
        paused: nil,
        projection: nil,
@@ -168,9 +171,18 @@ defmodule LoomWeb.MissionLive do
   def handle_event(event, _, socket) when event in ["drill", "receiver"], do: {:noreply, socket}
 
   def handle_event("frame", %{"index" => index}, socket) do
-    frame = Enum.find(0..(length(@stills) - 1), socket.assigns.frame, &(to_string(&1) == index))
+    frame =
+      Enum.find(
+        0..(length(socket.assigns.stills) - 1),
+        socket.assigns.frame,
+        &(to_string(&1) == index)
+      )
+
     {:noreply, assign(socket, frame: frame)}
   end
+
+  def handle_event("finish", _, socket),
+    do: {:noreply, assign(socket, finished: !socket.assigns.finished)}
 
   def handle_event("follow", %{"id" => id}, socket) do
     ship = find_ship(socket.assigns.world, id)

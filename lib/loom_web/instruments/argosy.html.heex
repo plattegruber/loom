@@ -1,0 +1,58 @@
+<loom-model
+  id="argosy-live"
+  phx-hook="Vessel"
+  src="/models/argosy.glb"
+  label="Argosy"
+  look={if @finished, do: "solid", else: "light"}
+>
+  <% short = @hold == "Awaiting refinery supply" %>
+  <loom-part
+    id="live-propellant"
+    name={ArgosyModel.spheres(@world.argosy.tank)}
+    label="Propellant"
+    value={trunc(@world.argosy.gauge.fuel_kg)}
+    max={Loom.Tank.capacity_kg(@world.argosy.tank)}
+    unit="kg"
+    fill="up"
+    state={if short, do: "attention", else: "active"}
+    note={short && @hold}
+  >
+  </loom-part>
+  <%= for id <- 1..6 do %>
+    <% ship = @lanes[id] %>
+    <% transfer = ship && ArgosyModel.transfer(@world, ship) %>
+    <loom-part
+      id={"live-h#{id}"}
+      name={"H#{pad(id)}"}
+      label={if transfer, do: "H#{pad(id)} #{customer(ship.id)}", else: "H#{pad(id)}"}
+      value={transfer && transfer.received_kg}
+      max={transfer && transfer.order_kg}
+      unit={transfer && "kg"}
+      state={ship && ship.phase == :fueling && "active"}
+      note={if ship, do: "#{customer(ship.id)} · #{phase(ship.phase)}", else: "Available"}
+    >
+    </loom-part>
+  <% end %>
+  <%= case ArgosyModel.array(@tug, @world.expedition) do %>
+    <% {:lit, power, limit} -> %>
+      <loom-part
+        id="live-array"
+        name="Array"
+        label="Array"
+        value={power}
+        max={limit}
+        unit="GW"
+        state="active"
+      >
+      </loom-part>
+    <% {:idle, booking} -> %>
+      <loom-part id="live-array" name="Array" label="Array" note={booking}></loom-part>
+  <% end %>
+  <loom-part
+    id="live-intake"
+    name="Intake"
+    label="Intake"
+    note={ArgosyModel.intake(@world.argosy)}
+  >
+  </loom-part>
+</loom-model>

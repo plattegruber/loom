@@ -1,8 +1,21 @@
-<section class="viewer" id="viewer" phx-hook="Gallery" aria-label="Argosy observation deck">
-  <% {image, caption} = Enum.at(@stills, @frame) %>
-  <img class="plate" id={"frame-#{image}"} src={"/art/#{image}.webp"} alt={"Argosy · #{caption}"} />
+<% {image, caption} = Enum.at(@stills, @frame) %>
+<% live = image == "live" %>
+<section
+  class={["viewer", live && "live"]}
+  id="viewer"
+  phx-hook="Gallery"
+  aria-label="Argosy observation deck"
+>
   <div class="viewhead">
-    <span class="mono"><span class="focus-mark"></span>Still {pad(@frame + 1)} &nbsp; / &nbsp; {caption}</span>
+    <span class="mono"><span class="focus-mark"></span>View {pad(@frame + 1)} &nbsp; / &nbsp; {caption}</span>
+    <button
+      :if={live}
+      type="button"
+      id="finish"
+      class="look"
+      phx-click="finish"
+      aria-pressed={to_string(@finished)}
+    >Show finish</button>
     <button
       type="button"
       id="expand"
@@ -14,11 +27,21 @@
       <.icon name="expand" /><.icon name="close" />
     </button>
   </div>
+  <div id="view-stage">
+    <img
+      :if={!live}
+      class="plate"
+      id={"frame-#{image}"}
+      src={"/art/#{image}.webp"}
+      alt={"Argosy · #{caption}"}
+    />
+    {live && render_slot(@inner_block)}
+  </div>
   <div class="caption">
     <div>
       <div class="eyebrow">Jovian fleet &nbsp; / &nbsp; Fuel works</div><h1>Argosy</h1>
     </div>
-    <div class="stills" role="group" aria-label="Field guide stills">
+    <div class="stills" role="group" aria-label="Views of Argosy">
       <button
         :for={{{file, label}, i} <- Enum.with_index(@stills)}
         type="button"
@@ -26,8 +49,12 @@
         phx-value-index={i}
         aria-label={label}
         title={label}
-        aria-pressed={@frame == i}
-      ><img src={"/art/#{file}.webp"} alt="" /></button>
+        aria-pressed={to_string(@frame == i)}
+      ><.icon :if={file == "live"} name="model" /><img
+        :if={file != "live"}
+        src={"/art/#{file}.webp"}
+        alt=""
+      /></button>
     </div>
   </div>
 </section>
