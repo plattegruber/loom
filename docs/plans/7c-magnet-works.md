@@ -47,8 +47,20 @@ The corridor reservation lasts from release at Old Town until reattachment there
 
 The surveyed 8171 route is 145.068 km one way. Dividing each straight leg by its speed limit gives about 12.58 hours one way, before stops, alignment and delays. Pumping 81.731 kg at 2 kg/s takes about 41 seconds. Service travel consumed 59.773 kg, so the trip added only 21.958 kg to the returning drone. A proposed DT-01 tender should be judged by how much usable fuel reaches the works per trip, how many crews it frees, and how long the service route is occupied. Keep H02 for direct service. No dedicated tanker has been commissioned.
 
+## Top entry and positive handoff
+
+The earlier route released the grapple before the pin crew started. A new D,8 record identifies top entry for the current magnet. The carrier now climbs to 90 m above the saddle in the rotating pitch frame. It brakes to rest and descends along the same axis used in the studio assembly. A checkpoint from the old route retains its original approach so a saved distance still means the same position.
+
+At the factory the grapple extends over 3.5 seconds. The door must clear before departure. A triangle test swept a conservative envelope from the parked load through the open door to the bore. The envelope spans X −3573.1 to −3076.9 m, Y 1854 to 1918 m and Z 76.8 to 95.2 m in the Old Town frame. No intersection with the shell, lifted shutters or district geometry was found. This is a corridor check, not a general traffic collision solver.
+
+At the receiver the stopped pilot reports the measured gap and terminal speed. The seated winding changes custody exactly once. The carrier stays engaged in phase 9. Loom records the pitch in the foreman book and shows the hold in Mission Control. Lane 21 then drives the original fourteen G05 tracks, including both jaws and four pins. Only the pin receipt for that pitch lets the carrier retract over 3.5 seconds in phase 8 and start the empty flight. A premature home message cannot debit the meters or free the crew. A parked crew stays on its frame between consecutive commissions. The surveyed G05 assembly is reused for the current job after the original commissioning bay has scrolled off the front. The lifting fixture itself is unchanged.
+
+In the isolated Unreal trial M8-36 settled with 0.750 mm residual and 0.933 mm/s absolute terminal speed. The eight meters totalled 130.482 kg at home. We also stopped a separate run and restored grip at full extension with the pin crew 5.791667 seconds into its motion. The resumed carrier finished with 130.481 kg on the group meter. A separate quarter-turn trial at Bay 764 recorded 1.335 mm at 0.650 mm/s and 130.377 kg on the group meter. All three trials completed seating, pin closure and homecoming in order. The trial controls compress simulated time. The silent review edit omits cruise and accelerates travel, including jaw motion. No new model approval is implied.
+
+[Fuel cadence review](7c-fuel-cadence.md) · [Restart and custody tests](../../test/magnet_works_test.exs)
+
 ## Next checks
 
-1. Continue to sample other bearings. Reserve 24 kg for the next lift and 40 kg for service. Charge actual readings only.
-2. Walk the existing magnet from fabrication through its bay with the modeling team. Use Loom Asset Studio for any new machinery or asset changes. Verify pickup clearances, carrier alignment and visible pin closure before signing off the works.
-3. In 7D apply the proven dispatch rules to the remaining factories with their own capacity and tooling. In 7E test power and coolant continuity across adjacent bays. A local fit leaves collection offline until the ring closes.
+1. Review the lifting interface with the modeling team before any changes to the existing hardware. Use Loom Asset Studio. The physical handoff is tested. Fabrication upstream of the parked winding is still a separate art and machinery task.
+2. In 7D give the saddle crew a feasible route, a distinct ledger and the same dispatch checks before expanding to other factories. Keep the current 24 kg magnet allowance and 40 kg service reserve provisional.
+3. In 7E test power and coolant continuity across adjacent bays. A local fit leaves collection offline until the ring closes.

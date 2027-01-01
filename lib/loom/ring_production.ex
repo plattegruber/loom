@@ -198,6 +198,7 @@ defmodule Loom.RingProduction do
             do: Map.put(line, :magnet_meters, true),
             else: line
 
+        line = Loom.MagnetWorks.approach(line, rows, progress)
         accept(line, Loom.MagnetWorks.gate(line, rows, progress, visit), now)
       else
         line

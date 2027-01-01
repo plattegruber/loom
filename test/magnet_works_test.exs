@@ -75,6 +75,36 @@ defmodule Loom.MagnetWorksTest do
     assert step(l, 126, "").runs[3] == {19, 5}
   end
 
+  @tag :tmp_dir
+  test "top entry holds across reload and cannot refuel before its own pins lock", %{tmp_dir: dir} do
+    line = start()
+    line = %{line | steps: Map.put(line.steps, 18, 5)} |> step(1, "") |> step(100, "")
+    assert line.runs[3] == {18, 5}
+    seat = "D,8;+3,18,5,9,711,-870,1024"
+    {offline, _} = observe(line, 101, seat, :host)
+    refute offline[:top_entry]
+    refute step(line, 101, "D,8;+3,19,5,9,711,-870,1024")[:top_entry]
+    {held, view} = observe(line, 102, seat, :physics)
+    assert held.magnets.packs[18].stage == :holding
+
+    assert render_component(&LoomWeb.RingPanel.front/1, line: view, bay: 18, ring: nil) =~
+             "until the pins lock"
+
+    path = Path.join(dir, "hold")
+    Flight.save(path, held)
+    held = Flight.load(path)
+    home = "+3,18,5,14,0,0,1580"
+    assert Loom.MagnetWorks.home_reports(held, home) == []
+    held = step(held, 103, home <> ";+21,19,6,9,0,0,5")
+    assert held.runs[3] == {18, 5}
+    assert held.magnets.packs[18].stage == :holding
+    released = step(held, 104, "+21,18,6,9,0,0,5")
+    assert released.magnets.packs[18].stage == :returning
+    assert released.magnets.packs[18].secured_at == 104
+    assert Loom.MagnetWorks.home_reports(released, home) == [{18, {:magnet, 1}}]
+    assert step(released, 105, home).magnets.packs[18].home_at == 105
+  end
+
   test "a carrier inherited in flight keeps its order, no invented radio calls or saddle receipt" do
     l = Map.delete(start(), :magnets)
     l = %{l | steps: Map.put(l.steps, 18, 5), runs: Map.put(l.runs, 3, {18, 5})}
@@ -139,7 +169,7 @@ defmodule Loom.MagnetWorksTest do
     r =
       "R,2000,8178,16,110000,-999999999,-999999999,-999999999,10000,1000000,1000,14000:29000:2/16/999999999999/-999999999/3141592654/-999999999/110000000"
 
-    wire = "F2|D,6;D,7;" <> String.duplicate(c, 27) <> String.duplicate(x, 6) <> y <> r
+    wire = "F2|D,6;D,7;D,8;" <> String.duplicate(c, 27) <> String.duplicate(x, 6) <> y <> r
     assert byte_size(wire) <= 1024
     text = YardPacket.expand(wire)
     assert String.contains?(text, "N,12,1,1,1,1,1,1,1,1")

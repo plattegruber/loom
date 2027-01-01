@@ -2,8 +2,9 @@ defmodule Loom.MagnetWorks do
   @moduledoc """
   One dispatch cell at OT_pack. The foreman releases a magnet to the flight
   lane only after a readback on Old Town's shared radio. The serial is tied
-  to the absolute pitch, never the scrolling display column. The returning
-  carrier and the pin crew can finish in either order.
+  to the absolute pitch, never the scrolling display column. A top-entry
+  carrier holds the winding until the matching pin crew confirms closure.
+  Earlier side-entry flights retain their original handoff.
   """
   alias Loom.Radio
   alias Loom.Radio.{Frequency, Receiver}
@@ -19,7 +20,14 @@ defmodule Loom.MagnetWorks do
     @type t :: %__MODULE__{
             pitch: -23..2000,
             serial: pos_integer(),
-            stage: :magnet_request | :magnet_offer | :magnet_ack | :flight | :returning | :home,
+            stage:
+              :magnet_request
+              | :magnet_offer
+              | :magnet_ack
+              | :flight
+              | :holding
+              | :returning
+              | :home,
             source: :survey | :receipt | :inherited,
             assigned_at: integer() | nil,
             seated_at: integer() | nil,
@@ -111,8 +119,10 @@ defmodule Loom.MagnetWorks do
             {m, %{line | runs: runs}}
 
           at ->
+            stage = if line[:top_entry] == i, do: :holding, else: :returning
+
             active =
-              store(%{m | awaiting: [i | m.awaiting]}, %{p | seated_at: at, stage: :returning})
+              store(%{m | awaiting: [i | m.awaiting]}, %{p | seated_at: at, stage: stage})
 
             advance(active, line, t)
         end
@@ -132,7 +142,14 @@ defmodule Loom.MagnetWorks do
           acc
 
         at ->
-          store(%{acc | awaiting: List.delete(acc.awaiting, i)}, %{acc.packs[i] | secured_at: at})
+          pack = acc.packs[i]
+          stage = if pack.stage == :holding, do: :returning, else: pack.stage
+
+          store(%{acc | awaiting: List.delete(acc.awaiting, i)}, %{
+            pack
+            | secured_at: at,
+              stage: stage
+          })
       end
     end)
   end
@@ -146,8 +163,20 @@ defmodule Loom.MagnetWorks do
 
   def reconcile(line, _), do: line
 
+  # Only a confirmed, matching pilot may register the new approach.
+  # Persist that choice across restarts and subsequent packets without D,8.
+  def approach(%{runs: %{3 => {i, 5}}} = line, %{3 => {i, 5, _, _, _, _}}, text) do
+    if "D,8" in String.split(text, ";"), do: Map.put(line, :top_entry, i), else: line
+  end
+
+  def approach(line, _, _), do: line
+
+  defp holding?(line, i) do
+    line[:top_entry] == i and not Map.has_key?(line.receipts, {i, 6})
+  end
+
   def home_reports(%{runs: %{3 => {i, 5}}, magnets: %{active: i, packs: packs}} = line, text) do
-    if Map.has_key?(line.receipts, {i, 5}) and
+    if not holding?(line, i) and Map.has_key?(line.receipts, {i, 5}) and
          Enum.any?(String.split(text, ";"), &String.starts_with?(&1, "+3,#{i},5,14,0,0,")) do
       [{i, {:magnet, map_size(packs)}}]
     else
@@ -168,9 +197,10 @@ defmodule Loom.MagnetWorks do
             _ -> false
           end
 
-        if line[:magnet_meters] && !settled && !("N,#{i},legacy" in String.split(text, ";")),
-          do: Map.delete(rows, 3),
-          else: rows
+        if holding?(line, i) ||
+             (line[:magnet_meters] && !settled && !("N,#{i},legacy" in String.split(text, ";"))),
+           do: Map.delete(rows, 3),
+           else: rows
 
       _ ->
         rows
@@ -181,6 +211,7 @@ defmodule Loom.MagnetWorks do
   def label(:magnet_offer), do: "Magnet works calling the carrier"
   def label(:magnet_ack), do: "Waiting for the crew’s readback"
   def label(:flight), do: "Pickup authorized"
+  def label(:holding), do: "Holding the winding until the pins lock"
   def label(:returning), do: "Carrier returning"
   def label(:home), do: "Carrier home"
 
