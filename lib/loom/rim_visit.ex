@@ -236,8 +236,8 @@ defmodule Loom.RimVisit do
   end
 
   # A dispatch allowance is a budget, never a replacement for the meters.
-  defp allowance({:magnet, _}), do: Mass.kg(24)
-  defp allowance(b), do: TrussBeds.allowance(b)
+  defp allowance({:magnet, _}), do: RimDrone.allowance(:magnet)
+  defp allowance(b), do: RimDrone.allowance(b)
 
   defp choose(%{relief: %{active: nil}} = w) do
     case Enum.find(ids(w.relief.bed), &(w.rim_drones[&1].state == :seeking)) do

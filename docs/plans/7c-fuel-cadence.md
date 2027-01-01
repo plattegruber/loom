@@ -23,7 +23,7 @@ The live Skiff uses 4,200 m/s effective exhaust velocity. The ideal cost of acce
 
 For scale, infer equivalent delta-v per crossing as `4200 × ln(11000 / (11000 − 6.615))`. At the median crossing time, with about 20 minutes set aside for service travel, demand is roughly 1,370 m/s per day. Allow another 50 kg or so at today's mass for service manoeuvres. Use `(10800 + 90) × exp(delta_v / exhaust_velocity) − 10800` for an illustrative tank, retaining 90 kg at the end. This gives about **4.3 tonnes** at the current exhaust velocity, or around **275 kg** at the DT-01 main engine's 82,000 m/s. These are order-of-magnitude comparisons. Added tank structure, changes in engine thrust and power, payload, actual idle time and the longer pump stop all matter. The current Unreal pilot clamps fuel at 200 kg and rejects hull masses above 11,401 kg. A larger tank alone would invalidate that pilot.
 
-First try genuine mail demand and let idle couriers stay at a rack. Seven deliveries per day would correspond to roughly one visit at today's route cost. If Loom needs continuous traffic, compare slower coasting and more efficient propulsion against the same manifest. Count parcels moved, working time, propellant per delivery and the time H02 is occupied. Leave the visit schedule to the pilot.
+The current shuttle schedule stays in place for calibration. Seven deliveries per day would correspond to roughly one visit at today’s route cost. Postal demand belongs to a later economics discussion.
 
 ## DT-01
 
@@ -38,6 +38,8 @@ First try genuine mail demand and let idle couriers stay at a rack. Seven delive
 Fuel comes from accelerated Unreal meter readings. Time is a lower bound from segment distances divided by the actual speed caps, with the shortest measured truss pickup included. No claim of a real-time day-long test. A different bearing changes the distance considerably. Bay 764 gives about 5.3 h for a magnet trip. Reusing a mounted carrier also avoids the first free approach.
 
 The 40 kg reserve covered the observed 30.51 kg outbound service flight. The drone came back with 80.74 kg after a full fill, so a high-burn truss pilot might get only one additional job. **Keep the 110 kg baseline and compare local supply first.** A tanker could service eight attached pilots without eight separate trips. Compare net kilograms delivered to Old Town, crew hours available and round trips per day.
+
+[Compare local tanker sizes and replay the next duty](7c-tender.md).
 
 ### Before adding more factories
 

@@ -92,6 +92,20 @@ defmodule Loom.Argosy do
     }
   end
 
+  @doc "For planning only. Leave fuel for grants in progress and everyone already waiting."
+  @spec spare_stock(Universe.t()) :: Mass.t()
+  def spare_stock(world) do
+    stock = world.argosy.tank.contents.remaining
+    rows = BerthRegister.customers(world)
+
+    held =
+      Enum.reduce(BerthRegister.queue(rows), BerthRegister.promised(rows), fn row, total ->
+        Mass.add(total, row.amount)
+      end)
+
+    Mass.subtract(stock, Mass.lesser(stock, held))
+  end
+
   @spec assign_hangars(Universe.t()) :: Universe.t()
   def assign_hangars(world) do
     world = put_in(world.argosy.gauge, Tank.read_gauge(world.argosy.tank, world.at))

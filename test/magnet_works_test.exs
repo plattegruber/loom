@@ -156,6 +156,10 @@ defmodule Loom.MagnetWorksTest do
     {_, view} = observe(l, 3, "", :physics)
     html = render_component(&LoomWeb.RingPanel.front/1, line: view, bay: 12, ring: nil, world: w)
     assert html =~ "4 waiting at home"
+    assert html =~ "tender-estimate"
+    assert html =~ "Bed 18"
+    assert html =~ "4 drones"
+    assert html =~ "30 kg"
     assert html =~ "0 at H02"
     assert html =~ "8171"
   end

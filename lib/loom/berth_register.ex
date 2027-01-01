@@ -114,7 +114,8 @@ defmodule Loom.BerthRegister do
   @spec promised_kg([customer()]) :: number()
   def promised_kg(rows), do: Mass.to_kg(promised(rows))
 
-  defp promised(rows) do
+  @spec promised([customer()]) :: Mass.t()
+  def promised(rows) do
     for row <- Enum.map(rows, &customer/1),
         row.phase in [:reserved, :approaching, :fueling],
         reduce: Mass.grams(0) do

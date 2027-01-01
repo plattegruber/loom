@@ -21,6 +21,34 @@
       <p :if={fuel.home > 0}>
         Truss crews {fuel.home - fuel.pack_waiting} · Magnet crew {fuel.pack_waiting}
       </p>
+      <details id="tender-estimate">
+        <summary>DT-01 tanker study · 2,000 kg</summary>
+        <p>
+          Estimate only. Up to {Loom.Mass.to_kg(fuel.budget)} kg after Argosy’s grants and queue.
+          Only complete crews waiting at home count.
+        </p>
+        <p :if={fuel.away_crew > 0}>
+          Waiting for DT-01 {fuel.active} to return before counting its {fuel.away_crew} waiting crewmates.
+        </p>
+        <p :if={fuel.home == fuel.away_crew}>No complete crew needs local service.</p>
+        <%= for {label, plan} <- fuel.quotes, fuel.home > fuel.away_crew do %>
+          <p>
+            <strong>{label}</strong>
+            · {length(plan.stops)} of {plan.eligible} crews
+            <br />{plan.pilots} drones · {Loom.Mass.to_kg(plan.amount)} kg · {plan.seconds} s pumping
+          </p>
+          <div :if={plan.stops != []} class="yard-order">
+            <div :for={stop <- plan.stops}>
+              <span>{if stop.bed == :magnet, do: "Magnet", else: "Bed #{stop.bed}"}</span>
+              <b>{Loom.Mass.to_kg(stop.amount)} kg</b>
+            </div>
+          </div>
+        <% end %>
+        <p>
+          Next duty keeps a {Loom.Mass.to_kg(Loom.RimDrone.reserve())} kg reserve per drone.
+          Times assume one {Loom.Propellant.rate()} kg/s pump and exclude travel and coupling.
+        </p>
+      </details>
       <details :if={fuel.packs != []}>
         <summary>Magnet crew · last reported fuel</summary>
         <div class="yard-order">

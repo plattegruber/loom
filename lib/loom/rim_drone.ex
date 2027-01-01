@@ -24,6 +24,13 @@ defmodule Loom.RimDrone do
           baseline: Mass.t() | nil,
           requested_at: integer() | nil
         }
+  @spec reserve() :: Mass.t()
+  def reserve, do: Mass.kg(40)
+
+  @spec allowance(:magnet | nil | 13..18) :: Mass.t()
+  def allowance(:magnet), do: Mass.kg(24)
+  def allowance(bed), do: Loom.TrussBeds.allowance(bed)
+
   @spec new(0..18, 1..8, Mass.t()) :: t()
   def new(lane, shoe, fuel) when lane in 0..18 and shoe in 1..8 do
     vehicle = Vehicle.new(Mass.kg(4390), FuelTank.new(Mass.kg(110), fuel))
@@ -31,13 +38,13 @@ defmodule Loom.RimDrone do
   end
 
   defp available(vehicle) do
-    if Mass.at_most?(Vehicle.fuel(vehicle), Mass.kg(40)), do: :seeking, else: :ready
+    if Mass.at_most?(Vehicle.fuel(vehicle), reserve()), do: :seeking, else: :ready
   end
 
   @doc "Weigh the next offer against a measured comparable duty and the service reserve."
   @spec consider(t(), Mass.t()) :: {:ok, t()} | :infeasible | :unavailable
   def consider(%{state: :ready} = d, cost) do
-    need = Mass.add(cost, Mass.kg(40))
+    need = Mass.add(cost, reserve())
 
     cond do
       not Mass.at_most?(need, d.vehicle.tank.capacity) -> :infeasible
