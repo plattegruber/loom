@@ -8,7 +8,7 @@ defmodule Loom.BerthRegister do
     defstruct [:kind, :id, :phase, :lanes, :amount, :requested_at, :hangar_id, :due_at]
 
     @type t :: %__MODULE__{
-            kind: :courier | :maintenance | :dredger,
+            kind: :courier | :maintenance | :dredger | :rim_drone,
             id: pos_integer() | :dredger | String.t(),
             phase: Skiff.phase() | :reserved,
             lanes: [1..6],
@@ -53,7 +53,33 @@ defmodule Loom.BerthRegister do
         end
       end)
 
-    couriers ++ Loom.Service.customer(w) ++ Loom.Maintenance.customers(w)
+    couriers ++ Loom.Service.customer(w) ++ Loom.Maintenance.customers(w) ++ drone_visits(w)
+  end
+
+  defp drone_visits(w) do
+    for {id, d} <- w.rim_drones,
+        d.state in [:calling, :approaching],
+        commitment <- [Loom.Radio.commitment(w.air, id)],
+        commitment != :calling do
+      phase =
+        case {d.state, commitment} do
+          {:approaching, _} -> :approaching
+          {:calling, {:held, 2}} -> :reserved
+          {:calling, nil} -> :waiting
+        end
+
+      # The vehicle keeps consuming propellant on approach. Reserve a tank
+      # ceiling until a measured dock quantity is available.
+      %Entry{
+        kind: :rim_drone,
+        id: id,
+        phase: phase,
+        lanes: [2],
+        requested_at: d.requested_at,
+        hangar_id: if(phase != :waiting, do: 2),
+        amount: d.vehicle.tank.capacity
+      }
+    end
   end
 
   @spec required(customer()) :: number()

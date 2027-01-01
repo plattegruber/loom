@@ -118,7 +118,7 @@ defmodule Loom.Argosy do
       {:ok, _} when customer.kind == :maintenance ->
         {:cont, Loom.Maintenance.assign(world, customer.id)}
 
-      {:error, :occupied} when customer.kind == :maintenance ->
+      {:error, :occupied} when customer.kind in [:maintenance, :rim_drone] ->
         {:cont, world}
 
       {:ok, lane} ->

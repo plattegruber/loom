@@ -210,3 +210,7 @@ When we agree on a consequential boundary, add the next numbered entry here in t
 ## Connected reserve and slow quay maneuvers
 
 **Accepted 2026-12-30.** Argosy operates 24 independent processing lines and one pooled gauge for the ten attached spheres. The nine additional spheres bring a one-time 540 tonne opening inventory. Loom persists the assignments, output and stock. Unreal keeps responsibility for every gram demanded by the nozzles. The new Skiff pilot spends less delta-v by slowing turns and coasting between racks. [Calibration, migration and stress cases](plans/6b-refinery.md#opening-inventory-and-demand)
+
+## Ring Eight crew relief
+
+**Rehearsal, 1 January 2027.** The carrier pilot owns the locked flight. Each DT-01 can seek fuel once the frame is safely home. Argosy controls approach through radio clearance. Only physical connection can initiate transfer. [Trial and remaining work](plans/7b-drone-relief.md).

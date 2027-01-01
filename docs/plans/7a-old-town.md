@@ -1,5 +1,9 @@
 # Old Town · sixteen factories for Ring Eight
 
+**Integrated survey, 1 January 2027.** See the [current placement](7a-ashgrove.md#integrated-watch). The PORT exterior replaces temporary works.
+
+## Original brief
+
 **First review requested from the city team** — a district plan with sixteen labelled factory sites, plus one working blockout of the magnet works. Send the plan and the magnet gate in closed and open poses before detailing. The active Unreal scene uses stand-ins. Choose the city layout, architectural style and distances.
 
 [Magnet clearance drawing](old-town-magnet.svg) · [Factory register](old-town-factories.csv) · [B1 contact data](7a-b1.json) · [Construction plan](7a-ashgrove.md)

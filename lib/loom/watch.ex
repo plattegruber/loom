@@ -199,7 +199,11 @@ defmodule Loom.Watch do
   end
 
   def handle_call({:meters, readings, positions}, from, %{physical: true} = state) do
-    world = update_in(state.world.air, &Loom.Radio.survey(&1, positions)).world
+    world =
+      state.world
+      |> Map.update!(:air, &Loom.Radio.survey(&1, positions))
+      |> Loom.QuayRadio.hail_drones()
+
     handle_call({:meters, readings}, from, commit(state, world))
   end
 

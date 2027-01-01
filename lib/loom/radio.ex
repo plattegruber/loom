@@ -79,6 +79,7 @@ defmodule Loom.Radio do
 
   @spec name(non_neg_integer()) :: String.t()
   def name(0), do: "Argosy"
+  def name(id) when id in 8101..8288 and rem(id, 10) in 1..8, do: "DT-01 " <> to_string(id)
   def name(id), do: "Skiff " <> pad(id)
   defp pad(id), do: String.pad_leading(to_string(id), 2, "0")
 

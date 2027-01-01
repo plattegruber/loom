@@ -2,11 +2,15 @@
 
 Open [Mission Control](https://control.loom.voyage/ashgrove) for orders and receipts. In the unified Unreal window press Tab from Argosy. Use **4** for the line, **5** for Old Town, **6** to follow active work, **7** for the receiver, **8** for the collimator and **9** for the carrier. The bracket keys select a crew for two minutes. Switching sites leaves the foreman running.
 
-Old Town’s temporary works sit on the collimator axis at station zero, 100 km behind the last ring plane. The slant distance is longer. Sixteen works occupy 19 gate positions, including four cowl outlets. The carriage and travelling camp are already at the front. Their sites are reserved. The [register](old-town-factories.csv) remains the interface for replacement art.
+## Integrated watch
 
-Fabrication and doors use provisional durations. FlightWeave guides paired banks of shoes onto the carrier. JetSelect’s achieved thrust advances the load along one straight leg at a time. The carrier stays assembled for the empty trip. Terminal position and speed are measured along the final axis. These constraints do not certify full collision clearance, torque balance, individual drone tank capacity or production economics. New deliveries use the kit and a common lifting frame. The original two commissions retain their detailed mechanisms.
+Both native Old Town PORT sections (14 and 15, 1,852,106 triangles) sit 9,808.59 m aft of Ring One. The spindle points along +Y. The truss seat is at (−3030, 1750, 86) m. Loads clear the port toward −X then turn into the bore.
 
-The moving window renders accepted work from the kit. Retired bays use lightweight geometry and keep their receipts. The live watch runs at game speed. Only the local test harness accelerates the lanes.
+The [register](old-town-factories.csv) assigns 16 works to 19 lanes. Only the truss seat has a modeled opening. The other 18 positions are exterior staging coordinates. Visual acceptance is separate. FlightWeave guides two banks onto a frame. JetSelect advances each leg using achieved impulse. A 90 × 88 × 88 m static envelope cleared the seat by 6.84 m and Ring One by over 16 m. Check dynamic crossings at Ring Eight separately.
+
+The foreman retains a 25-site window and permanent receipts. The same kit renders retired bays and inner rings. Only a local rehearsal accelerates time. A leading plus on the F2 lane marks PORT coordinates. Older checkpoints transfer fractional progress on changed legs once. The receiver and measured fit stay fixed.
+
+Start the closing test with an empty pitch 12 (Bay 36). Require 43 deliveries including 29 armour lifts plus four local operations. Restart physics and Elixir during the magnet haul. Verify checkpoint recovery, exactly one receipt per operation and a moving workfront. [Next study](7b-drone-relief.md)
 
 ## Original commissioning trials
 
