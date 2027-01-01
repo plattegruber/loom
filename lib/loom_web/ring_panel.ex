@@ -12,14 +12,7 @@ defmodule LoomWeb.RingPanel do
     home = for {id, d} <- roster, d.state == :seeking and id != active, do: id
     at_arm = if returning && returning.state in [:fueling, :departing], do: 1, else: 0
 
-    # What could one proposed supply run deliver? No reservation is taken.
-    budget = Loom.Mass.lesser(Loom.Mass.kg(2000), Loom.Argosy.spare_stock(world))
-
-    quotes =
-      for {policy, label} <- [next_duty: "Next duty", full: "Fill to capacity"] do
-        plan = Loom.Tender.quote(roster, active, budget, Loom.Propellant.pump(), policy)
-        {label, plan}
-      end
+    study = Loom.Argosy.tender_study(world)
 
     packs =
       for id <- 8171..8178,
@@ -46,8 +39,8 @@ defmodule LoomWeb.RingPanel do
       away_crew: if(active, do: Enum.count(home, &(div(&1, 10) == div(active, 10))), else: 0),
       pack_waiting: Enum.count(home, &(&1 in 8171..8178)),
       at_arm: at_arm,
-      quotes: quotes,
-      budget: budget,
+      quotes: [{"Next duty", study.next_duty}, {"Fill to capacity", study.full}],
+      study: study,
       packs: packs
     }
   end

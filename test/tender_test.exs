@@ -63,6 +63,18 @@ defmodule Loom.TenderTest do
     assert roster[8124].state == :seeking
   end
 
+  test "Argosy owns the quote and limits both options to the same free stock" do
+    world = %{Universe.new(0) | skiffs: [], rim_drones: crew(7, 39)}
+    study = Argosy.tender_study(world)
+    assert study.owner == world.argosy.id
+    assert study.capacity == Mass.kg(2000)
+    assert study.budget == study.capacity
+    assert study.full.pilots == 8
+    limited = put_in(world.argosy.tank, Tank.new(200))
+    assert %{next_duty: %{pilots: 8}, full: %{pilots: 0}} = Argosy.tender_study(limited)
+    assert limited.argosy.delivered == Mass.grams(0)
+  end
+
   test "unpromised stock also leaves room for callers already waiting at Argosy" do
     w = Universe.new(100)
 

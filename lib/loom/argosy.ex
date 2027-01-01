@@ -92,6 +92,35 @@ defmodule Loom.Argosy do
     }
   end
 
+  @doc "Proposed deliverable cargo for Argosy's DT-01 tanker. Flight fuel is separate."
+  @spec tender_capacity() :: Mass.t()
+  def tender_capacity, do: Mass.kg(2000)
+
+  @doc "Quote one run against Argosy inventory. This grants no authority to move or pump."
+  @spec tender_study(Universe.t()) :: %{
+          owner: String.t(),
+          capacity: Mass.t(),
+          budget: Mass.t(),
+          next_duty: Loom.Tender.quote(),
+          full: Loom.Tender.quote()
+        }
+  def tender_study(world) do
+    budget = Mass.lesser(tender_capacity(), spare_stock(world))
+    active = world.relief && world.relief.active
+
+    estimate = fn policy ->
+      Loom.Tender.quote(world.rim_drones, active, budget, Loom.Propellant.pump(), policy)
+    end
+
+    %{
+      owner: world.argosy.id,
+      capacity: tender_capacity(),
+      budget: budget,
+      next_duty: estimate.(:next_duty),
+      full: estimate.(:full)
+    }
+  end
+
   @doc "For planning only. Leave fuel for grants in progress and everyone already waiting."
   @spec spare_stock(Universe.t()) :: Mass.t()
   def spare_stock(world) do

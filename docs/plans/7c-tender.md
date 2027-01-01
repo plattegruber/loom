@@ -33,6 +33,8 @@ Other saved checkpoints gave 1,238.819 kg for three complete crews at Mag01 and 
 
 ## Is one tanker enough?
 
+[Turnaround trials, crew delays and the 3,500 kg alternative](7c-turnaround.md)
+
 Travel dominates the [H02 route](7c-magnet-works.md#service-capacity-and-a-tanker-idea). The magnet rack's 145.068 km one-way route gives a scale for a trial. The drone's own out-and-back took at least 25.16 hours by segment limits. A larger ship requires its own route and propulsion budget.
 
 One duty at all seven current crews budgets 1,664 kg (five regular truss beds at 240 each, Bed 14 at 272 and the magnet at 192). A 2,000 kg hold covers one such round. At an illustrative 14 hours per round, that means roughly 119 kg/hour. A tanker delivering its entire hold would need a cycle under 16.83 hours to keep up, including loading, mooring and returns. Over 290.136 km that already calls for about 4.8 m/s average before adding detours and stops. Recalculate with measured production rates and flight times as the front moves. Include the tanker's own fuel, time at Argosy, service dwell and clearance delays. A drone-speed tanker could miss this target even with room to spare.

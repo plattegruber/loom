@@ -32,6 +32,7 @@ Start here when a change crosses Loom, ActorSync, Unreal or a flight library. Th
 | Who chooses Dredger arrivals? | Loom's expedition pool and Argosy | Independent arrivals, separate holds, one reserved stern. See 020 and 021. |
 | Who advances the line? | Loom commissions cargo from its own factory. Unreal flies the load and operates the receiver. | Only the outer ring accepts jobs. A truss receipt, a finished bay and an operating ring are three separate facts. See decisions 017 and 018. |
 | Who clears a magnet for pickup? | The foreman, magnet works and carrier on the common Old Town radio | Keep the carrier until home. Track the pin receipt independently. See 027. |
+| Who owns the DT-01 tanker? | Argosy | Old Town requests service. Argosy controls the tanker assignment and its stock. See 028. |
 
 ## Accepted decisions
 
@@ -228,6 +229,10 @@ Reserve enough for the next route as well as the 40 kg service reserve. Bed 14 n
 ### 027 · The carrier and the magnet have separate commitments
 
 **Accepted 2027-01-01.** A saddle opens one order at the magnet works. The foreman, works and carrier use the same timed radio as the truss crews. Release the flight after readback. A seated magnet can receive its pins while the carrier is still flying home. Neither receipt implies the other. Keep the serial with the absolute Ring Eight bay after the front advances. Reconsider the one-winding-per-bay identity when we introduce replacement parts or rejected loads. [Trial and remaining work](plans/7c-magnet-works.md) · [Tests](../test/magnet_works_test.exs)
+
+### 028 · Argosy owns the DT-01 tanker
+
+**Accepted 2027-01-01.** Old Town knows which carriers are home and which pilots need fuel. Argosy owns the tanker, decides whether to send it and accounts for the fuel it loads. Where the ship waits between calls does not change ownership. A future tanker pilot handles its own flight and Unreal confirms physical contact. Keep propulsion fuel, deliverable cargo and station stock separate. A quote moves no fuel and cannot override an existing H02 grant. Revisit dispatch ownership if an independent operator takes over supply. [Capacity study](plans/7c-tender.md) · [Quote and dispatch tests](../test/tender_test.exs)
 
 ## Maintaining this record
 
