@@ -98,6 +98,24 @@ h1 { font: 400 clamp(54px,5vw,82px)/1.03 Georgia,serif; letter-spacing: -.048em;
 .stills button[aria-pressed=true] { box-shadow: 0 0 0 1px var(--amber) }
 .viewer.large, .viewer:fullscreen { position: fixed; inset: 0; z-index: 20; width: 100%; height: 100%; border: 0; border-radius: 0 }
 .viewer.large .plate, .viewer:fullscreen .plate { object-fit: contain }
+
+/* The live vessel. Its panel grows to hold the readings below the model. */
+.viewer.live { height: auto; background: radial-gradient(90% 75% at 50% 46%, #1d252e, #0b0f14 72%) }
+.viewer.live::before { display: none }
+.stills .icon { margin: auto; color: var(--soft) }
+.stills button[aria-pressed=true] .icon { color: var(--amber) }
+.viewhead .look { margin-left: auto; margin-right: 10px; min-height: 33px; padding: 0 12px; border: 1px solid #ffffff40; border-radius: 5px; color: var(--soft) }
+.viewhead .look:hover { color: var(--text); background: #ffffff12 }
+.viewhead .look[aria-pressed=true] { color: var(--amber); border-color: currentColor }
+loom-model {
+  display: block; padding: 0 var(--pad);
+  --loom-stage: clamp(260px,27vw,440px);
+  --loom-font: Inter, sans-serif; --loom-name: 14px; --loom-reading: 28px; --loom-reading-weight: 400;
+  --loom-ink: var(--text); --loom-soft: var(--soft); --loom-dark: #0c1114; --loom-off: #8d9695; --loom-cabin: 17 21 27;
+  --loom-active: var(--blue); --loom-attention: #ffd952; --loom-critical: #ff7a68;
+  --loom-2: 8px; --loom-3: 12px; --loom-settle: cubic-bezier(.2,.8,.2,1); --loom-spring: cubic-bezier(.2,1.2,.4,1);
+}
+.viewer.large loom-model, .viewer:fullscreen loom-model { --loom-stage: calc(100dvh - 330px) }
 .back { padding: 8px 12px; border-radius: 5px; font-size: 13px; white-space: nowrap }
 
 /* Instruments */

@@ -75,7 +75,15 @@
       </section>
       <%= case @live_action do %>
         <% :quay -> %>
-          <.viewer stills={@stills} frame={@frame} />
+          <.viewer stills={@stills} frame={@frame} finished={@finished}>
+            <.argosy
+              world={@world}
+              lanes={@lanes}
+              hold={@hold}
+              tug={@tug}
+              finished={@finished}
+            />
+          </.viewer>
           <.link :if={@tug} patch="/returns" class="panel return-call">Dredger 07 · {@tug.status}
           <span>{if @tug.service == "fueling",
             do: "#{round(@tug.received)} / 12,000 kg",

@@ -27,6 +27,74 @@ defmodule LoomWeb.MissionLiveTest do
     end
   end
 
+  test "without the private model the observation deck opens on its first still" do
+    {:ok, view, _} = live(build_conn(), "/")
+    assert has_element?(view, "#frame-landfall")
+    refute has_element?(view, "loom-model")
+  end
+
+  describe "with the model beside the snapshot" do
+    setup %{tmp_dir: dir} do
+      saved = Application.fetch_env!(:loom, :snapshot)
+      on_exit(fn -> Application.put_env(:loom, :snapshot, saved) end)
+      Application.put_env(:loom, :snapshot, Path.join(dir, "quay.json"))
+      File.mkdir_p!(Path.join(dir, "models"))
+      File.write!(Path.join(dir, "models/argosy.glb"), "glTF")
+      File.write!(Path.join(dir, "models/other.glb"), "private")
+      :ok
+    end
+
+    test "only the named model is served, never its neighbours or the snapshot" do
+      assert build_conn() |> get("/models/argosy.glb") |> response(200) == "glTF"
+
+      for path <- ["/models/other.glb", "/models/quay.json", "/models/..%2fquay.json"] do
+        status =
+          try do
+            get(build_conn(), path).status
+          rescue
+            error -> Plug.Exception.status(error)
+          end
+
+        assert status in [400, 404]
+      end
+    end
+
+    test "the model reads the same hangars and propellant as the quay, and only reads" do
+      :sys.replace_state(Loom.Watch, fn state ->
+        [first | rest] = Enum.map(state.world.skiffs, &%{&1 | activity: %Loom.MailRun{}})
+
+        visit = %Loom.Refueling{
+          request: %Loom.Refueling.Request{requested_at: 0},
+          phase: :approaching,
+          reservation: %Loom.Refueling.Reservation{hangar_id: 4}
+        }
+
+        put_in(state.world.skiffs, [%{first | activity: visit} | rest])
+      end)
+
+      before = Loom.Watch.read()
+      {:ok, view, _} = live(build_conn(), "/")
+      assert has_element?(view, "#live-h4[note='Skiff 01 · Approach']")
+      refute has_element?(view, "#live-h4[value]")
+      assert has_element?(view, "#live-h5[note=Available]")
+      kg = trunc(before.argosy.gauge.fuel_kg)
+      assert has_element?(view, "#live-propellant[value='#{kg}']")
+      assert Loom.Watch.read() == before
+    end
+
+    test "the finish and the stills belong to one viewer" do
+      {:ok, viewer, _} = live(build_conn(), "/")
+      {:ok, other, _} = live(build_conn(), "/")
+      viewer |> element("#finish") |> render_click()
+      assert has_element?(viewer, "loom-model[look=solid]")
+      assert has_element?(other, "loom-model[look=light]")
+      render_click(viewer, :frame, %{"index" => "1"})
+      assert has_element?(viewer, "#frame-landfall")
+      refute has_element?(viewer, "loom-model")
+      assert has_element?(other, "loom-model")
+    end
+  end
+
   test "the replay deep link serves the recording even before LiveView connects" do
     page = build_conn() |> get("/ashgrove?view=pickup") |> html_response(200)
     assert page =~ ~s(id="ring-film")

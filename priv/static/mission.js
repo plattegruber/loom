@@ -67,6 +67,7 @@ const Gallery = {
       }
     }
     this.updateSize = active => {
+      this.active = active
       this.el.classList.toggle("large", active)
       button.setAttribute("aria-pressed", String(active))
       button.title = active ? "Exit expanded view" : "Expand observation deck"
@@ -86,10 +87,17 @@ const Gallery = {
     document.addEventListener("fullscreenchange", this.fullscreen)
     this.el.addEventListener("keydown", this.keyboard)
   },
+  // Live readings patch the deck every second. Keep the size this viewer chose.
+  updated() { this.updateSize(!!this.active) },
   destroyed() {
     document.removeEventListener("fullscreenchange", this.fullscreen)
     this.el.removeEventListener("keydown", this.keyboard)
   }
+}
+
+// The model and its renderer are large. Fetch them only for a deck that shows the vessel.
+const Vessel = {
+  mounted() { import("/ui/loom-model.js").catch(console.error) }
 }
 
 // Observations from the 30 fps pickup film. Playback is local to this viewer.
@@ -127,6 +135,6 @@ const RingReplay = {
 const token = document.querySelector('meta[name="csrf-token"]').content
 const live = new window.LiveView.LiveSocket("/live", window.Phoenix.Socket, {
   params: {_csrf_token: token},
-  hooks: {Radio, Gallery, RingReplay, RouteChart: window.RouteChart}
+  hooks: {Radio, Gallery, Vessel, RingReplay, RouteChart: window.RouteChart}
 })
 live.connect()

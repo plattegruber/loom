@@ -3,6 +3,7 @@ defmodule LoomWeb.Instruments do
   use Phoenix.Component
   defp fuel_kg(vehicle), do: Loom.Mass.to_kg(Loom.Vehicle.fuel(vehicle))
   alias Loom.Radio
+  alias LoomWeb.ArgosyModel
   defp tuned("calls"), do: [Radio.calls()]
   defp tuned("tower"), do: [Radio.tower()]
   defp tuned("both"), do: [Radio.calls(), Radio.tower()]
@@ -139,6 +140,7 @@ defmodule LoomWeb.Instruments do
     "plot" => "M3 19h18 M3 14l6-6 4 4 7-8 M15 4h5v5",
     "ring" => "M12 2a10 10 0 1 0 10 10M12 6a6 6 0 1 0 6 6M12 2v4M18 12h4M2 12h4M12 18v4",
     "expand" => "M3 9V4h6m6 0h6v5m0 6v5h-6m-6 0H3v-5",
+    "model" => "M12 2 21 7v10l-9 5-9-5V7z M3 7l9 5 9-5 M12 12v10",
     "close" => "M5 5l14 14M5 19 19 5",
     "antenna" =>
       "M9 15 12 8l3 7m-8 5h10m-5-5v5M6 4a8 8 0 0 0 0 11M18 4a8 8 0 0 1 0 11M8.5 7a4 4 0 0 0 0 5M15.5 7a4 4 0 0 1 0 5",
