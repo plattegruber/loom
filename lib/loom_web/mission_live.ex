@@ -103,7 +103,6 @@ defmodule LoomWeb.MissionLive do
     note =
       case result do
         {:ok, visit} -> "#{visit} inbound · R in Unreal to cycle ships"
-        :full -> "All four approach lanes are in use."
         :offline -> "Flight host offline."
         :busy -> "No safe approach. Try again."
       end

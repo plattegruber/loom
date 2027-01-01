@@ -41,25 +41,36 @@
         aria-label="Dredger approaches"
       >
         <div class="approach-head">
-          <.link patch="/returns">Approach lanes
-          <span>{length(@incoming)} / {Loom.Inbound.capacity()}</span></.link>
+          <.link patch="/returns">Dredger traffic <span>{length(@incoming)} inbound</span></.link>
           <button
             type="button"
             id="pop-dredger"
             phx-click="pop_dredger"
             phx-disable-with="Calling…"
-            disabled={is_nil(@flight) or length(@incoming) >= Loom.Inbound.capacity()}
+            disabled={is_nil(@flight)}
           >Pop in a Dredger</button>
         </div>
         <small :if={@arrival_note} role="status">{@arrival_note}</small>
-        <div :for={d <- @incoming} id={"arrival-#{d.visit}"} class="inbound-row">
-          <strong>{d.visit}</strong>
-          <span>{d.ice}</span>
-          <span>{cond do
-            !d.physics -> "Flight held"
-            d.ready -> "Waiting for stern"
-            true -> "#{Float.round(d.range / 1000, 2)} km to gate · #{round(d.speed)} m/s"
-          end}</span>
+        <div
+          :if={@incoming != []}
+          class="arrival-list"
+          tabindex="0"
+          aria-label="Incoming Dredgers in arrival order"
+        >
+          <div
+            :for={{d, place} <- Enum.with_index(@incoming, 1)}
+            id={"arrival-#{d.visit}"}
+            class="inbound-row"
+          >
+            <strong>{place} · {d.visit}</strong>
+            <span>Gate {d.slot + 1} · {Float.round(Enum.at(d.gate, 1) / 1000, 2)} km</span>
+            <span>{d.ice}</span>
+            <span>{cond do
+              !d.physics -> "Flight held"
+              d.ready -> "Waiting for stern"
+              true -> "#{Float.round(d.range / 1000, 2)} km to gate · #{round(d.speed)} m/s"
+            end}</span>
+          </div>
         </div>
       </section>
       <%= case @live_action do %>

@@ -569,3 +569,4 @@ article:first-child p { color:var(--text) }
 .approach-head button:disabled {opacity:.5;cursor:default}
 .inbound-row,.inbound small {color:var(--soft);font:12px var(--mono)}
 .inbound-row {border-top:1px solid #ffffff18;padding-top:10px}
+.arrival-list{max-height:min(31vh,20rem);overflow-y:auto;display:grid;gap:10px;padding-right:6px;scrollbar-color:var(--soft) transparent}
