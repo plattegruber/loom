@@ -177,8 +177,8 @@ defmodule Loom.Watch do
     end
   end
 
-  def handle_call(:install_works, _, %{physical: true} = state) do
-    {:reply, :ok, commit(state, Loom.Maintenance.install(state.world))}
+  def handle_call(:close_proof_rack, _, %{physical: true} = state) do
+    {:reply, :ok, commit(state, Loom.Maintenance.decommission(state.world))}
   end
 
   def handle_call({:works, k, tag, m, entities}, _, %{physical: true} = state) do

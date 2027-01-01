@@ -87,3 +87,11 @@ On acceptance, persist part identity, bay address, joined end and receipt. One c
 Use the measured adjacent assembly transform, rotating the truss centre as well as its frame. The neighbour translation is relative to the seated magnet datum. Adding it directly to the truss centre would miss the joint. Test one seam before extrapolating around the ring. The truss envelope includes interlocking hardware, so two adjacent bounding boxes intentionally overlap. Check the actual mating surfaces, moving pin sweep, carrier clearance and exhaust paths before flight.
 
 Run `node scripts/check_b1.cjs "<Ashgrove studio directory>"` from the repo to verify the asset hashes, all eight contact transforms, bounds across authored poses and the native neighbour transform against the checked-in data. This offline check complements the flight trial. Mass properties, latching under load and runtime collision still need validation.
+
+## After commissioning
+
+The unified watch retires the Argosy load rack and service-deck exercise. Retain the old vehicle ledgers and receipts, close any fixture berth claims and remove only their inactive ActorSync proxies. The Welder now works the receiving truss through the Ring Eight foreman's grant (lane 19). The ledger from the Argosy exercise is historical. It does not measure the new crew's burn.
+
+A DT-01 bank attaches to a reusable lifting frame. Its telescoping grapple contacts the delivered part and withdraws after fitting. The frame returns to Old Town with the drones. Neither the frame nor its drones become part of the installed pitch. The original B1 commissioning bank leaves the view after withdrawal.
+
+Advancing the working window preserves geometry. Beyond it, Unreal reuses the installed kit at the surveyed pitch transform with distance-based detail and the same spacing for chillers, districts and docks. The two starting spans use that same kit. This rendering choice must never generate an installation receipt.

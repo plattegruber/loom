@@ -39,6 +39,27 @@ defmodule Loom.Maintenance do
   def member?(a), do: drone?(a) and a["step"] in ~w(transit engage retreat rest)
   defp lane(a), do: if(a["step"] in (@inbound ++ @outbound ++ ["pump"]), do: bay(a["id"]))
 
+  @doc """
+  Close the commissioning exercise once. Keep metered burn, transfers and
+  signed receipts. The ring foreman now owns the seam and freight work.
+  """
+  def decommission(w) do
+    Enum.reduce(w.maintenance, w, fn
+      {_, %{"step" => "retired"}}, state ->
+        state
+
+      {_, a}, state ->
+        closed =
+          a
+          |> Map.drop(["holding"])
+          |> Map.merge(%{"next" => nil, "requested" => nil, "pump" => nil})
+
+        move(state, closed, "retired", w.at)
+    end)
+  end
+
+  def job(%{"step" => "retired"}), do: "Commissioning log"
+
   def job(a) do
     n = rem(a["jobs"], 2)
 
@@ -316,7 +337,7 @@ defmodule Loom.Maintenance do
         (not drone?(a) or a["step"] != "engage" or
            a["main_g"] - (a["signed_main_g"] || 0) >= 1341)
 
-    if loaded && tag(a) == tag && aligned?(a, m) &&
+    if loaded && a["step"] != "retired" && tag(a) == tag && aligned?(a, m) &&
          norm2(Enum.zip_with(m["p"], goal(a), &-/2)) < 0.04 * 0.04 &&
          norm2(m["v"]) < 0.015 * 0.015 && norm2(m["w"]) < 0.0001 do
       case a["step"] do

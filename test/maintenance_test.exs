@@ -15,6 +15,21 @@ defmodule Loom.MaintenanceTest do
     Maintenance.install(%{w | skiffs: skiffs})
   end
 
+  test "closing the test rack frees the bays without erasing fuel history or accepting late work" do
+    w = base()
+    k = "welder-01"
+    old = w.maintenance[k]
+    busy = Maintenance.assign(w, k)
+    assert Maintenance.customers(busy) != []
+    closed = Maintenance.decommission(busy)
+    assert Maintenance.customers(closed) == []
+    assert closed.maintenance[k]["vehicle"] == old["vehicle"]
+    assert closed.argosy == busy.argosy
+    assert closed == Maintenance.decommission(closed)
+    assert closed == Maintenance.advance(closed, 10_000)
+    assert :hold == Maintenance.confirm(closed, k, Maintenance.tag(old), motion(old), 10_001)
+  end
+
   defp motion(a), do: Map.put(Maintenance.initial(a, 0)["motion"], "p", Maintenance.goal(a))
 
   defp arrive(w, k, t) do

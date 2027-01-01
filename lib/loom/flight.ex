@@ -414,19 +414,7 @@ defmodule Loom.Flight do
         Process.send_after(self(), :arrival_draw, Loom.Inbound.interval())
         Loom.Chart.start()
 
-        unless System.get_env("LOOM_MAIL_ONLY") == "1" do
-          :ok = GenServer.call(Watch, :install_works)
-          state = ActorSync.status(Loom.Sync)
-
-          for {k, a} <- Watch.read().maintenance, !Map.has_key?(state.entities, k) do
-            :ok =
-              ActorSync.put(
-                Loom.Sync,
-                Loom.Maintenance.initial(a, System.system_time(:millisecond))
-              )
-          end
-        end
-
+        :ok = GenServer.call(Watch, :close_proof_rack)
         send(self(), :publish)
         {:ok, %{}}
       )
@@ -460,10 +448,13 @@ defmodule Loom.Flight do
 
     now = Map.new(w.skiffs, fn s -> {id(s.id), fields(s, w)} end)
 
-    now =
-      Enum.reduce(w.maintenance, now, fn {k, a}, acc ->
-        Map.put(acc, k, Loom.Maintenance.fields(a))
-      end)
+    # Only release a proof-rack proxy after its physics grant has ended.
+    # The ledger stays in the watch. Ring Eight uses its own workfront grant.
+    for k <- Loom.Maintenance.keys(),
+        state.owners[k] == :host,
+        match?(%{"type" => "works"}, state.entities[k]) do
+      ActorSync.delete(Loom.Sync, k)
+    end
 
     # The register survives a crash between a stock write and publication.
     # Rebuild the mirror from the committed amount, never from a timer in UE.

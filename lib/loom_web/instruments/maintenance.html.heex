@@ -1,17 +1,18 @@
 <% crew = @world.maintenance %>
+<% archived = Enum.all?(crew, fn {_, a} -> a["step"] == "retired" end) %>
 <section class="panel works" id="maintenance">
   <header>
     <div class="eyebrow">Argosy &nbsp; / &nbsp; Service deck</div>
-    <h1>Maintenance</h1>
-    <p :if={crew == %{}}>Waiting for the maintenance crew.</p>
-    <p :if={crew != %{}}>
-      {Enum.count(crew, fn {_, a} -> Loom.Maintenance.member?(a) end)} of 3 drones on the proof team ·
-      <.link patch="/">Hangar register&nbsp;→</.link>
+    <h1>{if archived, do: "Commissioning log", else: "Service deck"}</h1>
+    <p :if={!archived}>
+      {Enum.count(crew, fn {_, a} -> Loom.Maintenance.member?(a) end)} of 3 drones on the proof team
     </p>
+    <p>
+      The Argosy test rack has been dismantled. The Welder joins the DT-01 crews on Ring Eight.
+    </p>
+    <.link patch="/ashgrove">Follow construction at Ashgrove →</.link>
   </header>
-  <p>
-    The Welder repairs the rack seams. Each DT-01 locks onto a pad and loads the joint with its main engine. One drone at a time can leave for fuel.
-  </p>
+  <p :if={archived && crew != %{}}>Final readings from the service deck</p>
 </section>
 <div class="crew-grid">
   <section
@@ -24,11 +25,16 @@
     <% maxkg = Loom.Maintenance.capacity(k) %>
     <% bay = Loom.Maintenance.bay(k) %>
     <div class="metric">
-      <b>{customer(k)}</b><span>{if @owners[k] == :physics, do: "Unreal", else: "Flight held"}</span>
+      <b>{customer(k)}</b><span>{if a["step"] == "retired",
+        do: "Archived",
+        else: if(@owners[k] == :physics, do: "Unreal", else: "Flight held")}</span>
     </div>
     <h2>{Loom.Maintenance.job(a)}</h2>
     <p class="crew-task">
       {case a["step"] do
+        "retired" ->
+          "Proof fixture removed"
+
         "engage" ->
           if bay == 1, do: "Approach and weld", else: "Approach, lock and proof load"
 
@@ -85,7 +91,9 @@
       )} kg burned</span>
     </div>
     <div :if={bay == 2} class="crew-stat">
-      <span>{if Loom.Maintenance.member?(a), do: "Proof team", else: "Detached for fuel"}</span><span>{number(
+      <span>{if a["step"] == "retired",
+        do: "Proof burns",
+        else: if(Loom.Maintenance.member?(a), do: "Proof team", else: "Detached for fuel")}</span><span>{number(
         Loom.Propellant.kg(a["main_g"])
       )} kg under load</span>
     </div>

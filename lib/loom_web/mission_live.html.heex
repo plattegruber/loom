@@ -98,8 +98,8 @@
           >
             Argosy refinery <span>{plant_status(@world)} →</span>
           </.link>
-          <.link :if={map_size(@world.maintenance) > 0} class="panel return-call" patch="/works">Maintenance
-          <span>Welder and proof team →</span></.link>
+          <.link :if={map_size(@world.maintenance) > 0} class="panel return-call" patch="/works">Service deck
+          <span>Commissioning log →</span></.link>
           <.register lanes={@lanes} now={@now} />
           <.queue queue={@queue} hold={@hold} now={@now} />
         <% :radio -> %>
