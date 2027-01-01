@@ -1,7 +1,7 @@
 defmodule Loom.YardPacket do
   @moduledoc """
   Compact Unreal freight checkpoint. One ActorSync value covers the 27 pilots,
-  six pickup cursors with 48 individual meters and a relief flight. Expand at
+  six truss cursors, 56 individual meters and a relief flight. Expand at
   the boundary so the same receipt and authority checks apply after a restart.
   """
   @digits "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_"
@@ -39,6 +39,13 @@ defmodule Loom.YardPacket do
     "T,#{n(l)},#{n(id)},#{n(p) - 24},#{n(t)},#{n(m)};M,#{n(p) - 24}," <> Enum.join(meters, ",")
   end
 
-  defp row(<<tag, _::binary>>) when tag in [?C, ?X], do: raise(ArgumentError)
+  # Keep OT_pack separate. A truss and a magnet can check in from the
+  # same pitch before the truss crew has finished refuelling.
+  defp row(<<"Y", p::binary-size(2), fuel::binary-size(24)>>) do
+    meters = for <<g::binary-size(3) <- fuel>>, do: n(g)
+    "N,#{n(p) - 24}," <> Enum.join(meters, ",")
+  end
+
+  defp row(<<tag, _::binary>>) when tag in [?C, ?X, ?Y], do: raise(ArgumentError)
   defp row(other), do: other
 end

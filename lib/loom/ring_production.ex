@@ -143,6 +143,15 @@ defmodule Loom.RingProduction do
   defp phase(k, {_, _, stage, _, _, _}) when k in [0, 1, 6, 11] and stage < 9, do: name(k)
   defp phase(_, {_, _, stage, _, _, _}), do: Enum.at(@stages, stage)
 
+  defp visiting?(v, i, k) when is_binary(v) and k in [-1, 5] do
+    case String.split(v, ",") do
+      ["V", slot, id, _, _] -> slot == to_string(i) and String.starts_with?(id, "817") == (k == 5)
+      _ -> false
+    end
+  end
+
+  defp visiting?(_, _, _), do: false
+
   defp service_label(v) do
     case String.split(v, ",") do
       ["V", _, id, mode, _] ->
@@ -153,7 +162,7 @@ defmodule Loom.RingProduction do
             "approaching" -> "Approaching the fuel arm"
             "fueling" -> "Taking propellant at H02"
             "departing" -> "Clearing the berth"
-            "returning" -> "Returning to the truss team"
+            "returning" -> "Returning to the carrier"
             _ -> "On propellant duty"
           end
 
@@ -183,7 +192,13 @@ defmodule Loom.RingProduction do
     line =
       if confirmed do
         {line, rows} = TrussTraffic.observe(line, progress, evidence, now, visit)
-        accept(line, rows, now)
+
+        line =
+          if String.starts_with?(progress, "F2|D,6;D,7;"),
+            do: Map.put(line, :magnet_meters, true),
+            else: line
+
+        accept(line, Loom.MagnetWorks.gate(line, rows, progress, visit), now)
       else
         line
       end
@@ -226,10 +241,10 @@ defmodule Loom.RingProduction do
            site: site(k),
            stage:
              cond do
-               is_binary(visit) and String.starts_with?(visit, "V,#{i},") and k == -1 ->
+               visiting?(visit, i, k) ->
                  service_label(visit)
 
-               k == -1 and is_binary(visit) and match?({_, -1, 14, 0, 0, _}, result) ->
+               k in [-1, 5] and is_binary(visit) and match?({_, _, 14, 0, 0, _}, result) ->
                  "Home · waiting for the H02 service route"
 
                job != nil and job.stage not in [:outbound, :installed] ->

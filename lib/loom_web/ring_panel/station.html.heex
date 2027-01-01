@@ -142,7 +142,7 @@
       </aside>
     </div>
   <% @ring -> %>
-    <.front line={@ring.line} bay={@bay} ring={@ring} />
+    <.front line={@ring.line} bay={@bay} ring={@ring} world={assigns[:world]} />
   <% true -> %>
     <section class="panel r-inner">
       <h2>Workfront unavailable</h2><p>Waiting for a current construction survey.</p>

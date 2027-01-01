@@ -89,4 +89,106 @@ defmodule Loom.MagnetWorksTest do
     assert updated.magnets.packs[18].home_at == nil
     assert step(updated, 4, "+3,18,5,14,0,0,1111").magnets.packs[18].home_at == 4
   end
+
+  @tag :tmp_dir
+  test "one bay, two carriers, one H02 route and two independent settlements", %{tmp_dir: dir} do
+    alias Loom.{Universe, Argosy, Mass, RimDrone, RimVisit, Vehicle, Snapshot, MagnetWorks}
+
+    drones =
+      Map.new(1..8, fn n ->
+        {8170 + n, RimDrone.new(7, n, Mass.kg(if(n == 1, do: 74, else: 110)))}
+      end)
+
+    w = %Universe{at: 100, argosy: Argosy.new(100), skiffs: [], rim_drones: drones}
+    loads = List.duplicate(Mass.kg(16), 8)
+    magnet = {12, {:magnet, 1}, {loads, nil}}
+    truss = {12, 18, {List.duplicate(Mass.kg(25), 8), nil}}
+    {w, {:accounted, [], tag}} = RimVisit.arrivals(w, [magnet, truss], 100)
+    assert w.relief.active == 8111
+    assert w.rim_drones[8171].state == :seeking
+    assert Vehicle.fuel(w.rim_drones[8171].vehicle) == Mass.kg(58)
+    assert {w, {:accounted, [], tag}} == RimVisit.arrivals(w, [truss, magnet], 101)
+    rows = %{3 => {12, 5, 14, 0, 0, 128_000}}
+    line = %{runs: %{3 => {12, 5}}, magnet_meters: true}
+    assert MagnetWorks.gate(line, rows, "", {:accounted, [12], nil}) == %{}
+    assert MagnetWorks.gate(line, rows, "", {:accounted, [{:magnet, 12}], nil}) == rows
+    assert MagnetWorks.gate(line, rows, "", nil) == %{}
+    {w, {:accounted, [], _}} = RimVisit.arrivals(%{w | relief: nil}, [magnet], 101)
+    assert w.relief.active == 8171
+    path = Path.join(dir, "holding")
+    Snapshot.save!(path, w)
+    w = Snapshot.load!(path, 101)
+    assert w.relief.bed == {:magnet, 1}
+    assert w.rim_drones[8171].duty == 1
+    assert Vehicle.fuel(w.rim_drones[8171].vehicle) == Mass.kg(58)
+    assert w.relief.active == 8171
+    l = start()
+    {_, view} = observe(l, 3, "", :physics)
+    html = render_component(&LoomWeb.RingPanel.front/1, line: view, bay: 12, ring: nil, world: w)
+    assert html =~ "4 waiting at home"
+    assert html =~ "0 at H02"
+    assert html =~ "8171"
+  end
+
+  test "all 56 meters fit with every pilot, the H02 checkpoint and the new station marker" do
+    alias Loom.{YardPacket, RimVisit, Mass}
+    c = "C10a0B0DurpzdW99y00iEq;"
+    x = "X10a01KFY34qM4qM4qM4qM6FB6FC6FY6FZ;"
+    y = "Y0a" <> String.duplicate("001", 8) <> ";"
+    # Generous upper bounds on all fields, including a leg snapshot.
+    r =
+      "R,2000,8178,16,110000,-999999999,-999999999,-999999999,10000,1000000,1000,14000:29000:2/16/999999999999/-999999999/3141592654/-999999999/110000000"
+
+    wire = "F2|D,6;D,7;" <> String.duplicate(c, 27) <> String.duplicate(x, 6) <> y <> r
+    assert byte_size(wire) <= 1024
+    text = YardPacket.expand(wire)
+    assert String.contains?(text, "N,12,1,1,1,1,1,1,1,1")
+    assert RimVisit.evidence(text, 12, {:magnet, 1}) == {List.duplicate(Mass.grams(1), 8), nil}
+    assert RimVisit.evidence(text, 12) == nil
+    assert YardPacket.expand("F2|D,6;Y0a000") == nil
+  end
+
+  test "each returning pilot needs its own OT_pack mount, and the next bay can be earlier" do
+    alias Loom.{Universe, Argosy, Mass, RimDrone, RimVisit, Vehicle}
+
+    for j <- 0..7 do
+      id = 8171 + j
+
+      roster =
+        Map.new(1..8, fn n ->
+          {8170 + n, RimDrone.new(7, n, Mass.kg(110))}
+        end)
+
+      d = %{roster[id] | state: :returning, requested_at: 12, duty: 1}
+      r = %RimVisit{pitch: 16, bed: {:magnet, 1}, active: id}
+
+      w = %Universe{
+        at: 100,
+        argosy: Argosy.new(100),
+        skiffs: [],
+        rim_drones: Map.put(roster, id, d),
+        relief: r
+      }
+
+      pos = [
+        Enum.at([-3109, -3109, -3091, -3091], rem(j, 4)),
+        if(j < 4, do: -126_164.454, else: -126_159.104),
+        if(rem(j, 2) == 0, do: -30179.478, else: -30168.478)
+      ]
+
+      loads = List.duplicate(Mass.kg(16), 8)
+      pilot = %{id: id, leg: 16, burn: 0, speed: 1, pos: pos}
+      stop = fn sample -> RimVisit.step(w, {16, {:magnet, 1}}, {loads, sample}, 100) end
+      assert {^w, _} = stop.(%{pilot | speed: 2})
+      assert {^w, _} = stop.(%{pilot | pos: List.update_at(pos, 0, &(&1 + 0.04))})
+      assert {^w, _} = stop.(%{pilot | id: 8111})
+      {back, nil} = stop.(pilot)
+      assert back.relief.visits == 1
+      assert back.rim_drones[id].state == :ready
+      {charged, nil} = RimVisit.step(back, {12, {:magnet, 2}}, {loads, nil}, 101)
+      assert charged.rim_drones[id].duty == 2
+      assert Vehicle.fuel(charged.rim_drones[id].vehicle) == Mass.kg(94)
+      assert {^charged, nil} = RimVisit.step(charged, {12, {:magnet, 2}}, {loads, nil}, 102)
+    end
+  end
 end

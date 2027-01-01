@@ -191,16 +191,18 @@ defmodule Loom.RingWatch do
     with :physics <- status.owners[id],
          true <- fields["order"] == Loom.RingProduction.order(line),
          text when is_binary(text) <- Loom.YardPacket.expand(fields["progress"]),
-         homes when homes != [] <- Loom.TrussTraffic.home_reports(line, text) do
+         homes when homes != [] <-
+           Loom.TrussTraffic.home_reports(line, text) ++ Loom.MagnetWorks.home_reports(line, text) do
       reports =
         for {i, bed} <- homes,
-            {loads, _} = packet = Loom.RimVisit.evidence(text, i) || {nil, nil},
+            {loads, _} = packet = Loom.RimVisit.evidence(text, i, bed) || {nil, nil},
             is_list(loads),
             do: {i, bed, packet}
 
       active = Loom.Watch.read().relief
 
-      if active && active.active && not Enum.any?(reports, fn {i, _, _} -> i == active.pitch end) do
+      if active && active.active &&
+           not Enum.any?(reports, fn {i, b, _} -> {i, b} == {active.pitch, active.bed} end) do
         line[:visit]
       else
         GenServer.call(Loom.Watch, {:rim_arrivals, reports})

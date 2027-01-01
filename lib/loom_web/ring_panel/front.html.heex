@@ -12,6 +12,27 @@
 <% enclosed = Enum.count(@line.rows, &(&1.op == 46)) %>
 <div class="r-grid yard">
   <div class="deck">
+    <% fuel = fuel_report(assigns[:world]) %>
+    <section :if={fuel} class="panel" id="yard-fuel">
+      <div class="eyebrow">DT-01 fuel · Old Town ↔ Argosy</div>
+      <h2>{fuel.home} waiting at home · {fuel.at_arm} at H02</h2>
+      <p :if={fuel.active}><strong>DT-01 {fuel.active}</strong> · {fuel.status}</p>
+      <p :if={!fuel.active}>Service route clear</p>
+      <p :if={fuel.home > 0}>
+        Truss crews {fuel.home - fuel.pack_waiting} · Magnet crew {fuel.pack_waiting}
+      </p>
+      <details :if={fuel.packs != []}>
+        <summary>Magnet crew · last reported fuel</summary>
+        <div class="yard-order">
+          <div :for={{id, kg} <- fuel.packs}>
+            <span>DT-01 {id}</span><b>{Float.round(kg, 2)} kg</b>
+          </div>
+        </div>
+        <p>
+          Carriers report all eight meters at home. A drone on the service route reports its own burn.
+        </p>
+      </details>
+    </section>
     <% traffic = @line[:traffic] %>
     <section :if={traffic} class="panel" id="crossing-7a">
       <div class="eyebrow">Old Town · 407.125 MHz</div>

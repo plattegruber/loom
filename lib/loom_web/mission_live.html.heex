@@ -31,7 +31,13 @@
     </div>
   </header>
   <main :if={@live_action == :ashgrove} id="ashgrove">
-    <LoomWeb.RingPanel.station ring={@ring} review={@review} bay={@bay} freight={@freight} />
+    <LoomWeb.RingPanel.station
+      world={@world}
+      ring={@ring}
+      review={@review}
+      bay={@bay}
+      freight={@freight}
+    />
   </main>
   <main :if={@live_action != :ashgrove}>
     <div class="deck">

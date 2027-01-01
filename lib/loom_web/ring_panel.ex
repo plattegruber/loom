@@ -3,6 +3,43 @@ defmodule LoomWeb.RingPanel do
   use Phoenix.Component
   import LoomWeb.Instruments, only: [utc: 1]
 
+  defp fuel_report(nil), do: nil
+
+  defp fuel_report(world) do
+    active = world.relief && world.relief.active
+    roster = world.rim_drones
+    returning = roster[active]
+    home = for {id, d} <- roster, d.state == :seeking and id != active, do: id
+    at_arm = if returning && returning.state in [:fueling, :departing], do: 1, else: 0
+
+    packs =
+      for id <- 8171..8178,
+          d = roster[id],
+          do: {id, Loom.Mass.to_grams(Loom.Vehicle.fuel(d.vehicle)) / 1000}
+
+    status =
+      if returning do
+        case returning.state do
+          :seeking -> "Flying to Argosy"
+          :calling -> "At the holding point"
+          :approaching -> "Approaching H02"
+          :fueling -> "Taking fuel at H02"
+          :departing -> "Clearing H02"
+          :returning -> "Returning to Old Town"
+          _ -> "Awaiting pilot"
+        end
+      end
+
+    %{
+      active: active,
+      status: status,
+      home: length(home),
+      pack_waiting: Enum.count(home, &(&1 in 8171..8178)),
+      at_arm: at_arm,
+      packs: packs
+    }
+  end
+
   @legs %{
     "0" => "Lifting clear",
     "1" => "Crossing to Ring Eight",

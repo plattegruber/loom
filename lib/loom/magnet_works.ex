@@ -146,6 +146,37 @@ defmodule Loom.MagnetWorks do
 
   def reconcile(line, _), do: line
 
+  def home_reports(%{runs: %{3 => {i, 5}}, magnets: %{active: i, packs: packs}} = line, text) do
+    if Map.has_key?(line.receipts, {i, 5}) and
+         Enum.any?(String.split(text, ";"), &String.starts_with?(&1, "+3,#{i},5,14,0,0,")) do
+      [{i, {:magnet, map_size(packs)}}]
+    else
+      []
+    end
+  end
+
+  def home_reports(_, _), do: []
+
+  # Require settlement for new pilots. An inherited route without
+  # per-engine readings keeps its previous commissioning contract.
+  def gate(line, rows, text, visit) do
+    case {line.runs[3], rows[3]} do
+      {{i, 5}, {i, 5, 14, 0, 0, _}} ->
+        settled =
+          case visit do
+            {:accounted, done, _} -> {:magnet, i} in done
+            _ -> false
+          end
+
+        if line[:magnet_meters] && !settled && !("N,#{i},legacy" in String.split(text, ";")),
+          do: Map.delete(rows, 3),
+          else: rows
+
+      _ ->
+        rows
+    end
+  end
+
   def label(:magnet_request), do: "Foreman requesting a winding"
   def label(:magnet_offer), do: "Magnet works calling the carrier"
   def label(:magnet_ack), do: "Waiting for the crew’s readback"

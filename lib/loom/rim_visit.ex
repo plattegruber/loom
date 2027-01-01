@@ -1,6 +1,6 @@
 defmodule Loom.RimVisit do
   @moduledoc """
-  The truss frame hands back eight meters at its home stop. One free-flight
+  Each carrier hands back eight meters at its home stop. One free-flight
   corridor connects the crew to H02. Only the Watch can dispense propellant.
   """
   alias Loom.{Argosy, Mass, Vehicle, Propellant, Pump, QuayRadio, Radio, RimDrone, Universe}
@@ -9,36 +9,47 @@ defmodule Loom.RimVisit do
 
   @type t :: %__MODULE__{
           pitch: integer(),
-          bed: nil | 13..18,
-          active: nil | 8111..8168,
+          bed: nil | 13..18 | {:magnet, pos_integer()},
+          active: nil | 8111..8178,
           pump_at: nil | integer(),
           meter: non_neg_integer(),
           visits: non_neg_integer()
         }
   alias Loom.TrussBeds
+  defp ids({:magnet, _}), do: 8171..8178
   defp ids(nil), do: 8111..8118
   defp ids(bed), do: TrussBeds.ids(bed)
   def encode(nil), do: nil
+  def encode(%{bed: {:magnet, n}} = s), do: %{Map.from_struct(s) | bed: %{magnet: n}}
   def encode(s), do: Map.from_struct(s)
   def restore(nil), do: nil
 
   def restore(%{"pitch" => p, "active" => id, "pump_at" => t, "meter" => g, "visits" => n} = row)
-      when p in -23..2000 and ((id in 8111..8168 and rem(id, 10) in 1..8) or is_nil(id)) and
+      when p in -23..2000 and ((id in 8111..8178 and rem(id, 10) in 1..8) or is_nil(id)) and
              (is_integer(t) or is_nil(t)) and
              is_integer(g) and g >= 0 and is_integer(n) and n >= 0,
       do: checked_restore(Map.get(row, "bed"), p, id, t, g, n)
 
   defp checked_restore(b, p, id, t, g, n) do
-    true = (is_nil(b) or b in 13..18) and (is_nil(id) or id in ids(b))
+    b =
+      case b do
+        %{"magnet" => n} when is_integer(n) and n in 1..2024 -> {:magnet, n}
+        value when is_nil(value) or value in 13..18 -> value
+      end
+
+    true = is_nil(id) or id in ids(b)
     %__MODULE__{bed: b, pitch: p, active: id, pump_at: t, meter: g, visits: n}
   end
 
   # M records carry cumulative per-engine grams, except on the handover
   # from a pre-upgrade flight where only the old team total existed.
-  def evidence(progress, i) do
+  def evidence(progress, i), do: evidence(progress, i, nil)
+
+  def evidence(progress, i, bed) do
+    prefix = if match?({:magnet, _}, bed), do: "N", else: "M"
     rows = String.split(progress, ";")
 
-    with m when is_binary(m) <- Enum.find(rows, &String.starts_with?(&1, "M,#{i},")),
+    with [m] <- Enum.filter(rows, &String.starts_with?(&1, "#{prefix},#{i},")),
          [_, _ | readings] <- String.split(m, ","),
          {:ok, burn} <- unpack(readings) do
       row = Enum.find(rows, "", &String.starts_with?(&1, "R,#{i},"))
@@ -65,7 +76,7 @@ defmodule Loom.RimVisit do
   defp report(["R", _, id, leg, g, x, y, z, v, tip, door, _resume]) do
     case Enum.map([id, leg, g, x, y, z, v, tip, door], &Integer.parse/1) do
       [{id, ""}, {leg, ""}, {burn, ""}, {x, ""}, {y, ""}, {z, ""}, {v, ""}, {tip, ""}, {door, ""}]
-      when id in 8111..8168 and rem(id, 10) in 1..8 and leg in 0..16 and burn in 0..500_000 and
+      when id in 8111..8178 and rem(id, 10) in 1..8 and leg in 0..16 and burn in 0..500_000 and
              v >= 0 and tip >= 0 and
              door in 0..1000 ->
         %{
@@ -92,14 +103,16 @@ defmodule Loom.RimVisit do
   accepted, and a duplicate after a restart cannot debit a second time.
   """
   def arrivals(w, reports, t) do
-    active = if w.relief && w.relief.active, do: w.relief.pitch
-    sorted = Enum.sort_by(reports, fn {i, _, _} -> {i != active, i} end)
+    active = if w.relief && w.relief.active, do: {w.relief.pitch, w.relief.bed}
+    sorted = Enum.sort_by(reports, fn {i, b, _} -> {{i, b} != active, i, b} end)
 
     {w, settled, order} =
       Enum.reduce(sorted, {w, [], nil}, fn {i, bed, {loads, _} = packet}, {acc, done, tag} ->
+        key = if match?({:magnet, _}, bed), do: {:magnet, i}, else: i
+
         case step(acc, {i, bed}, packet, t) do
           {world, nil} ->
-            {world, [i | done], tag}
+            {world, [key | done], tag}
 
           {world, :busy} ->
             # Commit every meter at home even when another pilot owns the
@@ -107,10 +120,10 @@ defmodule Loom.RimVisit do
             first = world.rim_drones[Enum.at(ids(bed), 0)]
 
             candidate =
-              if first && first.duty >= i + 24, do: world, else: land(world, i, loads, bed)
+              if first && first.duty >= duty(i, bed), do: world, else: land(world, i, loads, bed)
 
             world = %{world | rim_drones: candidate.rim_drones}
-            if waiting?(world, bed), do: {world, done, tag}, else: {world, [i | done], tag}
+            if waiting?(world, bed), do: {world, done, tag}, else: {world, [key | done], tag}
 
           {world, new_tag} ->
             {world, done, new_tag}
@@ -126,22 +139,27 @@ defmodule Loom.RimVisit do
         match?(%{state: :seeking}, w.rim_drones[id])
       end)
 
-  def step(w, {i, bed}, {loads, report}, t) when bed in 13..18 do
+  # Magnet orders can serve already surveyed saddles out of pitch order.
+  defp duty(_i, {:magnet, n}), do: n
+  defp duty(i, _), do: i + 24
+
+  def step(w, {i, bed}, {loads, report}, t)
+      when bed in 13..18 or (is_tuple(bed) and elem(bed, 0) == :magnet) do
     first = w.rim_drones[Enum.at(ids(bed), 0)]
 
     cond do
-      w.relief && w.relief.active && w.relief.pitch != i ->
+      w.relief && w.relief.active && {w.relief.pitch, w.relief.bed} != {i, bed} ->
         {w, :busy}
 
       w.relief && w.relief.pitch == i && w.relief.bed == bed ->
         process_at_home(w, i, report, t)
 
-      first && first.duty == i + 24 && waiting?(w, bed) ->
+      first && first.duty == duty(i, bed) && waiting?(w, bed) ->
         # Already charged while queued. Claim the route without another landing.
         visit = %__MODULE__{pitch: i, bed: bed, visits: (w.relief && w.relief.visits) || 0}
         process_at_home(%{w | relief: visit}, i, report, t)
 
-      first && first.duty >= i + 24 ->
+      first && first.duty >= duty(i, bed) ->
         {w, nil}
 
       true ->
@@ -174,8 +192,14 @@ defmodule Loom.RimVisit do
   end
 
   defp land(w, i, loads, bed) do
-    team = if bed, do: TrussBeds.team(bed), else: 1
-    n = i + 24
+    team =
+      case bed do
+        nil -> 1
+        {:magnet, _} -> 7
+        _ -> TrussBeds.team(bed)
+      end
+
+    n = duty(i, bed)
 
     rows =
       for j <- 1..8, into: %{} do
@@ -196,7 +220,7 @@ defmodule Loom.RimVisit do
 
         # Only an empty, released shoe is eligible. No release in transit.
         d =
-          case RimDrone.consider(d, TrussBeds.allowance(bed)) do
+          case RimDrone.consider(d, allowance(bed)) do
             {:ok, decision} -> decision
             _ -> d
           end
@@ -211,6 +235,10 @@ defmodule Loom.RimVisit do
     }
   end
 
+  # A dispatch allowance is a budget, never a replacement for the meters.
+  defp allowance({:magnet, _}), do: Mass.kg(24)
+  defp allowance(b), do: TrussBeds.allowance(b)
+
   defp choose(%{relief: %{active: nil}} = w) do
     case Enum.find(ids(w.relief.bed), &(w.rim_drones[&1].state == :seeking)) do
       nil ->
@@ -221,7 +249,7 @@ defmodule Loom.RimVisit do
         |> Universe.transmit(
           nil,
           Radio.name(id),
-          "Truss secured at Old Town. Leaving for propellant."
+          "Carrier home at Old Town. Leaving for propellant."
         )
     end
   end
@@ -245,6 +273,18 @@ defmodule Loom.RimVisit do
   # Empty carriers return to the parked pickup datum, facing -X.
   # The tank probe is 120 mm behind the shoe's reference point.
   defp mount(%{bed: nil, pitch: p}, id), do: home_seat(p, id)
+
+  # OT_pack faces +Y at the door. Its yoke sits 14 m beyond the
+  # 4.811 m half-depth of the winding. The probe offset is 120 mm.
+  defp mount(%{bed: {:magnet, _}}, id) do
+    j = id - 8171
+
+    [
+      -3100 + if(rem(j, 4) < 2, do: -9, else: 9),
+      -126_180.590 + 18.811 + if(j < 4, do: -2.675, else: 2.675),
+      -30173.978 + if(rem(j, 2) == 0, do: -5.5, else: 5.5)
+    ]
+  end
 
   defp mount(%{bed: b}, id) do
     j = rem(id, 10) - 1
@@ -321,7 +361,7 @@ defmodule Loom.RimVisit do
               relief: %{w.relief | active: nil, meter: 0, visits: w.relief.visits + 1}
           }
           |> leave_quay(id)
-          |> Universe.transmit(nil, Radio.name(id), "Back on the truss team at Old Town.")
+          |> Universe.transmit(nil, Radio.name(id), "Back on the carrier at Old Town.")
         else
           w
         end
