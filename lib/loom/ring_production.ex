@@ -83,7 +83,8 @@ defmodule Loom.RingProduction do
   def order(line) do
     slots = Enum.map_join(span(line), ",", &line.steps[&1])
     work = Enum.map_join(Enum.sort(line.runs), ";", fn {lane, {i, k}} -> "#{lane},#{i},#{k}" end)
-    "F2|#{line.first}|#{slots}|#{work}"
+    extra = if line[:visit], do: ";" <> line.visit, else: ""
+    "F2|#{line.first}|#{slots}|#{work}#{extra}"
   end
 
   defp samples("F2|" <> text) do
@@ -132,8 +133,31 @@ defmodule Loom.RingProduction do
   defp phase(k, {_, _, stage, _, _, _}) when k in [0, 1, 6, 11] and stage < 9, do: name(k)
   defp phase(_, {_, _, stage, _, _, _}), do: Enum.at(@stages, stage)
 
+  defp service_label(v) do
+    case String.split(v, ",") do
+      ["V", _, id, mode, _] ->
+        task =
+          case mode do
+            "seeking" -> "Flying into Argosy radio range"
+            "calling" -> "Waiting for H02 clearance"
+            "approaching" -> "Approaching the fuel arm"
+            "fueling" -> "Taking propellant at H02"
+            "departing" -> "Clearing the berth"
+            "returning" -> "Returning to the truss team"
+            _ -> "On propellant duty"
+          end
+
+        "DT-01 #{id} · #{task}"
+
+      _ ->
+        "Waiting for the truss team"
+    end
+  end
+
   @spec observe(map(), map()) :: {map(), map()}
-  def observe(saved, status) do
+  def observe(saved, status), do: observe(saved, status, nil)
+
+  def observe(saved, status, visit) do
     line = saved |> Map.put_new(:first, -23) |> Map.put_new(:runs, %{})
     id = RingLine.id()
     fields = status.entities[id]["fields"]
@@ -142,9 +166,15 @@ defmodule Loom.RingProduction do
 
     line =
       if online and fields["order"] == order(line),
-        do: accept(line, evidence, div(status.at, 1000)),
+        do:
+          accept(
+            line,
+            if(visit, do: Map.delete(evidence, 1), else: evidence),
+            div(status.at, 1000)
+          ),
         else: line
 
+    line = if visit, do: Map.put(line, :visit, visit), else: Map.delete(line, :visit)
     line = line |> extend() |> assign()
 
     crews =
@@ -161,7 +191,11 @@ defmodule Loom.RingProduction do
            op: k,
            name: name(k),
            site: site(k),
-           stage: phase(k, result),
+           stage:
+             if(lane == 1 and is_binary(visit),
+               do: service_label(visit),
+               else: phase(k, result)
+             ),
            returning: line.steps[i] != k
          }}
       end)

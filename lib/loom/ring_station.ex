@@ -109,7 +109,8 @@ defmodule Loom.RingWatch do
 
     {line, projection} =
       if Map.has_key?(prior.line, :first) do
-        Loom.RingProduction.observe(prior.line, status)
+        visit = service(prior.line, status, sync)
+        Loom.RingProduction.observe(prior.line, status, visit)
       else
         {legacy, view} = Loom.OldTown.observe(prior.line, status, clear)
 
@@ -149,6 +150,30 @@ defmodule Loom.RingWatch do
     Process.send_after(self(), :observe, 200)
     {:noreply, {path, sync, next}}
   end
+
+  # Only a stopped, unloaded frame in the shared universe can surrender a shoe.
+  defp service(line, status, Loom.Sync) do
+    id = RingLine.id()
+    fields = status.entities[id]["fields"]
+
+    with :physics <- status.owners[id],
+         {i, -1} <- get_in(line, [:runs, 1]),
+         true <- Map.has_key?(line.receipts, {i, -1}),
+         true <- fields["order"] == Loom.RingProduction.order(line),
+         text when is_binary(text) <- fields["progress"],
+         true <-
+           Enum.any?(
+             String.split(String.replace_prefix(text, "F2|", ""), ";"),
+             &String.starts_with?(&1, ["+1,#{i},-1,14,0,0,", "1,#{i},-1,14,0,0,"])
+           ),
+         {_, _} = evidence <- Loom.RimVisit.evidence(text, i) do
+      GenServer.call(Loom.Watch, {:rim_visit, i, evidence})
+    else
+      _ -> line[:visit]
+    end
+  end
+
+  defp service(_, _, _), do: nil
 
   @doc "Project one authoritative observation. Used by both the service and workstation."
   @spec sample(Ring.t(), map()) :: {Ring.t(), map()}

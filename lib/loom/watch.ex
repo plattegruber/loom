@@ -191,6 +191,11 @@ defmodule Loom.Watch do
     end
   end
 
+  def handle_call({:rim_visit, pitch, packet}, _from, state) do
+    {w, tag} = Loom.RimVisit.step(state.world, pitch, packet, state.clock.())
+    {:reply, tag, commit(state, w)}
+  end
+
   def handle_call({:works_meters, entities}, _, %{physical: true} = state) do
     w =
       state.world |> Loom.Maintenance.meter(entities) |> Loom.Maintenance.advance(state.clock.())

@@ -58,12 +58,12 @@ defmodule Loom.BerthRegister do
 
   defp drone_visits(w) do
     for {id, d} <- w.rim_drones,
-        d.state in [:calling, :approaching],
+        d.state in [:calling, :approaching, :fueling, :departing],
         commitment <- [Loom.Radio.commitment(w.air, id)],
         commitment != :calling do
       phase =
         case {d.state, commitment} do
-          {:approaching, _} -> :approaching
+          {p, _} when p in [:approaching, :fueling, :departing] -> p
           {:calling, {:held, 2}} -> :reserved
           {:calling, nil} -> :waiting
         end
@@ -77,7 +77,8 @@ defmodule Loom.BerthRegister do
         lanes: [2],
         requested_at: d.requested_at,
         hangar_id: if(phase != :waiting, do: 2),
-        amount: d.vehicle.tank.capacity
+        amount:
+          if(phase == :fueling, do: Vehicle.fuel_needed(d.vehicle), else: d.vehicle.tank.capacity)
       }
     end
   end

@@ -51,6 +51,7 @@ defmodule Loom.Snapshot do
       skiffs: Enum.map(w.skiffs, &encode_ship/1),
       post_a: trays(w.post_a, &encode_payload/1),
       post_b: trays(w.post_b, &encode_payload/1),
+      relief: Loom.RimVisit.encode(w.relief),
       rim_drones: Map.new(w.rim_drones, fn {id, d} -> {id, Loom.RimDrone.encode(d)} end),
       maintenance: trays(w.maintenance, &encode_worker/1),
       stern: a.stern,
@@ -136,6 +137,7 @@ defmodule Loom.Snapshot do
       post_a: trays(w["post_a"] || %{}, &payload/1),
       post_b: trays_b,
       skiffs: Enum.map(w["skiffs"], &decode_ship(&1, trays_b)),
+      relief: Loom.RimVisit.restore(w["relief"]),
       air: Loom.Radio.restore(Map.get(w, "air", %{})),
       radio: Enum.map(w["radio"], &fields!(&1, [:at, :from, :skiff_id, :text])),
       rim_drones:

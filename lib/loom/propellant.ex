@@ -35,6 +35,7 @@ defmodule Loom.Propellant do
       _, acc -> acc
     end)
     |> Loom.Service.pump(t)
+    |> Loom.RimVisit.pump(t)
     |> decide(t)
   end
 

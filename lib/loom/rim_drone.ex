@@ -10,7 +10,15 @@ defmodule Loom.RimDrone do
   @type t :: %__MODULE__{
           id: pos_integer(),
           vehicle: Vehicle.t(),
-          state: :ready | :locked | :seeking | :calling | :approaching,
+          state:
+            :ready
+            | :locked
+            | :seeking
+            | :calling
+            | :approaching
+            | :fueling
+            | :departing
+            | :returning,
           duty: non_neg_integer(),
           next_cost: Mass.t() | nil,
           baseline: Mass.t() | nil,
@@ -117,7 +125,7 @@ defmodule Loom.RimDrone do
   def restore(id, row) when id in 8101..8288 and rem(id, 10) in 1..8 do
     state =
       Enum.find(
-        [:ready, :locked, :seeking, :calling, :approaching],
+        [:ready, :locked, :seeking, :calling, :approaching, :fueling, :departing, :returning],
         &(to_string(&1) == row["state"])
       )
 
@@ -151,13 +159,16 @@ defmodule Loom.RimDrone do
         s when s in [:seeking, :calling, :approaching] ->
           needs
 
+        s when s in [:fueling, :departing, :returning] ->
+          true
+
         _ ->
           false
       end
 
     unless valid and is_integer(row["duty"]) and row["duty"] >= 0 and
              (state == :locked or is_nil(row["baseline"])) and
-             if(state in [:calling, :approaching],
+             if(state in [:calling, :approaching, :fueling, :departing, :returning],
                do: is_integer(row["requested_at"]),
                else: is_nil(row["requested_at"])
              ),

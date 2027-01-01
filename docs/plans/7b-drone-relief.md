@@ -1,5 +1,7 @@
 # 7B · The return to Argosy
 
+## Early calibration
+
 [JetSelect readings](../../test/fixtures/ashgrove_truss.csv) cover one truss flight from Old Town. Each shoe column is cumulative grams. Engagement repeats one free drone’s maneuver eight times. Under lock each main nozzle supplies its own mass flow. Independent rounding can account for four grams across the team.
 
 | Burn | Installed | Back at Old Town |
@@ -12,8 +14,22 @@ The first faster trial used 3,793.940 kg against 880 kg on board. The new trial 
 
 Each DT-01 has 4,390 kg dry mass and 110 kg capacity. Duty numbers guard the meter against repeated messages. Preserve 40 kg when considering the next lift. A job too expensive even on a full tank needs replanning. Argosy’s 10 km service radio cannot reach Old Town. Wait for a measured two-way link. H02 shares one queue with other traffic. Hold a full tank ceiling during approach.
 
-[Tests](../../test/rim_drone_test.exs) cover the burn record, mixed fuel levels, a busy berth, radio range and recovery. The roster is opt-in. The live F2 lanes cannot yet make solo trips.
+[Tests](../../test/rim_drone_test.exs) cover the burn record, mixed fuel levels, a busy berth, radio range and recovery.
 
-## Next flight
+## Commissioned crew
 
-Separate permanent drone identity from the shoe it fills. Bind the roster to ActorSync and checkpoint each nozzle across grant changes. Use FlightWeave for free routing, JetSelect for impulse and only small jets when detached. Measure the service trip before finalizing the reserve. Prove physical H02 contact, 2 kg/s transfer, withdrawal and rejoining before enabling live duty changes.
+The truss frame at 7A has eight persistent operators, DT-01 8111 through 8118. Other factories still use the commissioning timetable. The full crew shares one ActorSync grant. Each member has its own fuel ledger. The next truss is held while any member is away. Other crews keep working.
+
+The initial stock assumption is 83 to 104 kg across eight tanks. The first mission inherited from a build with only a group meter closes on its existing timetable. Those eight individual gauges open at home at 60 to 109 kg. Later missions carry actual readings forward. The measured loaded and empty trip at 16, 4 and 1.8 m/s used 208.874 kg in total. Plan for 30 kg apiece plus a 40 kg bunkering reserve. Only a home receipt can release an operator.
+
+1. Unreal reports cumulative grams for each locked engine. Loom chooses one eligible member at a time for the return corridor.
+2. The operator unlocks and backs four metres clear. FlightWeave guides each leg of the surveyed route. JetSelect's achieved thrust on the sixteen maneuvering jets pays for each turn, burn and stop. The big bell stays offline. There is no general traffic avoidance on this route.
+3. At the holding point inside Argosy's 10 km radio range the pilot calls the quay, waits for H02, and reads back clearance. Skiffs share that berth. The 2 kg/s pump requires a fully open door, a stopped craft under 2 mm/s, a position within 12 mm per axis and less than 12 mm between arm tip and service face.
+4. Loom dispenses from Argosy's actual stock up to 110 kg. A confirmed physical connection continues pumping across downtime. Flight requires Unreal authority. Hold H02 while the arm retracts and until the craft clears the approach at 100 m forward and 61 m up.
+5. Home means the same shoe, within 30 mm on each axis at less than 2 mm/s, after seating and locking. The next low member may then depart. The last return releases the crew for another lift.
+
+The order suffix V carries pitch, member, state and fuel allowance in grams. M in progress carries the eight cumulative meters or the single migration marker. R carries the active member, segment, cumulative burn, physical evidence and pilot checkpoint. Ignore old readings and mismatched identities. The watch retains stock and the pump clock. The foreman retains the open assignment. See [return tests](../../test/rim_visit_test.exs).
+
+## Operational cost
+
+An accelerated local run stopped the host and Unreal during a transfer. The pilot restored at H02, reached 110 kg and returned with 72.677 kg. At live speeds the journey takes hours each way. A serialized corridor can dominate truss throughput. Measure the queue before extending the same arrangement to other factories.
