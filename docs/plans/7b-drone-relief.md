@@ -45,3 +45,11 @@ The [dual-bed watch](7a-ashgrove.md#two-crews-at-7a) retains one shared H02 serv
 ## Operational cost
 
 An accelerated local run stopped the host and Unreal during a transfer. The pilot restored at H02, reached 110 kg and returned with 72.677 kg. At live speeds the journey takes hours each way. A serialized corridor can dominate truss throughput. Measure the queue before extending the same arrangement to other factories.
+
+## 7B endurance, 1 January 2027
+
+The isolated Unreal watch continued a saved shift with 48 truss drones and eight couriers. The six crews installed twelve numbered trusses across two rotations. DT-01 8161 had already completed one service trip. After restart 8111, 8112 and 8113 returned to bed 18 with 81.010, 79.515 and 81.003 kg respectively. The last sample showed 8114 leaving for its own turn. ActorSync reported zero rejected samples. No courier requested H02 during this accelerated interval. The separate [berth test](../../test/rim_drone_test.exs) puts a Skiff in H02 before the drone calls.
+
+The review exposed stale readings on low crews waiting for another crew to finish. The watch now debits all eight meters on the home stop. The waiting crew takes the route later using its recorded duty. A duplicate report cannot charge again.
+
+The [controller endurance test](../../test/truss_endurance_test.exs) drives three waves through six beds, reloads the ledger at each wave and checks every crew can accept its next order. It uses a uniform 25 kg duty and a fixed 60.535 kg service trip, with pump and radio running on the test clock. The test covers 122 service visits and balances total fuel against Argosy’s inventory and the drone meters. Only the first four visits above were observed in Unreal. The rehearsal accelerated pilot integration and left the radio and pump on wall time. It establishes neither real-time throughput nor uninterrupted day-long service.

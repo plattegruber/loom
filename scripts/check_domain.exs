@@ -7,7 +7,7 @@ end
 
 defmodule Loom.DomainCheck do
   @moduledoc false
-  @values ~w(Skiff Mass CargoHold Delivery FuelTank MailRun Payload Vehicle Pump Directive Refueling Radio Ring RingLine OldTown RingProduction TrussDispatch TrussTraffic TrussBeds YardPacket RimDrone)
+  @values ~w(Skiff Mass CargoHold Delivery FuelTank MailRun Payload Vehicle Pump Directive Refueling Radio Ring RingLine OldTown RingProduction TrussDispatch TrussTraffic TrussBeds MagnetWorks YardPacket RimDrone)
   @library [
     Kernel,
     Access,

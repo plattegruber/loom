@@ -31,6 +31,7 @@ Start here when a change crosses Loom, ActorSync, Unreal or a flight library. Th
 | How many live worlds? | One ActorSync world, one Unreal session | Add new sites and work orders to the running universe. Keep isolated demonstrations as tests. See 019. |
 | Who chooses Dredger arrivals? | Loom's expedition pool and Argosy | Independent arrivals, separate holds, one reserved stern. See 020 and 021. |
 | Who advances the line? | Loom commissions cargo from its own factory. Unreal flies the load and operates the receiver. | Only the outer ring accepts jobs. A truss receipt, a finished bay and an operating ring are three separate facts. See decisions 017 and 018. |
+| Who clears a magnet for pickup? | The foreman, magnet works and carrier on the common Old Town radio | Keep the carrier until home. Track the pin receipt independently. See 027. |
 
 ## Accepted decisions
 
@@ -223,6 +224,10 @@ The pump ledger names one visiting drone and its home bed. Reconcile the physica
 **Accepted 2027-01-01.** The six surveyed beds have 48 distinct DT-01s. An eight-member crew can finish a duty while another bed has a member at Argosy. Each reading belongs to its own pitch and seat. Only one free drone at a time owns the H02 route. A conflicting low crew keeps its home stop until that route becomes available. Replayed readings do not spend fuel twice.
 
 Reserve enough for the next route as well as the 40 kg service reserve. Bed 14 needs a higher allowance because of its rail detour. Validate a change in service speed by checking the next accepted load after the return, including pump restarts. A successful docking alone can leave a pilot short of dispatch fuel. Revisit these allowances with new bed locations, vehicles or measured burns. [Six-bed record](plans/7a-ashgrove.md#six-crews-at-7a) · [Tests](../test/truss_traffic_test.exs)
+
+### 027 · The carrier and the magnet have separate commitments
+
+**Accepted 2027-01-01.** A saddle opens one order at the magnet works. The foreman, works and carrier use the same timed radio as the truss crews. Release the flight after readback. A seated magnet can receive its pins while the carrier is still flying home. Neither receipt implies the other. Keep the serial with the absolute Ring Eight bay after the front advances. Reconsider the one-winding-per-bay identity when we introduce replacement parts or rejected loads. [Trial and remaining work](plans/7c-magnet-works.md) · [Tests](../test/magnet_works_test.exs)
 
 ## Maintaining this record
 

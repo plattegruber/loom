@@ -65,6 +65,9 @@ defmodule Loom.RingProduction do
           k == 46 or (k == -1 and is_map(line[:works])) or {i, k} in occupied ->
             runs
 
+          k == 5 and is_map(line[:traffic]) ->
+            runs
+
           k == -1 and Map.get(line.steps, i - 1, 46) == -1 ->
             runs
 
@@ -199,6 +202,8 @@ defmodule Loom.RingProduction do
     line =
       if confirmed, do: TrussTraffic.reconcile(line, progress, now, check), else: line
 
+    line = if confirmed, do: Loom.MagnetWorks.reconcile(line, now), else: line
+    magnets = Loom.MagnetWorks.view(line)
     traffic = TrussTraffic.view(line, now)
 
     truss = TrussDispatch.view(line, now)
@@ -253,11 +258,26 @@ defmodule Loom.RingProduction do
           running: online and task != nil,
           reason:
             cond do
-              not online -> "Waiting for Unreal flight authority."
-              task -> task.stage
-              k == 46 -> "Outer skin complete. Field offline until ring closure."
-              k == -1 and Map.get(line.steps, i - 1) == -1 -> "Waiting for the preceding truss."
-              true -> "Waiting for the next free crew at this works."
+              not online ->
+                "Waiting for Unreal flight authority."
+
+              task ->
+                task.stage
+
+              k == 5 && magnets && magnets.current && magnets.current.pitch == i ->
+                Loom.MagnetWorks.label(magnets.current.stage)
+
+              k == 5 && magnets ->
+                "Waiting for the magnet carrier."
+
+              k == 46 ->
+                "Outer skin complete. Field offline until ring closure."
+
+              k == -1 and Map.get(line.steps, i - 1) == -1 ->
+                "Waiting for the preceding truss."
+
+              true ->
+                "Waiting for the next free crew at this works."
             end
         }
       end)
@@ -269,6 +289,7 @@ defmodule Loom.RingProduction do
 
     {line,
      %{
+       magnets: magnets,
        traffic: traffic,
        truss: truss,
        rows: rows,

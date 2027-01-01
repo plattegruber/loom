@@ -248,6 +248,8 @@ defmodule Loom.TrussTrafficTest do
     assert tag == "V,13,8161,seeking,58000"
     assert world.relief.active == 8161
     assert Vehicle.fuel(world.rim_drones[8111].vehicle) == Mass.kg(85)
+    assert world.rim_drones[8121].state == :seeking
+    assert Vehicle.fuel(world.rim_drones[8121].vehicle) == Mass.kg(58)
 
     assert {world, {:accounted, [14], tag}} ==
              RimVisit.arrivals(world, Enum.reverse(arrivals), 101)

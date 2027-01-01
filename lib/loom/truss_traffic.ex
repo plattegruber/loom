@@ -42,6 +42,7 @@ defmodule Loom.TrussTraffic do
     outbound: "Hauling to Ring Eight",
     installed: "Installed"
   }
+  @names Map.merge(@names, Loom.MagnetWorks.stations())
   defp channel, do: Frequency.khz(407_125)
   defp rx(id), do: Receiver.tune(id, [channel()])
 
@@ -99,10 +100,16 @@ defmodule Loom.TrussTraffic do
     end
   end
 
-  defp listen(d, t) do
+  defp listen({d, m} = pair, t) do
     case Radio.take_due(d.air, t) do
-      :idle -> d
-      {_at, batch, air} -> Enum.reduce(batch, %{d | air: air}, &deliver/2) |> listen(t)
+      :idle ->
+        pair
+
+      {_at, batch, air} ->
+        Enum.reduce(batch, {%{d | air: air}, m}, fn tx, {desk, book} ->
+          Loom.MagnetWorks.deliver(tx, {deliver(tx, desk), book})
+        end)
+        |> listen(t)
     end
   end
 
@@ -189,7 +196,9 @@ defmodule Loom.TrussTraffic do
         {updated, if(valid, do: rs, else: Map.delete(rs, j.lane))}
       end)
 
-    {%{line | traffic: d |> listen(t) |> authorize(t)}, rows}
+    {d, m} = listen({d, line[:magnets]}, t)
+    line = if m, do: Map.put(line, :magnets, m), else: line
+    {%{line | traffic: authorize(d, t)}, rows}
   end
 
   def observe(%{traffic: _} = line, _, rows, _, _), do: {line, Map.drop(rows, @lanes)}
@@ -271,7 +280,7 @@ defmodule Loom.TrussTraffic do
       lanes = if six, do: @lanes, else: [1, 22]
 
       line =
-        if six and map_size(line.traffic.air.links) != map_size(@names) do
+        if map_size(line.traffic.air.links) != map_size(@names) do
           put_in(line.traffic.air, Radio.survey(line.traffic.air, @names))
         else
           line

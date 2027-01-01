@@ -45,6 +45,36 @@
       <div class="eyebrow">Last calls</div>
       <p :for={{sender, words} <- traffic.calls}><strong>{sender}</strong> {words}</p>
     </section>
+    <% works = @line[:magnets] %>
+    <section :if={works} class="panel" id="magnet-dispatch">
+      <div class="eyebrow">Old Town · Magnet works</div>
+      <%= if works.current do %>
+        <% current = works.current %>
+        <h2>
+          <.link patch={"/ashgrove?bay=#{current.serial}"}>M8-{number(current.serial)} → Bay {number(
+            current.serial
+          )}</.link>
+        </h2>
+        <p>
+          {cond do
+            !@line.online -> "Waiting for Unreal to resume"
+            current.stage in [:flight, :returning] && crews[3] -> crews[3].stage
+            true -> Loom.MagnetWorks.label(current.stage)
+          end}
+        </p>
+      <% else %>
+        <h2>Magnet carrier home</h2>
+        <p>
+          {if @line.online,
+            do: "Waiting for the next saddle",
+            else: "Waiting for flight authority"}
+        </p>
+      <% end %>
+      <p :if={works.waiting != []}>Saddles ready at {Enum.join(works.waiting, ", ")}</p>
+      <p :if={works.awaiting != []}>
+        Seated, awaiting retainers at {Enum.join(works.awaiting, ", ")}
+      </p>
+    </section>
     <% job = @line[:truss] %>
     <section :if={job} class="panel">
       <div class="eyebrow">
@@ -168,6 +198,22 @@
     <section class="panel r-inner" id="yard-detail">
       <h2>Bay {number(bay + 24)} <span>{number(max(0, selected.op - 17))} / 29 trays</span></h2>
       <h3>{selected.name}</h3>
+      <% pack = if works, do: works.packs[bay] %>
+      <p :if={pack} id="magnet-record">
+        <strong>Magnet M8-{number(pack.serial)}</strong>
+        · {case pack.source do
+          :receipt -> "Saddle accepted"
+          :survey -> "Existing saddle"
+          :inherited -> "Order already in progress at upgrade"
+        end}
+        <br />
+        {cond do
+          pack.secured_at -> "Retainers secured"
+          pack.seated_at -> "Seated, awaiting retainers"
+          true -> Loom.MagnetWorks.label(pack.stage)
+        end}
+        <span :if={pack.home_at}> · Carrier home</span>
+      </p>
       <p :if={selected.site} class="r-note">
         Old Town · {String.replace_prefix(selected.site, "OT_", "") |> String.capitalize()} works
         · Order {1 + Enum.find_index(@line.queues[selected.site], fn {i, _} -> i == bay end)} of {length(

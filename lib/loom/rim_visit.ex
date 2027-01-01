@@ -102,17 +102,15 @@ defmodule Loom.RimVisit do
             {world, [i | done], tag}
 
           {world, :busy} ->
-            # Preview the ledger without displacing the pilot at Argosy.
+            # Commit every meter at home even when another pilot owns the
+            # route. A waiting crew keeps its pitch in the foreman's book.
             first = world.rim_drones[Enum.at(ids(bed), 0)]
 
             candidate =
               if first && first.duty >= i + 24, do: world, else: land(world, i, loads, bed)
 
-            if Enum.all?(ids(bed), fn id -> match?(%{state: :ready}, candidate.rim_drones[id]) end) do
-              {%{world | rim_drones: candidate.rim_drones}, [i | done], tag}
-            else
-              {world, done, tag}
-            end
+            world = %{world | rim_drones: candidate.rim_drones}
+            if waiting?(world, bed), do: {world, done, tag}, else: {world, [i | done], tag}
 
           {world, new_tag} ->
             {world, done, new_tag}
@@ -122,14 +120,32 @@ defmodule Loom.RimVisit do
     {w, {:accounted, settled, order}}
   end
 
+  defp waiting?(w, bed),
+    do:
+      Enum.any?(ids(bed), fn id ->
+        match?(%{state: :seeking}, w.rim_drones[id])
+      end)
+
   def step(w, {i, bed}, {loads, report}, t) when bed in 13..18 do
     first = w.rim_drones[Enum.at(ids(bed), 0)]
 
     cond do
-      w.relief && w.relief.active && w.relief.pitch != i -> {w, :busy}
-      w.relief && w.relief.pitch == i && w.relief.bed == bed -> process_at_home(w, i, report, t)
-      first && first.duty >= i + 24 -> {w, nil}
-      true -> process_at_home(land(w, i, loads, bed), i, report, t)
+      w.relief && w.relief.active && w.relief.pitch != i ->
+        {w, :busy}
+
+      w.relief && w.relief.pitch == i && w.relief.bed == bed ->
+        process_at_home(w, i, report, t)
+
+      first && first.duty == i + 24 && waiting?(w, bed) ->
+        # Already charged while queued. Claim the route without another landing.
+        visit = %__MODULE__{pitch: i, bed: bed, visits: (w.relief && w.relief.visits) || 0}
+        process_at_home(%{w | relief: visit}, i, report, t)
+
+      first && first.duty >= i + 24 ->
+        {w, nil}
+
+      true ->
+        process_at_home(land(w, i, loads, bed), i, report, t)
     end
   end
 

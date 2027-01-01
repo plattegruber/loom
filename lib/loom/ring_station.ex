@@ -60,6 +60,8 @@ defmodule Loom.RingWatch do
         Loom.RingProduction,
         Loom.TrussTraffic,
         Loom.TrussTraffic.Job,
+        Loom.MagnetWorks,
+        Loom.MagnetWorks.Pack,
         Loom.TrussDispatch,
         Loom.TrussDispatch.Truss,
         Loom.Radio.Call,
