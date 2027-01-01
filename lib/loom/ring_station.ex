@@ -57,6 +57,7 @@ defmodule Loom.RingWatch do
       [
         ActorSync.World,
         RingLine,
+        Loom.RingProduction,
         Ring,
         RingHost,
         Ring.Crew,
@@ -105,7 +106,17 @@ defmodule Loom.RingWatch do
     status = if sync == Loom.Sync, do: Loom.UniverseHost.local(status), else: status
     {ring, row} = sample(prior.ring, status)
     clear = is_list(row.withdrawal_m) and ring.installed[1] == Ring.part()
-    {line, projection} = Loom.OldTown.observe(prior.line, status, clear)
+
+    {line, projection} =
+      if Map.has_key?(prior.line, :first) do
+        Loom.RingProduction.observe(prior.line, status)
+      else
+        {legacy, view} = Loom.OldTown.observe(prior.line, status, clear)
+
+        if clear and legacy.steps[-7] > 5,
+          do: Loom.RingProduction.observe(legacy, status),
+          else: {legacy, view}
+      end
 
     pickup =
       if row.order == "secured/" <> Ring.grant(1) and is_nil(prior.pickup),
@@ -120,7 +131,11 @@ defmodule Loom.RingWatch do
 
     :ets.insert(__MODULE__, {:view, System.monotonic_time(:millisecond), view})
     dispatch(ring, row, sync)
-    target = Loom.OldTown.survey(line)
+
+    target =
+      if Map.has_key?(line, :first),
+        do: Loom.RingProduction.order(line),
+        else: Loom.OldTown.survey(line)
 
     if projection.dispatch do
       :ok =

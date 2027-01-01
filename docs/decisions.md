@@ -24,7 +24,7 @@ Start here when a change crosses Loom, ActorSync, Unreal or a flight library. Th
 | Where do the catch and beam costs go? | Argosy in Loom | Record ice, finished propellant and beam energy separately. The pilot meters its own thrust. |
 | Can a camera change an outcome? | No | The Director and flight map observe. Explicit operator commands are separate, named actions. |
 | What should a simulation test predict? | The actor’s rule and the obligations it creates | Vary what the actor can learn. Protect custody, authority and accounting across possible histories. See decision 015. |
-| What defines Ashgrove’s construction front? | Ring Eight component handoffs and Loom’s installation record | Use native part frames and persist the occupied slots. Old Town is an independent rebuild. See decision 016. |
+| What defines Ashgrove’s construction front? | Ring Eight component handoffs and Loom’s installation record | Use native part frames and persist the occupied slots. Old Town is an independent rebuild. See decisions 016 and 022. |
 | How many live worlds? | One ActorSync world, one Unreal session | Add new sites and work orders to the running universe. Keep isolated demonstrations as tests. See 019. |
 | Who chooses Dredger arrivals? | Loom's expedition pool and Argosy | Independent arrivals, separate holds, one reserved stern. See 020 and 021. |
 | Who advances the line? | Loom commissions cargo from its own factory. Unreal flies the load and operates the receiver. | Only the outer ring accepts jobs. A truss receipt, a finished bay and an operating ring are three separate facts. See decisions 017 and 018. |
@@ -190,6 +190,14 @@ Each arrival carries its own visit, catch, fuel, heading and measured motion. Lo
 **Accepted 2026-12-31.** Supersedes the four-gate limit in 020. A full set of nearby holds says nothing about the number of ships returning from the field. Loom can assign further positions in rows spaced 1,240 m apart, starting 6,600 m aft. Each position is 620 m off the approach axis. Preserve the original four coordinates and the assigned route in each ship's saved directive. A free position can be skipped if another inbound path crosses it. Never renumber ships as the queue moves.
 
 The [planner](../lib/loom/inbound.ex) checks planned segments with at least 280 m of centreline separation, including the lateral merge into the stern lane. Beyond 55.6 km from the assigned gate, reserve an additional 2.5 km on each side for each ship's unfolding sail. It may decline an arrival if its bounded search finds no clear route. Unreal steers the hull to its own hold and, after admission, turns in at that row before approaching the stern. Only the oldest settled visit at the head of the queue can take the next service cycle. ActorSync grants and rendering still have finite capacity. Revisit those budgets with measured traffic before expanding active physics. [Separation, fifth arrival and saved queue tests](../test/inbound_test.exs)
+
+### 022 · The workfront advances from receipts
+
+**Accepted 2026-12-31.** After the first truss and dipole, the [production foreman](../lib/loom/ring_production.ex) continues with the existing survey. Identify deliveries by absolute pitch and operation. Commission only the next required job at a pitch. A crew retains its dispatch cell through the return leg, while another crew may take the next job after release. Four cowl outlets share one armour shop. Welding, inspection and retaining work happen at the rim.
+
+The workfront grant covers the carriers and local equipment together. Loom owns assignments, leases and the durable acceptance book. Unreal owns travel and contact. It reports lane, pitch, operation, phase, distance, velocity and expenditure. Require the matching grant and issued order, completed release, error at most 1.5 mm and speed at most 1 mm/s for a receipt. Loss of authority freezes movement. Reconsider separate carrier grants for individual fuel inventory or interacting traffic.
+
+As the oldest bay closes, shift the 25-bay window. Preserve both existing arcs, skip the intervening finished span and stop when both gaps close. Only Ring Eight receives work. [Verification](../test/ring_production_test.exs) · [Limits](plans/7a-ashgrove.md)
 
 ## Maintaining this record
 

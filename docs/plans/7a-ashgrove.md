@@ -1,4 +1,14 @@
-# 7A · Who takes the first chord?
+# Ashgrove · Continuous construction on Ring Eight
+
+Open [Mission Control](https://control.loom.voyage/ashgrove) for orders and receipts. In the unified Unreal window press Tab from Argosy. Use **4** for the line, **5** for Old Town, **6** to follow active work, **7** for the receiver, **8** for the collimator and **9** for the carrier. The bracket keys select a crew for two minutes. Switching sites leaves the foreman running.
+
+Old Town’s temporary works sit on the collimator axis at station zero, 100 km behind the last ring plane. The slant distance is longer. Sixteen works occupy 19 gate positions, including four cowl outlets. The carriage and travelling camp are already at the front. Their sites are reserved. The [register](old-town-factories.csv) remains the interface for replacement art.
+
+Fabrication and doors use provisional durations. FlightWeave guides paired banks of shoes onto the carrier. JetSelect’s achieved thrust advances the load along one straight leg at a time. The carrier stays assembled for the empty trip. Terminal position and speed are measured along the final axis. These constraints do not certify full collision clearance, torque balance, individual drone tank capacity or production economics. New deliveries use the kit and a common lifting frame. The original two commissions retain their detailed mechanisms.
+
+The moving window renders accepted work from the kit. Retired bays use lightweight geometry and keep their receipts. The live watch runs at game speed. Only the local test harness accelerates the lanes.
+
+## Original commissioning trials
 
 **Two independent powered commissions.** Give the foreman one standing instruction to extend the outer ring. Leave currency, motivation systems and a fixed production rate out of 7A. Use the [new Ring Eight parts exclusively](../decisions.md#016--ashgrove-grows-from-installed-parts). Old Town is being rebuilt separately.
 
@@ -6,7 +16,7 @@
 
 Open [Ashgrove](https://control.loom.voyage/ashgrove), then launch `Fly-Loom.cmd` in Perijove. The first Unreal grant starts the call. The hosted foreman tracks a truss for Bay 25 and a magnet for Bay 17. Closing Unreal puts flight on hold. Reopening joins that same job, including its completed state. Opening the web page grants nothing. The [pickup replay](https://control.loom.voyage/ashgrove?view=pickup) follows the recorded trial, with separate pad timestamps and fuel readings.
 
-Argosy and Ashgrove share one flight checkpoint and one ActorSync session through the private network. Use Tab to switch, G to fly between them, or M for free flight. The first unified load reads the old `.ring.flight` once. The foreman continues to use `.ring.foreman`. Closing the camera view has no effect on the work. The present bounded orders stop after the commissioned placements. See [decision 019](../decisions.md#019--one-live-universe).
+Argosy and Ashgrove share one flight checkpoint and one ActorSync session through the private network. Use Tab to switch, G to fly between them, or M for free flight. The first unified load reads the old `.ring.flight` once. The foreman continues to use `.ring.foreman`. Closing the camera view has no effect on the work. The production foreman takes over after the commissioned placements. See [decision 019](../decisions.md#019--one-live-universe).
 
 ## Front A
 
@@ -14,13 +24,13 @@ Argosy and Ashgrove share one flight checkpoint and one ActorSync session throug
 
 The overview covers a finite worksite of 25 adjacent bays at one of the four advancing ends. The first 24 have an initial survey of installed parts. Bay 24 holds B1-0001. Bay 25 is the incoming B1-0002 at socket 01. It needs acceptance of the joint and clearance of every drone before the welder may start. No other ring receives jobs. The kit advances at 0.12 degrees per pitch. The native 63.443 m spacing places the magnet datum at about 30.29 km radius. Two 60 degree spans are the starting geometry.
 
-The hosted survey retains every recorded bay and receipt. The original guided fixture run is an offline scheduling study. The live launcher has retired the cranes. Parts wait for a real delivery. A truss receipt records one pinned seam. Welding and inspection still need their own crews. Other routes remain pending.
+The hosted survey retains every recorded bay and receipt. The original guided fixture run is an offline scheduling study. The live launcher has retired the cranes. Parts wait for a real delivery. A truss receipt records one pinned seam. The foreman assigns welding, inspection and the next freight route.
 
-## Old Town magnet works
+## Original short-range magnet trial
 
 [City team handoff](7a-old-town.md) · [Bay 17](https://control.loom.voyage/ashgrove?bay=17)
 
-The temporary OT_pack cell is 330 m along +Y from the receiving saddle. It is an interface test. Old Town's eventual location is open. The finished magnet starts inside with a separate eight-vehicle crew. Loom issues OT_pack/17/001 to r8-pack-001. The moving body, including the eight DTs, starts at a provisional 176 tonnes. The pilot meters fuel from actual commands. There is no manufacturing clock, replenishment or shared drone pool yet.
+The original OT_pack test cell was 330 m along +Y from the receiving saddle. It is an interface test. Old Town's eventual location is open. The finished magnet starts inside with a separate eight-vehicle crew. Loom issues OT_pack/17/001 to r8-pack-001. The moving body, including the eight DTs, starts at a provisional 176 tonnes. The pilot meters fuel from actual commands. There is no manufacturing clock, replenishment or shared drone pool yet.
 
 The doors open. Each bank approaches the Y face at X ±10, Z ±5.4 with FlightWeave and small jets. The shoe moves for two seconds, the catch for 1.5. Only then may the main engines fire. JetSelect drives the compound body out to +100 m, across to the ring, down to the 26 m hold and into the receiver. Braking ends in a constrained seat once alignment, speed and angular rate pass. The drones reverse the 3.5 second attachment cycle, withdraw 12 m, then the G05 retainers and four pins close. Loom verifies a 1.5 mm position bound, speed, orientation, order and crew evidence before crediting both operations. The temporary hall uses analytical clearance checks and has no collision response. Receiver strength and exhaust impingement have not been certified.
 
@@ -42,7 +52,7 @@ Run `node scripts/check_ring_fit.cjs "<Ashgrove studio directory>" "<path to DT0
 
 ## Attached-start experiment
 
-In Perijove, launch `Fly-First-Commission.cmd`. Its console follows the radio and cumulative fleet burn. Hold 2 for a follow view, hold 3 to inspect the joint, or press M to fly freely. The console and the camera observe the same load. Each new watch has an independent store. To continue a stopped watch use `Fly-First-Commission.cmd -Resume <previous-watch-name>`. The local world uses port 14474. Public Mission Control and the Argosy watch are separate.
+In Perijove, launch `Fly-First-Commission.cmd`. Its console follows the radio and cumulative fleet burn. Hold 2 for a follow view, hold 3 to inspect the joint, or press M to fly freely. The console and the camera observe the same load. Each new watch has an independent store. To continue a stopped watch use `Fly-First-Commission.cmd -Resume <previous-watch-name>`. The local world uses port 14474. This standalone trial is independent of the shared production watch.
 
 The [foreman and crew](../../lib/loom/ring.ex) share the radio survey and airtime rules with the rest of Loom. One crew listens on 407.125 MHz. Each DT-01 needs more than 40 kg on its own gauge to offer service. This reserve and the 160 t truss mass are trial inputs. A completed readback authorizes the payload pilot. Unreal applies JetSelect's achieved force and torque to a single rigid body, updating mass as fuel burns. The [host](../../lib/loom/ring_host.ex) checks a live latch report against the granted body, order, fresh pose, alignment, speed and eight meters. Its durable receipt names the ring, socket, part and crew. [The watch](../../scripts/ring_watch.exs) projects that receipt into the installation record, including on recovery. Only after release do the eight pilots follow FlightWeave guidance along separate pad normals using their small jets. The crew stays committed until all eight have stopped within 35 mm of the 12 m clearance mark.
 

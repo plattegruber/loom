@@ -7,7 +7,7 @@ end
 
 defmodule Loom.DomainCheck do
   @moduledoc false
-  @values ~w(Skiff Mass CargoHold Delivery FuelTank MailRun Payload Vehicle Pump Directive Refueling Radio Ring RingLine OldTown)
+  @values ~w(Skiff Mass CargoHold Delivery FuelTank MailRun Payload Vehicle Pump Directive Refueling Radio Ring RingLine OldTown RingProduction)
   @library [
     Kernel,
     Access,
@@ -23,7 +23,7 @@ defmodule Loom.DomainCheck do
     Float,
     :elixir_erl_pass
   ]
-  @bifs ~w(++ -- length map_size binary_to_integer not ceil * + - / >= > < =< == /= =:= div error element map_get integer_to_binary get_module_info max min rem round abs)a
+  @bifs ~w(is_map_key ++ -- length map_size binary_to_integer not ceil * + - / >= > < =< == /= =/= =:= div error element map_get integer_to_binary get_module_info max min rem round abs)a
 
   def run do
     beams = Enum.flat_map(@values, &module_files/1)
@@ -83,8 +83,10 @@ defmodule Loom.DomainCheck do
   end
 
   # Direct compiled calls only. This is a design check, not a sandbox.
+  defp allowed?(Range, :new), do: true
+  defp allowed?(Function, :identity), do: true
   defp allowed?(:erlang, f), do: f in @bifs
-  defp allowed?(:maps, :from_list), do: true
+  defp allowed?(:maps, f) when f in [:remove, :from_list, :values], do: true
   defp allowed?(Enum, f) when f in [:random, :shuffle, :take_random], do: false
   defp allowed?(m, _) when m in @library, do: true
 

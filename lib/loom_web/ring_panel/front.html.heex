@@ -1,7 +1,12 @@
-<% selected = Enum.at(@line.rows, @bay + 23) %>
+<% selected =
+  Enum.find(@line.rows, &(&1.bay == @bay)) || Enum.find(@line.rows, & &1.running) ||
+    hd(@line.rows) %>
+<% bay = selected.bay %>
+<% first = hd(@line.rows).bay %>
+<% crews = Map.get(@line, :crews, %{}) %>
 <% jobs =
   for {{name, _, _}, i} <- Enum.with_index(Loom.RingLine.steps()),
-      Loom.RingLine.required?(@bay, i),
+      Loom.RingLine.required?(Loom.RingProduction.physical(bay), i),
       do: {i, name} %>
 <% active = Enum.count(@line.rows, & &1.running) %>
 <% enclosed = Enum.count(@line.rows, &(&1.op == 46)) %>
@@ -12,10 +17,20 @@
         <div class="eyebrow">Front A &nbsp; / &nbsp; Outer ring</div>
         <h2 id="line-state">
           {cond do
-            enclosed == 25 -> "Front enclosed"
-            !@line.online -> "Work on hold"
-            active > 0 || @line.phase == 11 -> @line.magnet
-            true -> "Waiting for dispatch"
+            enclosed == 25 ->
+              "Front enclosed"
+
+            !@line.online ->
+              "Work on hold"
+
+            map_size(crews) > 0 ->
+              "#{active} working · #{Enum.count(crews, fn {_, r} -> r.returning end)} returning"
+
+            active > 0 || @line.phase == 11 ->
+              @line.magnet
+
+            true ->
+              "Waiting for dispatch"
           end}
         </h2>
         <p>
@@ -27,7 +42,7 @@
               "Open Fly-Loom.cmd to resume construction in Unreal."
 
             true ->
-              "Old Town dispatches each product from a dedicated factory. Select a bay to see its next order."
+              "Old Town · 100 km to the rim. Select a bay to inspect its next order."
           end}
         </p>
         <small>Unreal still</small>
@@ -40,18 +55,27 @@
         end}</span>
       </div>
     </section>
-    <.link patch="/ashgrove?bay=17" class="panel return-call" id="magnet-works">
+
+    <.link
+      :if={map_size(crews) == 0 && first == -23}
+      patch="/ashgrove?bay=17"
+      class="panel return-call"
+      id="magnet-works"
+    >
       Old Town · Magnet works → Bay 17 <span>{@line.magnet} →</span>
     </.link>
     <section id="yard-board" class="panel r-inner">
-      <h2>Assembly line <span>{enclosed} / 25 enclosed</span></h2>
+      <h2>
+        Assembly line
+        <span>{first + 23 + enclosed} enclosed · {map_size(@line.receipts)} receipts</span>
+      </h2>
       <div class="yard-axis"><span>Earlier bays</span><span>Advancing end →</span></div>
       <div class="yard-map">
         <.link
           :for={r <- @line.rows}
           patch={"/ashgrove?bay=#{r.bay+24}"}
           id={"bay-#{r.bay+24}"}
-          aria-current={r.bay == @bay && "true"}
+          aria-current={r.bay == bay && "true"}
           aria-label={"Bay #{number(r.bay+24)} · #{r.name}"}
           title={r.name}
         >
@@ -77,29 +101,43 @@
         Each column tracks one bay from steel to outer skin. The last 29 trays close the cowl. A closed bay stays dark until the ring closes.
       </p>
     </section>
+    <section :if={map_size(crews) > 0} class="panel r-inner" id="active-freight">
+      <h2>Dispatch <span>{map_size(crews)} crews</span></h2>
+      <div class="yard-order">
+        <div :for={{lane, r} <- Enum.sort(crews)}>
+          <.link patch={"/ashgrove?bay=#{r.bay+24}"} title={r.site}>{number(lane + 1)} · {r.name} → {number(
+            r.bay + 24
+          )}</.link>
+          <b>{if @line.online, do: r.stage, else: "Held"}</b>
+        </div>
+      </div>
+    </section>
     <.link patch="/ashgrove?view=freight" class="panel return-call" id="yard-delivery">
-      Bay 25 · Receiving truss B1-0002 <span>{label(@ring)} →</span>
+      First truss · Bay 25 · B1-0002 <span>{label(@ring)} →</span>
     </.link>
   </div>
   <aside class="deck">
     <section class="panel r-inner" id="yard-detail">
-      <h2>Bay {number(@bay + 24)} <span>{number(max(0, selected.op - 17))} / 29 trays</span></h2>
+      <h2>Bay {number(bay + 24)} <span>{number(max(0, selected.op - 17))} / 29 trays</span></h2>
       <h3>{selected.name}</h3>
       <p :if={selected.site} class="r-note">
         Old Town · {String.replace_prefix(selected.site, "OT_", "") |> String.capitalize()} works
-        · Order {1 + Enum.find_index(@line.queues[selected.site], fn {i, _} -> i == @bay end)} of {length(
+        · Order {1 + Enum.find_index(@line.queues[selected.site], fn {i, _} -> i == bay end)} of {length(
           @line.queues[selected.site]
         )}
       </p>
       <p id="yard-why">
         {cond do
+          Map.has_key?(selected, :reason) ->
+            selected.reason
+
           selected.op < 0 ->
             "Socket 01 needs a pin receipt and all eight drones clear before the welder can start."
 
           selected.op == 46 ->
             "This bay has passed its local checks. Its field remains off."
 
-          @bay == -7 && selected.op == 5 ->
+          bay == -7 && selected.op == 5 ->
             if @line.online, do: @line.magnet, else: "Magnet works reserved. Waiting for Unreal."
 
           selected.op in [0, 1] ->
@@ -123,7 +161,7 @@
         >
           <span>{name}</span>
           <b>{cond do
-            at = @line.receipts[{@bay, i}] -> utc(at)
+            at = @line.receipts[{bay, i}] -> utc(at)
             i < selected.op -> "Surveyed"
             i == selected.op -> if selected.running, do: "Working", else: "Next"
             true -> "—"
@@ -134,7 +172,7 @@
         <span
           :for={{tray, i} <- Enum.with_index(Loom.RingLine.trays(), 17)}
           class={if i < selected.op, do: "fitted", else: if(i == selected.op, do: "current")}
-          title={if at = @line.receipts[{@bay, i}], do: "#{tray} · #{utc(at)} UTC", else: tray}
+          title={if at = @line.receipts[{bay, i}], do: "#{tray} · #{utc(at)} UTC", else: tray}
         >{tray}</span>
       </div>
       <p class="r-note">
