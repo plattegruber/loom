@@ -160,4 +160,99 @@ defmodule Loom.TrussTrafficTest do
     l = l |> step(30, one(2)) |> step(36, both(2))
     assert l.traffic.crossing == 1
   end
+
+  test "all six beds register on one band, with a distinct crew and one crossing" do
+    base = start()
+    {six, panel} = observe(base, 1, "D,6;D,2")
+    lanes = Loom.TrussBeds.lanes()
+    assert map_size(six.traffic.jobs) == 6
+    assert Enum.map(panel.traffic.jobs, & &1.bed) == [18, 16, 14, 17, 15, 13]
+    assert Enum.map(panel.traffic.jobs, & &1.pitch) == Enum.to_list(36..41)
+    assert six.traffic.jobs[22] == base.traffic.jobs[22]
+    assert six.traffic.jobs[1] == base.traffic.jobs[1]
+    ids = Enum.flat_map(panel.traffic.jobs, &Loom.TrussBeds.ids(&1.bed))
+    assert length(Enum.uniq(ids)) == 48
+    assert length(Enum.uniq(Enum.map(six.traffic.air.pending, & &1.to))) == 6
+    html = render_component(&LoomWeb.RingPanel.front/1, line: panel, bay: 12, ring: nil)
+    assert html =~ "48 DT-01s"
+    for b <- 13..18, do: assert(html =~ "Bed #{b} · Truss")
+
+    sample = fn n ->
+      Enum.map_join(Enum.reverse(lanes), ";", fn l ->
+        j = six.traffic.jobs[l].load
+        "+#{l},#{j.pitch},-1,0,0,0,200;T,#{l},#{j.serial},#{j.pitch},22000,#{n}"
+      end)
+    end
+
+    queue =
+      six
+      |> step(60, sample.(0))
+      |> step(61, sample.(1))
+      |> step(62, sample.(2))
+      |> step(78, sample.(2))
+      |> step(92, sample.(2))
+
+    assert queue.traffic.crossing == 1
+    assert queue.traffic.jobs[1].stage == :crossing
+    assert Enum.count(queue.traffic.jobs, fn {_, job} -> job.stage == :waiting end) == 5
+    assert step(queue, 93, @clear).traffic.crossing == 2
+  end
+
+  test "sixth crew can work without another crew, but cannot claim someone else's relief" do
+    line = step(start(ready: fn _, _ -> false end), 1, "D,6;D,2", ready: fn l, _ -> l == 26 end)
+    assert line.runs == %{26 => {12, -1}}
+    assert line.traffic.jobs[26].load.bed == 13
+    alias Loom.{RimVisit, Mass, Universe, Argosy}
+    w = %Universe{at: 100, argosy: Argosy.new(100), skiffs: []}
+
+    for bed <- 13..18 do
+      {landed, _} = RimVisit.step(w, {12, bed}, {List.duplicate(Mass.kg(25), 8), nil}, 100)
+      assert landed.relief.active == Enum.at(Loom.TrussBeds.ids(bed), 0)
+      data = RimVisit.encode(landed.relief) |> Jason.encode!() |> Jason.decode!()
+      assert RimVisit.restore(data) == landed.relief
+      other = if bed == 13, do: 14, else: 13
+      assert_raise MatchError, fn -> RimVisit.restore(%{data | "bed" => other}) end
+    end
+  end
+
+  test "bounded six-bed wire record restores Unreal micrometres, signed velocities and grams" do
+    alias Loom.YardPacket
+    # Captured on the six-way restart. The second row is the pickup and eight meters.
+    bytes = "F2|D,6;C10a0B0DurpzdW99y00iEq;X10a01KFY34qM4qM4qN4qM6FB6FC6FY6FZ"
+    full = YardPacket.expand(bytes)
+    assert full =~ "+1,12,-1,11,14912274279,2400000,181172;T,1,1,12,82914,3;M,12,"
+    {grams, nil} = Loom.RimVisit.evidence(full, 12)
+    assert abs(Enum.sum(Enum.map(grams, &Loom.Mass.to_grams/1)) - 181_172) <= 4
+    assert YardPacket.expand("F2|D,6;C101000000000V____0000") == "F2|D,6;+1,-23,-1,0,0,-1,0"
+    assert YardPacket.expand(bytes <> ";X0") == nil
+    assert YardPacket.expand(bytes <> ";C!!!!!!!!!!!!!!!!!!!!!") == nil
+    c = "C10a0B0DurpzdW99y00iEq;"
+    x = "X10a01KFY34qM4qM4qN4qM6FB6FC6FY6FZ;"
+
+    wire =
+      "F2|D,6;" <>
+        String.duplicate(c, 27) <> String.duplicate(x, 6) <> "R," <> String.duplicate("0", 184)
+
+    assert byte_size(wire) == 1024
+    assert is_binary(YardPacket.expand(wire))
+    assert is_nil(YardPacket.expand(wire <> "0"))
+  end
+
+  test "healthy crew checks in and is charged once while another bed owns H02" do
+    alias Loom.{RimVisit, Mass, Universe, Argosy, Vehicle, TrussBeds}
+    ready = Map.new(1..8, fn j -> {8110 + j, Loom.RimDrone.new(1, j, Mass.kg(110))} end)
+    w = %Universe{at: 100, argosy: Argosy.new(100), skiffs: [], rim_drones: ready}
+    loads = {List.duplicate(Mass.kg(25), 8), nil}
+    arrivals = [{13, 13, loads}, {14, 18, loads}, {15, 16, loads}]
+    {world, {:accounted, [14], tag}} = RimVisit.arrivals(w, arrivals, 100)
+    assert tag == "V,13,8161,seeking,58000"
+    assert world.relief.active == 8161
+    assert Vehicle.fuel(world.rim_drones[8111].vehicle) == Mass.kg(85)
+
+    assert {world, {:accounted, [14], tag}} ==
+             RimVisit.arrivals(world, Enum.reverse(arrivals), 101)
+
+    assert TrussBeds.allowance(14) == Mass.kg(34)
+    assert TrussBeds.allowance(13) == Mass.kg(30)
+  end
 end

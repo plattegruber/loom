@@ -11,7 +11,7 @@ Start here when a change crosses Loom, ActorSync, Unreal or a flight library. Th
 | What persists and who acts? | Universe and its actors | Entities keep durable identities. Components describe state or capabilities. Actors make decisions. Processes provide concurrency and supervision. See decision 009. |
 | Why take a job, go home or request fuel? | The relevant actor in Loom | A Skiff receives an order and a parcel identity. It need not know the sender’s motive. |
 | How far does radio reach? | Loom.Radio | Reliable among registered stations across Loom. Tuning, airtime and addressing still matter. See decision 024. |
-| How does 7A handle competing loads? | The foreman and traffic controller | Pick up in parallel. Grant by pitch, hold until clear and use separate return paths. See decision 025. |
+| How does 7A handle competing loads? | The foreman and traffic controller | Pick up in parallel. Grant by pitch, hold until clear and use separate return paths. See decisions 025 and 026. |
 | Who can enter freight bay 7A? | Old Town traffic control in Loom | Reserve for one crew. Exchange clearance and readback over Loom.Radio. Release on confirmed physical clearance from Unreal. See decision 023. |
 | Who gets a hangar, and when? | Argosy in Loom | The watch serializes claims against its register and fuel stock. An ETA cannot free a lane. |
 | How does the ship fly the authorized route? | The individual pilot in Unreal | Chooses maneuvers, approach, braking, alignment and hold. Skiffs and Dredgers fly independently. |
@@ -217,6 +217,12 @@ The provisional local distance limit is superseded by 024.
 **Accepted 2027-01-01.** Two crews can load, fly and return independently. A receiving truss needs a preceding joint. The [traffic controller](../lib/loom/truss_traffic.ex) gives the earlier pitch priority, even if the later crew calls first. It issues one serial-specific clearance at a time over 407.125 MHz. Its reservation survives disconnection until the owner reports physical clearance. A following crew can enter the bore while the first is still outbound. The receiver requires a receipt at the preceding pitch before final approach.
 
 The pump ledger names one visiting drone and its home bed. Reconcile the physical return with the accepted duty before allowing that crew to depart again. [Queue and restart tests](../test/truss_traffic_test.exs) · [Live flight evidence](plans/7a-ashgrove.md#two-crews-at-7a). Revisit priority for loads without structural dependencies. Check the other four bed routes before opening them.
+
+### 026 · Home meters and service clearance are separate
+
+**Accepted 2027-01-01.** The six surveyed beds have 48 distinct DT-01s. An eight-member crew can finish a duty while another bed has a member at Argosy. Each reading belongs to its own pitch and seat. Only one free drone at a time owns the H02 route. A conflicting low crew keeps its home stop until that route becomes available. Replayed readings do not spend fuel twice.
+
+Reserve enough for the next route as well as the 40 kg service reserve. Bed 14 needs a higher allowance because of its rail detour. Validate a change in service speed by checking the next accepted load after the return, including pump restarts. A successful docking alone can leave a pilot short of dispatch fuel. Revisit these allowances with new bed locations, vehicles or measured burns. [Six-bed record](plans/7a-ashgrove.md#six-crews-at-7a) · [Tests](../test/truss_traffic_test.exs)
 
 ## Maintaining this record
 

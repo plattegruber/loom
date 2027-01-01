@@ -191,6 +191,11 @@ defmodule Loom.Watch do
     end
   end
 
+  def handle_call({:rim_arrivals, reports}, _from, state) do
+    {w, result} = Loom.RimVisit.arrivals(state.world, reports, state.clock.())
+    {:reply, result, commit(state, w)}
+  end
+
   def handle_call({:rim_visit, pitch, packet}, _from, state) do
     {w, tag} = Loom.RimVisit.step(state.world, pitch, packet, state.clock.())
     {:reply, tag, commit(state, w)}

@@ -4,9 +4,28 @@ Open [Mission Control](https://control.loom.voyage/ashgrove) for orders and rece
 
 ## Live dispatch through 7A
 
+### Six crews at 7A
+
+In the unified watch, **Ctrl+Shift+U** frames the full queue. **Ctrl+U** looks closer at the upper pair. Track the assigned pitch, crossing, pending clearances, H02 service and recent radio calls on [Mission Control](https://control.loom.voyage/ashgrove). The count covers crews on a duty, including those unloading or waiting for a member to come home.
+
+| Bed | Lane | DT-01s | Factory and crew radios |
+| ---: | ---: | --- | --- |
+| 18 | 1 | 8111–8118 | 7101, 7102 |
+| 16 | 22 | 8121–8128 | 7111, 7112 |
+| 14 | 23 | 8131–8138 | 7121, 7122 |
+| 17 | 24 | 8141–8148 | 7131, 7132 |
+| 15 | 25 | 8151–8158 | 7141, 7142 |
+| 13 | 26 | 8161–8168 | 7151, 7152 |
+
+All use 407.125 MHz. The foreman is 7100 and 7A control is 7103. Each load has eight independent meters. The shared crossing stays reserved until the owner reports clearing the elbow. Return lanes run at different heights and lateral offsets. Bed 14 stops at X −3210 m, rises another 26 m over the transfer rail and continues to its holding point. Its empty carrier descends from 250 m above the bed along the last leg. Individual service flights use X −4200 m with a 180 m rise for bed 14. The local mesh sweep checked these routes against the factory and moving fixture envelopes, including the 48 service approaches. It does not cover arbitrary world traffic.
+
+**Checkpoint contract.** Update Unreal before joining a six-bed watch. D,6 opts into the complete survey. A connected D,2 editor can finish the original pair before upgrading. Old single-crew work drains first. [YardPacket](../../lib/loom/yard_packet.ex) expands C rows for pilots and X rows for truss tickets, pickup cursors, physical markers and eight meters. Fixed-width radix 64 preserves micrometres and grams. The worst-case layout reserves 186 bytes of the 1,024 for the service record after 27 pilots and six X rows. A malformed compact row invalidates the observation.
+
+**Local accelerated rehearsal.** Restarted after the first installation. The six crews installed trusses at pitches 36–41 with one receipt per truss and 0.723–0.762 mm final gaps. A second restart at H02 restored the active pilot and the other ongoing duties. Trial time compression does not apply in the unified watch. [Flight and queue tests](../../test/truss_traffic_test.exs).
+
 ### Two crews at 7A
 
-**Current watch.** Bed 18 has DT-01s 8111–8118 and bed 16 has 8121–8128. Press **Ctrl+U** at Ashgrove to look across both holding positions. The [Mission Control workfront](https://control.loom.voyage/ashgrove) lists truss serials, destinations, stages, clearance holder and recent transmissions. Native flight runs at normal speed.
+**Earlier watch.** Bed 18 has DT-01s 8111–8118 and bed 16 has 8121–8128. Press **Ctrl+U** at Ashgrove to look across both holding positions. The [Mission Control workfront](https://control.loom.voyage/ashgrove) lists truss serials, destinations, stages, clearance holder and recent transmissions. Native flight runs at normal speed.
 
 Both factories can lower and load together. They hold outside the shared ascent. The controller grants by pitch after hearing a complete request. A spoken readback precedes movement. Only measured clearance at least 125 m outbound or a subsequent leg releases 7A. The next flight can follow before installation. Final approach waits for the previous joint. Empty carriers bypass 7A on two lower routes and return to their own beds. The pickup calculations run on Unreal worker threads and use the existing solver and grip data. The bearing changes on departure and return are interpolated over the first kilometre of each axial leg.
 

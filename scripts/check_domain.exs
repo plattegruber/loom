@@ -7,7 +7,7 @@ end
 
 defmodule Loom.DomainCheck do
   @moduledoc false
-  @values ~w(Skiff Mass CargoHold Delivery FuelTank MailRun Payload Vehicle Pump Directive Refueling Radio Ring RingLine OldTown RingProduction TrussDispatch TrussTraffic RimDrone)
+  @values ~w(Skiff Mass CargoHold Delivery FuelTank MailRun Payload Vehicle Pump Directive Refueling Radio Ring RingLine OldTown RingProduction TrussDispatch TrussTraffic TrussBeds YardPacket RimDrone)
   @library [
     Kernel,
     Access,
@@ -23,7 +23,7 @@ defmodule Loom.DomainCheck do
     Float,
     :elixir_erl_pass
   ]
-  @bifs ~w(is_map_key ++ -- length map_size binary_to_integer not ceil * + - / >= > < =< == /= =/= =:= div error element map_get integer_to_binary get_module_info max min rem round abs)a
+  @bifs ~w(is_map_key ++ -- length byte_size map_size binary_to_integer not ceil * + - / >= > < =< == /= =/= =:= div error element map_get integer_to_binary get_module_info max min rem round abs)a
 
   def run do
     beams = Enum.flat_map(@values, &module_files/1)

@@ -15,8 +15,19 @@ defmodule Loom.TrussTraffic do
   defstruct [:air, :crossing, jobs: %{}]
   @foreman 7100
   @traffic 7103
-  @beds %{1 => 18, 22 => 16}
-  @stations %{1 => {7101, 7102}, 22 => {7111, 7112}}
+  alias Loom.TrussBeds
+  @lanes TrussBeds.lanes()
+  @stations Map.new(@lanes, fn l ->
+              base = 7090 + 10 * TrussBeds.team(TrussBeds.bed(l))
+              {l, {base + 1, base + 2}}
+            end)
+  @names Enum.reduce(@stations, %{@foreman => "Foreman", @traffic => "7A control"}, fn {l,
+                                                                                        {factory,
+                                                                                         crew}},
+                                                                                       m ->
+           bed = TrussBeds.bed(l)
+           Map.merge(m, %{factory => "Bed #{bed}", crew => "Crew #{bed}"})
+         end)
   @labels %{
     request: "Requesting a truss",
     offer: "Calling the crew",
@@ -34,16 +45,7 @@ defmodule Loom.TrussTraffic do
   defp channel, do: Frequency.khz(407_125)
   defp rx(id), do: Receiver.tune(id, [channel()])
 
-  defp station(id),
-    do:
-      %{
-        7100 => "Foreman",
-        7103 => "7A control",
-        7101 => "Bed 18",
-        7102 => "Crew 18",
-        7111 => "Bed 16",
-        7112 => "Crew 16"
-      }[id]
+  defp station(id), do: @names[id]
 
   defp exchange(%Job{lane: lane, load: l}, kind) do
     {works, crew} = @stations[lane]
@@ -170,6 +172,10 @@ defmodule Loom.TrussTraffic do
     end
   end
 
+  defp settled?({:accounted, done, _}, i), do: i in done
+  defp settled?({:settled, i}, i), do: true
+  defp settled?(_, _), do: false
+
   def observe(%{traffic: d} = line, text, rows, t, service) when is_binary(text) do
     {d, rows} =
       Enum.reduce(ordered(d), {d, rows}, fn j, {acc, rs} ->
@@ -178,7 +184,7 @@ defmodule Loom.TrussTraffic do
 
         valid =
           marker == 3 and permit(j, line) == 5 and
-            (j.stage == :outbound or service == {:settled, j.load.pitch})
+            (j.stage == :outbound or settled?(service, j.load.pitch))
 
         {updated, if(valid, do: rs, else: Map.delete(rs, j.lane))}
       end)
@@ -186,7 +192,7 @@ defmodule Loom.TrussTraffic do
     {%{line | traffic: d |> listen(t) |> authorize(t)}, rows}
   end
 
-  def observe(%{traffic: _} = line, _, rows, _, _), do: {line, Map.drop(rows, [1, 22])}
+  def observe(%{traffic: _} = line, _, rows, _, _), do: {line, Map.drop(rows, @lanes)}
 
   def observe(line, text, rows, t, service) do
     {line, rows} = Loom.TrussDispatch.observe(line, text, rows, t)
@@ -224,7 +230,7 @@ defmodule Loom.TrussTraffic do
 
     if i && i <= 2000 && is_nil(line.runs[lane]) && ready.(lane, i) do
       id = line.works.seq + 1
-      j = %Job{lane: lane, load: %Truss{serial: id, pitch: i, bed: @beds[lane]}}
+      j = %Job{lane: lane, load: %Truss{serial: id, pitch: i, bed: TrussBeds.bed(lane)}}
 
       %{
         line
@@ -251,7 +257,7 @@ defmodule Loom.TrussTraffic do
            "D,2" in String.split(String.replace_prefix(text, "F2|", ""), ";") and
            match?(%{stage: :idle}, line[:works]) and is_nil(line.runs[1]) do
         air =
-          Radio.survey(line.works.air, Map.new([7100, 7101, 7102, 7103, 7111, 7112], &{&1, nil}))
+          Radio.survey(line.works.air, @names)
 
         Map.put(line, :traffic, %__MODULE__{air: air})
       else
@@ -260,29 +266,34 @@ defmodule Loom.TrussTraffic do
 
     if line[:traffic] do
       line = Enum.reduce(ordered(line.traffic), line, &finish(&2, &1))
-      line |> assign(1, t, ready) |> assign(22, t, ready)
+      # Keep the two original routes for an earlier connected editor.
+      six = is_binary(text) and String.starts_with?(text, "F2|D,6;")
+      lanes = if six, do: @lanes, else: [1, 22]
+
+      line =
+        if six and map_size(line.traffic.air.links) != map_size(@names) do
+          put_in(line.traffic.air, Radio.survey(line.traffic.air, @names))
+        else
+          line
+        end
+
+      Enum.reduce(lanes, line, &assign(&2, &1, t, ready))
     else
       Loom.TrussDispatch.reconcile(line, t, &ready.(1, &1))
     end
   end
 
-  # A reboot can occur between committing the pump ledger and journalling V.
-  # In that case resume the real visit even when another rack is already home.
-  def service_candidate(line, text, relief) do
-    active = if relief && relief.active, do: relief.pitch
-
-    Enum.find_value(ordered(line.traffic), fn j ->
-      i = j.load.pitch
-
-      if j.stage == :installed and proof(text, j) == 3 and
-           (is_nil(active) or active == i) and
-           Enum.any?(
-             String.split(String.replace_prefix(text, "F2|", ""), ";"),
-             &String.starts_with?(&1, "+#{j.lane},#{i},-1,14,0,0,")
-           ) do
-        {i, j.load.bed}
-      end
-    end)
+  def home_reports(line, text) do
+    for j <- ordered(line.traffic),
+        j.stage == :installed,
+        proof(text, j) == 3,
+        i = j.load.pitch,
+        Enum.any?(
+          String.split(String.replace_prefix(text, "F2|", ""), ";"),
+          &String.starts_with?(&1, "+#{j.lane},#{i},-1,14,0,0,")
+        ) do
+      {i, j.load.bed}
+    end
   end
 
   def view(%{traffic: d} = line, t) do

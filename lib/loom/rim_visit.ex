@@ -9,27 +9,27 @@ defmodule Loom.RimVisit do
 
   @type t :: %__MODULE__{
           pitch: integer(),
-          bed: nil | 16 | 18,
-          active: nil | 8111..8118 | 8121..8128,
+          bed: nil | 13..18,
+          active: nil | 8111..8168,
           pump_at: nil | integer(),
           meter: non_neg_integer(),
           visits: non_neg_integer()
         }
-  defp ids(16), do: 8121..8128
-  defp ids(_), do: 8111..8118
-  @reserve_trip 30
+  alias Loom.TrussBeds
+  defp ids(nil), do: 8111..8118
+  defp ids(bed), do: TrussBeds.ids(bed)
   def encode(nil), do: nil
   def encode(s), do: Map.from_struct(s)
   def restore(nil), do: nil
 
   def restore(%{"pitch" => p, "active" => id, "pump_at" => t, "meter" => g, "visits" => n} = row)
-      when p in -23..2000 and (id in 8111..8118 or id in 8121..8128 or is_nil(id)) and
+      when p in -23..2000 and ((id in 8111..8168 and rem(id, 10) in 1..8) or is_nil(id)) and
              (is_integer(t) or is_nil(t)) and
              is_integer(g) and g >= 0 and is_integer(n) and n >= 0,
       do: checked_restore(Map.get(row, "bed"), p, id, t, g, n)
 
   defp checked_restore(b, p, id, t, g, n) do
-    true = b in [nil, 16, 18] and (is_nil(id) or id in ids(b))
+    true = (is_nil(b) or b in 13..18) and (is_nil(id) or id in ids(b))
     %__MODULE__{bed: b, pitch: p, active: id, pump_at: t, meter: g, visits: n}
   end
 
@@ -65,7 +65,7 @@ defmodule Loom.RimVisit do
   defp report(["R", _, id, leg, g, x, y, z, v, tip, door, _resume]) do
     case Enum.map([id, leg, g, x, y, z, v, tip, door], &Integer.parse/1) do
       [{id, ""}, {leg, ""}, {burn, ""}, {x, ""}, {y, ""}, {z, ""}, {v, ""}, {tip, ""}, {door, ""}]
-      when (id in 8111..8118 or id in 8121..8128) and leg in 0..16 and burn in 0..500_000 and
+      when id in 8111..8168 and rem(id, 10) in 1..8 and leg in 0..16 and burn in 0..500_000 and
              v >= 0 and tip >= 0 and
              door in 0..1000 ->
         %{
@@ -85,7 +85,44 @@ defmodule Loom.RimVisit do
 
   defp report(_), do: nil
 
-  def step(w, {i, bed}, {loads, report}, t) when bed in [16, 18] do
+  @doc """
+  Account for unloaded teams together. Only one member may be on the
+  service route. A different team with sufficient reserves can still
+  finish its duty. Outstanding readings stay with the foreman until
+  accepted, and a duplicate after a restart cannot debit a second time.
+  """
+  def arrivals(w, reports, t) do
+    active = if w.relief && w.relief.active, do: w.relief.pitch
+    sorted = Enum.sort_by(reports, fn {i, _, _} -> {i != active, i} end)
+
+    {w, settled, order} =
+      Enum.reduce(sorted, {w, [], nil}, fn {i, bed, {loads, _} = packet}, {acc, done, tag} ->
+        case step(acc, {i, bed}, packet, t) do
+          {world, nil} ->
+            {world, [i | done], tag}
+
+          {world, :busy} ->
+            # Preview the ledger without displacing the pilot at Argosy.
+            first = world.rim_drones[Enum.at(ids(bed), 0)]
+
+            candidate =
+              if first && first.duty >= i + 24, do: world, else: land(world, i, loads, bed)
+
+            if Enum.all?(ids(bed), fn id -> match?(%{state: :ready}, candidate.rim_drones[id]) end) do
+              {%{world | rim_drones: candidate.rim_drones}, [i | done], tag}
+            else
+              {world, done, tag}
+            end
+
+          {world, new_tag} ->
+            {world, done, new_tag}
+        end
+      end)
+
+    {w, {:accounted, settled, order}}
+  end
+
+  def step(w, {i, bed}, {loads, report}, t) when bed in 13..18 do
     first = w.rim_drones[Enum.at(ids(bed), 0)]
 
     cond do
@@ -121,7 +158,7 @@ defmodule Loom.RimVisit do
   end
 
   defp land(w, i, loads, bed) do
-    team = if bed == 16, do: 2, else: 1
+    team = if bed, do: TrussBeds.team(bed), else: 1
     n = i + 24
 
     rows =
@@ -143,7 +180,7 @@ defmodule Loom.RimVisit do
 
         # Only an empty, released shoe is eligible. No release in transit.
         d =
-          case RimDrone.consider(d, Mass.kg(@reserve_trip)) do
+          case RimDrone.consider(d, TrussBeds.allowance(bed)) do
             {:ok, decision} -> decision
             _ -> d
           end
@@ -195,7 +232,7 @@ defmodule Loom.RimVisit do
 
   defp mount(%{bed: b}, id) do
     j = rem(id, 10) - 1
-    {x, y, z} = if b == 18, do: {-3053.5, 1648, -702.66}, else: {-3124.5, 1550, -844.66}
+    {x, y, z} = TrussBeds.datum(b)
 
     [
       x - 30 - 26.36 + if(j < 4, do: -2.675, else: 2.675),

@@ -30,6 +30,14 @@ The initial stock assumption is 83 to 104 kg across eight tanks. The first missi
 
 The order suffix V carries pitch, member, state and fuel allowance in grams. M in progress carries the eight cumulative meters or the single migration marker. R carries the active member, segment, cumulative burn, physical evidence and pilot checkpoint. Ignore old readings and mismatched identities. The watch retains stock and the pump clock. The foreman retains the open assignment. See [return tests](../../test/rim_visit_test.exs).
 
+## Six active crews
+
+[Six-bed survey](7a-ashgrove.md#six-crews-at-7a) · [Readiness and routes](../../lib/loom/truss_beds.ex) · [Duty-accounting tests](../../test/truss_traffic_test.exs).
+
+The longest individual duty on bed 14 used 30.095 kg during the restart rehearsal. Allow 34 kg there for the extra stops. The other five beds retain 30 kg. Every crew protects 40 kg for service. A flight occupies its own berth approach, and only one member can use the H02 corridor at a time. Ready crews may complete their own meter reconciliation and leave while the H02 pilot is away.
+
+An accelerated disposable trial gave 8161 a starting 83 kg and the other drones 110 kg. After unloading, 8161 visited H02. With a full tank, the original 6.1 and 3.35 m/s long legs cost 40.213 kg on the return. The member docked correctly but missed the next offer by 213 g. Replaying that pump checkpoint at 4.25 and 2.35 m/s produced 80.245 kg at the same mount. The foreman offered bed 13 truss 12. All 48 records, nine installed trusses and six second assignments survived a cold ledger read. This is a check of one visiting member, not a guarantee for every mount and orientation.
+
 ## Two active crews
 
 The [dual-bed watch](7a-ashgrove.md#two-crews-at-7a) retains one shared H02 service path. Each home stop has an independent duty number and eight meters. A second crew can continue an assigned flight during a visit. If both are home, the active visit keeps the berth and approach path. A member must return to its assigned bed and mount. The first two measured round trips used 200.772 and 200.645 kg, with a maximum individual burn of 28.625 kg against the 30 kg estimate. These figures describe one pair of pitches.

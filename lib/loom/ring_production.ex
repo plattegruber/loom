@@ -27,7 +27,7 @@ defmodule Loom.RingProduction do
   ]
   @type pitch :: -23..2000
   @type task :: {pitch(), -1..45}
-  @type runs :: %{optional(0..22) => task()}
+  @type runs :: %{optional(0..26) => task()}
   def physical(i) when i > 1000, do: i + 500
   def physical(i), do: i
   def span(line), do: line.first..(line.first + 24)
@@ -98,7 +98,7 @@ defmodule Loom.RingProduction do
 
       case Enum.map(String.split(row, ","), &Integer.parse(&1, base)) do
         [{lane, ""}, {i, ""}, {k, ""}, {stage, ""}, {d, ""}, {v, ""}, {burn, ""}]
-        when lane in 0..22 and stage in 0..14 and d >= 0 and burn >= 0 ->
+        when lane in 0..26 and stage in 0..14 and d >= 0 and burn >= 0 ->
           Map.put(acc, lane, {i, k, stage, d, v, burn})
 
         _ ->
@@ -171,17 +171,24 @@ defmodule Loom.RingProduction do
     id = RingLine.id()
     fields = status.entities[id]["fields"]
     online = status.owners[id] == :physics
-    evidence = samples(fields["progress"])
+    progress = Loom.YardPacket.expand(fields["progress"])
+    evidence = samples(progress)
 
     now = div(status.at, 1000)
-    confirmed = online and fields["order"] == order(line)
+    confirmed = online and is_binary(progress) and fields["order"] == order(line)
 
     line =
       if confirmed do
-        {line, rows} = TrussTraffic.observe(line, fields["progress"], evidence, now, visit)
+        {line, rows} = TrussTraffic.observe(line, progress, evidence, now, visit)
         accept(line, rows, now)
       else
         line
+      end
+
+    visit =
+      case visit do
+        {:accounted, _, tag} -> tag
+        other -> other
       end
 
     line = if is_binary(visit), do: Map.put(line, :visit, visit), else: Map.delete(line, :visit)
@@ -190,7 +197,7 @@ defmodule Loom.RingProduction do
     check = if is_function(ready, 1), do: fn _, i -> ready.(i) end, else: ready
 
     line =
-      if confirmed, do: TrussTraffic.reconcile(line, fields["progress"], now, check), else: line
+      if confirmed, do: TrussTraffic.reconcile(line, progress, now, check), else: line
 
     traffic = TrussTraffic.view(line, now)
 
@@ -216,6 +223,9 @@ defmodule Loom.RingProduction do
              cond do
                is_binary(visit) and String.starts_with?(visit, "V,#{i},") and k == -1 ->
                  service_label(visit)
+
+               k == -1 and is_binary(visit) and match?({_, -1, 14, 0, 0, _}, result) ->
+                 "Home · waiting for the H02 service route"
 
                job != nil and job.stage not in [:outbound, :installed] ->
                  job.label

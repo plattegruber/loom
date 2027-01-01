@@ -160,7 +160,8 @@ defmodule Loom.RingWatch do
   end
 
   defp ready?(Loom.Sync, lane, i) do
-    team = if lane == 22, do: 2, else: 1
+    bed = Loom.TrussBeds.bed(lane)
+    team = Loom.TrussBeds.team(bed)
     roster = Loom.Watch.read().rim_drones
 
     crew =
@@ -168,7 +169,14 @@ defmodule Loom.RingWatch do
           do:
             roster[8100 + 10 * team + j] || Loom.RimDrone.new(team, j, Mass.kg(83 + 3 * (j - 1)))
 
-    match?({:locked, _}, Loom.RimDrone.dispatch(crew, i + 24, List.duplicate(Mass.kg(30), 8)))
+    match?(
+      {:locked, _},
+      Loom.RimDrone.dispatch(
+        crew,
+        i + 24,
+        List.duplicate(Loom.TrussBeds.allowance(bed), 8)
+      )
+    )
   end
 
   defp ready?(_, _, _), do: true
@@ -180,11 +188,21 @@ defmodule Loom.RingWatch do
 
     with :physics <- status.owners[id],
          true <- fields["order"] == Loom.RingProduction.order(line),
-         text when is_binary(text) <- fields["progress"],
-         %{relief: relief} <- Loom.Watch.read(),
-         {i, bed} <- Loom.TrussTraffic.service_candidate(line, text, relief),
-         {loads, _} = evidence when is_list(loads) <- Loom.RimVisit.evidence(text, i) do
-      GenServer.call(Loom.Watch, {:rim_visit, {i, bed}, evidence}) || {:settled, i}
+         text when is_binary(text) <- Loom.YardPacket.expand(fields["progress"]),
+         homes when homes != [] <- Loom.TrussTraffic.home_reports(line, text) do
+      reports =
+        for {i, bed} <- homes,
+            {loads, _} = packet = Loom.RimVisit.evidence(text, i) || {nil, nil},
+            is_list(loads),
+            do: {i, bed, packet}
+
+      active = Loom.Watch.read().relief
+
+      if active && active.active && not Enum.any?(reports, fn {i, _, _} -> i == active.pitch end) do
+        line[:visit]
+      else
+        GenServer.call(Loom.Watch, {:rim_arrivals, reports})
+      end
     else
       _ -> line[:visit]
     end
@@ -198,7 +216,7 @@ defmodule Loom.RingWatch do
          {i, -1} <- get_in(line, [:runs, 1]),
          true <- Map.has_key?(line.receipts, {i, -1}),
          true <- fields["order"] == Loom.RingProduction.order(line),
-         text when is_binary(text) <- fields["progress"],
+         text when is_binary(text) <- Loom.YardPacket.expand(fields["progress"]),
          true <-
            Enum.any?(
              String.split(String.replace_prefix(text, "F2|", ""), ";"),

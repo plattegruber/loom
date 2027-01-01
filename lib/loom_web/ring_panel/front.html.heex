@@ -19,6 +19,11 @@
         {if traffic.crossing, do: "7A reserved for truss #{traffic.crossing}", else: "7A clear"}
       </h2>
       <p :if={!@line.online}>Awaiting flight authority. Existing reservations are held.</p>
+      <p :if={traffic.jobs != []}>
+        {length(traffic.jobs)} {if length(traffic.jobs) == 1, do: "crew", else: "crews"} on duty · {length(
+          traffic.jobs
+        ) * 8} DT-01s · {Enum.count(traffic.jobs, &(&1.stage == :waiting))} waiting for clearance
+      </p>
       <p :if={traffic.jobs == []}>Waiting for an available crew and an open pitch.</p>
       <p :for={run <- traffic.jobs} id={"bed-#{run.bed}"}>
         <strong>Bed {run.bed} · Truss {run.serial} → Pitch {run.pitch}</strong>
