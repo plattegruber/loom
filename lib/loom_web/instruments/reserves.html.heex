@@ -1,48 +1,38 @@
-<section class="reserves panel" aria-label="Quay totals">
-  <% full = @world.argosy.gauge.fuel_kg == Loom.Tank.capacity_kg(@world.argosy.tank) %>
-  <% percent =
-    trunc(100 * @world.argosy.gauge.fuel_kg / Loom.Tank.capacity_kg(@world.argosy.tank)) %>
-  <div class="gauge">
-    <div class="metric">
-      <.icon name="fuel" />Propellant <span>{@world.argosy.tank.id}</span>
-      <button
-        type="button"
-        id="refill"
-        aria-label={if full, do: "Argosy tank full", else: "Refill Argosy"}
-        title={"Manual test supply · fill to #{number(Loom.Tank.capacity_kg(@world.argosy.tank))} kg independently of ice processing"}
-        phx-click="refill"
-        phx-value-batch={@world.argosy.batch + 1}
-        phx-disable-with="Filling…"
-        disabled={full}
-      >
-        <.icon name={if full, do: "check", else: "plus"} />
-        {if full, do: "Full", else: "Refill (test)"}
-      </button>
-    </div>
-    <div class="value">
-      {number(@world.argosy.gauge.fuel_kg)}
-      <small>kg</small><span class="percent">{percent}%</span>
-    </div>
-    <div
-      class="meter"
-      role="meter"
-      aria-label="Tank fill"
-      aria-valuemin="0"
-      aria-valuemax={Loom.Tank.capacity_kg(@world.argosy.tank)}
-      aria-valuenow={@world.argosy.gauge.fuel_kg}
+<% capacity = Loom.Tank.capacity_kg(@world.argosy.tank) %>
+<% full = @world.argosy.gauge.fuel_kg == capacity %>
+<section class="reserves" aria-label="Quay totals">
+  <div class="l-panel fill" data-rank="lead">
+    <loom-level
+      id="propellant"
+      label={"Propellant · #{@world.argosy.tank.id}"}
+      value={trunc(@world.argosy.gauge.fuel_kg)}
+      max={capacity}
+      reserved={@promised}
+      unit="kg"
     >
-      <div style={"width:#{100*@world.argosy.gauge.fuel_kg/Loom.Tank.capacity_kg(@world.argosy.tank)}%"}>
-      </div>
+    </loom-level>
+    <loom-hold
+      id="refill"
+      label={if full, do: "Argosy is full", else: "Refill Argosy (test)"}
+      title={"Manual test supply · fill to #{number(capacity)} kg independently of ice processing"}
+      phx-click="refill"
+      phx-value-batch={@world.argosy.batch + 1}
+      disabled={full}
+    >
+    </loom-hold>
+  </div>
+  <div class="l-panel totals" data-rank="quiet">
+    <loom-readout
+      id="dispatched"
+      label="Dispatched"
+      value={trunc(Loom.Mass.to_kg(@world.argosy.delivered))}
+      unit="kg"
+    >
+    </loom-readout>
+    <div>
+      <loom-readout id="departures" label="Departures" value={@world.argosy.departures}>
+      </loom-readout>
+      <p class="l-label">Since first call</p>
     </div>
-  </div>
-  <div>
-    <div class="metric">Dispatched</div><div class="value">
-      {number(Loom.Mass.to_kg(@world.argosy.delivered))} <small>kg</small>
-    </div><p>{number(@promised)} kg reserved</p>
-  </div>
-  <div>
-    <div class="metric">Departures</div><div class="value">{pad(@world.argosy.departures)}</div><p>
-      Since first call
-    </p>
   </div>
 </section>

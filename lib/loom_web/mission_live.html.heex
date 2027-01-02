@@ -1,4 +1,12 @@
-<div class="shell" id="mission">
+<div class={["shell", @live_action == :quay && "loom quay"]} id="mission">
+  <loom-field
+    :if={@live_action == :quay}
+    id="room"
+    phx-hook="Look"
+    warmth="0.9"
+    unrest={if @hold == "Awaiting refinery supply", do: 1, else: 0}
+  >
+  </loom-field>
   <header class="mast">
     <a href="/" class="brand" aria-label="Loom Mission Control home">
       <img src="/art/mark.svg" width="41" height="36" alt="" /> LOOM
@@ -42,7 +50,7 @@
   <main :if={@live_action != :ashgrove}>
     <div class="deck">
       <section
-        :if={@live_action in [:quay, :returns]}
+        :if={@live_action == :returns}
         class="panel inbound"
         aria-label="Dredger approaches"
       >
@@ -81,6 +89,7 @@
       </section>
       <%= case @live_action do %>
         <% :quay -> %>
+          <.approaches incoming={@incoming} flight={@flight} note={@arrival_note} />
           <.viewer stills={@stills} frame={@frame} finished={@finished}>
             <.argosy
               world={@world}
@@ -90,30 +99,42 @@
               finished={@finished}
             />
           </.viewer>
-          <.link :if={@tug} patch="/returns" class="panel return-call">Dredger 07 · {@tug.status}
-          <span>{if @tug.service == "fueling",
-            do: "#{round(@tug.received)} / 12,000 kg",
-            else: "#{Float.round(@tug.distance / 1000, 2)} km"} →</span></.link>
+          <.link :if={@tug} id="tug" patch="/returns" class="l-notice">
+            <b>Dredger 07 · {@tug.status}</b>
+            <span>{if @tug.service == "fueling",
+              do: "#{round(@tug.received)} / 12,000 kg",
+              else: "#{Float.round(@tug.distance / 1000, 2)} km"}</span>
+          </.link>
           <.link
             :if={!@tug && @world.expedition["last"]}
+            id="tug"
             patch="/returns"
-            class="panel return-call"
+            class="l-notice"
           >
-            Dredger 07 · Off watch <span>Departure receipt →</span>
+            <b>Dredger 07 · Off watch</b><span>Departure receipt</span>
           </.link>
           <.reserves world={@world} promised={@promised} />
-          <.link patch="/ashgrove" class="panel return-call" id="ring-link">Ashgrove · Ring Eight<span>{LoomWeb.RingPanel.label(
-            @ring
-          )} →</span></.link>
-          <.link
-            :if={map_size(@world.argosy.raw_ice) > 0}
-            class="panel return-call"
-            patch="/refinery"
-          >
-            Argosy refinery <span>{plant_status(@world)} →</span>
-          </.link>
-          <.link :if={map_size(@world.maintenance) > 0} class="panel return-call" patch="/works">Service deck
-          <span>Commissioning log →</span></.link>
+          <div class="l-glide elsewhere">
+            <.link id="ring-link" patch="/ashgrove" class="l-notice">
+              <b>Ashgrove · Ring Eight</b><span>{LoomWeb.RingPanel.label(@ring)}</span>
+            </.link>
+            <.link
+              :if={map_size(@world.argosy.raw_ice) > 0}
+              id="plant-link"
+              patch="/refinery"
+              class="l-notice"
+            >
+              <b>Argosy refinery</b><span>{plant_status(@world)}</span>
+            </.link>
+            <.link
+              :if={map_size(@world.maintenance) > 0}
+              id="works-link"
+              patch="/works"
+              class="l-notice"
+            >
+              <b>Service deck</b><span>Commissioning log</span>
+            </.link>
+          </div>
           <.register lanes={@lanes} now={@now} />
           <.queue queue={@queue} hold={@hold} now={@now} />
         <% :radio -> %>
@@ -149,7 +170,17 @@
           <.outlook projection={@projection} offset={@offset} />
       <% end %>
     </div>
+    <.comms
+      :if={@live_action == :quay}
+      messages={@paused || @world.radio}
+      air={@world.air}
+      now={@now}
+      paused={@paused != nil}
+      selected={@selected}
+      skiffs={@world.skiffs}
+    />
     <.radio
+      :if={@live_action != :quay}
       messages={@paused || @world.radio}
       air={@world.air}
       now={@now}

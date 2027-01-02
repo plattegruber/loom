@@ -95,6 +95,11 @@ const Gallery = {
   }
 }
 
+// Pages converted to the Loom UI library carry its room light. The rest never load it.
+const Look = {
+  mounted() { import("/ui/loom-ui.js").catch(console.error) }
+}
+
 // The model and its renderer are large. Fetch them only for a deck that shows the vessel.
 const Vessel = {
   mounted() { import("/ui/loom-model.js").catch(console.error) }
@@ -135,6 +140,6 @@ const RingReplay = {
 const token = document.querySelector('meta[name="csrf-token"]').content
 const live = new window.LiveView.LiveSocket("/live", window.Phoenix.Socket, {
   params: {_csrf_token: token},
-  hooks: {Radio, Gallery, Vessel, RingReplay, RouteChart: window.RouteChart}
+  hooks: {Radio, Gallery, Look, Vessel, RingReplay, RouteChart: window.RouteChart}
 })
 live.connect()

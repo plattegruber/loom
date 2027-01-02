@@ -38,7 +38,7 @@ In Windows PowerShell use `iex.bat -S mix` for the last command. PowerShell rese
 
 Open [Mission Control](http://localhost:4000). The watch runs independently of every browser.
 
-- **Quay** shows the current tank reading, fuel promised, berth assignments and queue. Select a still or use the arrow keys while the viewer has focus. The expand button opens the selected field guide image.
+- **Quay** shows the current tank reading, fuel promised, berth assignments and queue. Select a still or use the arrow keys while the viewer has focus. The expand button opens the selected field guide image. Hold **Refill** until its rail fills. A tap does nothing.
 - **Live view** opens first in the observation deck when the 3D model of Argosy is present. Its spheres share the pooled gauge. Its hangars, array and intake read the same watch as the panels below. A hangar shows a level only once Unreal has metered fuel into the craft. Without the model the deck shows its stills.
 - **Refill** beside Propellant lets any visitor fill Argosy to 60,000 kg for the shared watch. The watch settles due transfers, records one refinery batch on the radio and clears waiting ships in order. The button reads **Full** until fuel moves out of the tank. This is a temporary supply control until the refinery runs on its own.
 - **Fleet** follows one Skiff through its mail run. Select any occupied hangar, queued ship or radio sender to inspect a vessel. A direct link such as [Skiff 07](http://localhost:4000/fleet/7) opens its channel. When the 3D models are present, the ship shows its fuel level on its own tank and carries its parcel only while it is on board.
@@ -58,6 +58,10 @@ Keep the models out of Git. Put them in a `models` folder beside the snapshot: `
 | `dispatch-pod.glb` | Fleet | `npm run model` |
 
 The files in `priv/static/ui` are the built output of that library.
+
+### The look
+
+The Quay uses the [loom-ui](https://github.com/plattegruber/loom-ui) components. Its page rules are in `priv/static/quay.css`. The other pages still use `priv/static/mission.css`. To update the components, run `npm run build` in loom-ui and copy its `dist` scripts, `loom-ui.css`, font and license files into `priv/static/ui`.
 
 Use `mix run --no-halt` for a server without an interactive shell. Set `LOOM_HEADLESS=1` to disable HTTP entirely. Set `PORT` to change the local port. The HTTP listener accepts loopback connections only.
 
@@ -79,7 +83,7 @@ On a fresh start, the gauge reads 48,000 kg out of 60,000 kg. The watch promises
 
 The simulation advances one second per real second. The short mail runs, burn quantities, approach times and 2 kg/s pumping rate are scenario assumptions. Transfers settle in one operation at the end of fueling. The watch keeps the last 60 radio messages. Radio is immediate and reliable in this version.
 
-Each Skiff burns fuel on its mail run and returns. When the tank cannot cover the next request, the queue waits for supply. Use **Refill** on the Quay or record a partial delivery in the running IEx session with a new sequential number and a mass that fits in the tank.
+Each Skiff burns fuel on its mail run and returns. When the tank cannot cover the next request, the queue waits for supply. Hold **Refill** on the Quay or record a partial delivery in the running IEx session with a new sequential number and a mass that fits in the tank.
 
 ```elixir
 shift = Loom.Watch.read()

@@ -1,13 +1,30 @@
-<section class="queue panel">
-  <h2><.icon name="clock" /> Holding queue <span>{pad(length(@queue))} waiting</span></h2>
-  <p class={if @hold == "Awaiting refinery supply", do: "warn"}>{@hold}</p>
-  <.link
-    :for={{skiff, index} <- Enum.with_index(@queue, 1)}
-    patch={destination(skiff.id)}
-  >
-    <span class="mono">{pad(index)}</span><strong>{customer(skiff.id)}</strong><span>{number(
-      Loom.BerthRegister.required(skiff)
-    )} kg</span>
-    <span>{max(0, @now - skiff.requested_at)}s</span><.icon name="arrow" />
-  </.link>
+<section class="l-panel queue">
+  <header class="line">
+    <h2 class="l-heading">Holding queue</h2>
+    <span class="l-label">{length(@queue)} waiting</span>
+  </header>
+  <%= if @hold == "Awaiting refinery supply" do %>
+    <div class="l-notice" data-state="attention" role="status">
+      <div>
+        <b>{@hold}</b><p>The next ship needs more propellant than Argosy can promise.</p>
+      </div>
+    </div>
+  <% else %>
+    <p class="l-label">{@hold}</p>
+  <% end %>
+  <table :if={@queue != []} class="l-rows">
+    <thead>
+      <tr>
+        <th>Next</th><th>Vessel</th><th class="n">Needs</th><th class="n">Waiting</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr :for={{ship, index} <- Enum.with_index(@queue, 1)} id={"waiting-#{ship.id}"}>
+        <td>{index}</td>
+        <td><.link patch={destination(ship.id)}>{customer(ship.id)}</.link></td>
+        <td class="n">{number(Loom.BerthRegister.required(ship))} kg</td>
+        <td class="n">{number(max(0, @now - ship.requested_at))} s</td>
+      </tr>
+    </tbody>
+  </table>
 </section>

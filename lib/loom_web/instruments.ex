@@ -118,6 +118,9 @@ defmodule LoomWeb.Instruments do
   defp next_event(:departing), do: "Lane clear"
   defp transmissions(messages, nil), do: messages
   defp transmissions(messages, id), do: Enum.filter(messages, &(&1.skiff_id == id))
+  defp voice(%{from: "Watch"}), do: "Argosy watch"
+  defp voice(%{from: "Skiff " <> _, skiff_id: id}), do: "Skiff #{pad(id)}"
+  defp voice(%{from: name}), do: name
   defp signal([]), do: ""
   defp signal([msg | _]), do: "#{msg.at}-#{msg.skiff_id}-#{msg.from}"
   defp message_id(msg), do: "tx-#{msg.at}-#{msg.skiff_id}-#{:erlang.phash2(msg.text)}"

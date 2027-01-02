@@ -1,0 +1,77 @@
+<% feed = transmissions(@messages, @selected) %>
+<% speaking = !@paused && Enum.find(@air.pending, &(&1.start <= @now)) %>
+<aside
+  class="l-panel comms"
+  id="radio"
+  aria-label="Radio traffic"
+  phx-hook="Radio"
+  data-signal={signal(feed)}
+  data-paused={to_string(@paused)}
+  data-channel={@selected || 0}
+>
+  <header class="line">
+    <h2 class="l-heading">Radio traffic</h2>
+    <button
+      type="button"
+      class="l-key quiet icon-btn"
+      id="sound"
+      phx-update="ignore"
+      aria-label="Radio sound"
+      title="Radio sound"
+      aria-pressed="false"
+    ><.icon name="quiet" /><.icon name="audio" /></button>
+    <button
+      type="button"
+      class="l-key quiet icon-btn"
+      phx-click="pause"
+      aria-label={if @paused, do: "Resume radio", else: "Pause radio"}
+      title={if @paused, do: "Resume radio", else: "Pause radio"}
+    ><.icon name={if @paused, do: "play", else: "pause"} /></button>
+  </header>
+  <loom-signal
+    id="on-air"
+    data-rank="quiet"
+    label={
+      cond do
+        @paused -> "Paused"
+        speaking -> Radio.name(Radio.sender(speaking))
+        true -> "VHF / UHF"
+      end
+    }
+    live={!!speaking}
+  >
+  </loom-signal>
+  <div class="tuning">
+    <form id="tune" phx-change="follow" class="l-field">
+      <select name="id" aria-label="Radio channel">
+        <option value="" selected={!@selected}>All vessels</option>
+        <option :for={ship <- @skiffs} value={ship.id} selected={ship.id == @selected}>
+          Skiff {pad(ship.id)}
+        </option>
+      </select>
+    </form>
+    <.link id="open-radio" patch="/radio" class="l-key quiet">Open receiver</.link>
+    <button
+      :if={@selected}
+      class="l-key plain clear"
+      type="button"
+      phx-click="follow"
+      phx-value-id=""
+    >Clear filter</button>
+  </div>
+  <div class="log" role="region" aria-label="Recent transmissions" tabindex="0">
+    <p :if={feed == []} class="l-label">No recent transmissions on this channel.</p>
+    <ol class="l-log">
+      <li :for={msg <- feed} id={message_id(msg)}>
+        <time>{utc(msg.at)}</time>
+        <b><.link
+          :if={msg.skiff_id}
+          patch={"/fleet/#{msg.skiff_id}"}
+          title={"Inspect Skiff #{pad(msg.skiff_id)}"}
+        >{voice(msg)}</.link><span :if={!msg.skiff_id}>{msg.from}</span></b>
+        <p>{msg.text}</p>
+      </li>
+    </ol>
+  </div>
+  <p class="l-label">{length(feed)} transmissions · UTC</p>
+</aside>

@@ -224,7 +224,7 @@ defmodule LoomWeb.MissionLiveTest do
 
     {:ok, view, _} = live(build_conn(), "/")
     assert has_element?(view, ".queue a[href='/works']", "DT-01 / 01")
-    assert has_element?(view, ".bays a[href='/works']", "Welder 01")
+    assert has_element?(view, ".berths a[href='/works']", "Welder 01")
     render_patch(view, "/works")
     assert has_element?(view, "#welder-01", "H01 assigned")
     assert has_element?(view, "#dt-01", "waiting for H02")
@@ -284,16 +284,16 @@ defmodule LoomWeb.MissionLiveTest do
   } do
     {:ok, view, _} = live(build_conn(), "/")
     {:ok, other, _} = live(build_conn(), "/")
-    view |> element("#refill", "Refill") |> render_click()
-    assert has_element?(view, "#refill[disabled]", "Full")
-    assert has_element?(view, ".gauge", "60,000")
+    view |> element("#refill[label='Refill Argosy (test)']") |> render_click()
+    assert has_element?(view, "#refill[disabled][label='Argosy is full']")
+    assert has_element?(view, "#propellant[value='60000'][max='60000']")
     assert has_element?(view, ".log", "Batch 1 received · 12000 kg")
 
     :atomics.put(clock, 1, 31)
     Loom.Watch.tick()
     render_click(other, "refill", %{"batch" => "1"})
-    assert has_element?(other, ".gauge", "59,960")
-    assert has_element?(other, "#refill:not([disabled])", "Refill")
+    assert has_element?(other, "#propellant[value='59960']")
+    assert has_element?(other, "#refill:not([disabled])")
     assert Loom.Watch.read().argosy.batch == 1
   end
 
@@ -344,7 +344,7 @@ defmodule LoomWeb.MissionLiveTest do
     Loom.Watch.tick()
     send(first.pid, :refresh)
     send(other.pid, :refresh)
-    assert has_element?(first, ".bays", "Fueling")
+    assert has_element?(first, ".berths", "Fueling")
     refute has_element?(first, ".log", "Docked at H1")
     assert has_element?(other, ".log", "Docked at H1")
     first |> element("button[aria-label='Resume radio']") |> render_click()

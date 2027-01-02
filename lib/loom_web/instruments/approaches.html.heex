@@ -1,0 +1,43 @@
+<section class="l-panel approaches" data-rank="quiet" aria-label="Dredger approaches">
+  <header class="line">
+    <h2 class="l-name"><.link patch="/returns">Dredger traffic</.link></h2>
+    <span class="l-label">{length(@incoming)} inbound</span>
+    <button
+      type="button"
+      id="pop-dredger"
+      class="l-key quiet"
+      phx-click="pop_dredger"
+      phx-disable-with="Calling…"
+      disabled={is_nil(@flight)}
+    >Pop in a Dredger</button>
+  </header>
+  <p :if={@note} class="l-label" role="status">{@note}</p>
+  <div
+    :if={@incoming != []}
+    class="l-scroll arrivals"
+    tabindex="0"
+    aria-label="Incoming Dredgers in arrival order"
+  >
+    <table class="l-rows">
+      <tbody>
+        <tr :for={{d, place} <- Enum.with_index(@incoming, 1)} id={"arrival-#{d.visit}"}>
+          <td>{place} · {d.visit}</td>
+          <td>Gate {d.slot + 1} · {Float.round(Enum.at(d.gate, 1) / 1000, 2)} km</td>
+          <td>{d.ice}</td>
+          <td class="n">
+            <%= cond do %>
+              <% !d.physics -> %>
+                <span class="l-state" data-state="off">Flight held</span>
+              <% d.ready -> %>
+                <span class="l-state">Waiting for stern</span>
+              <% true -> %>
+                <span class="l-state" data-state="active">
+                  {Float.round(d.range / 1000, 2)} km to gate · {round(d.speed)} m/s
+                </span>
+            <% end %>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
