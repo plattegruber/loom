@@ -1,6 +1,7 @@
-<div class={["shell", @live_action == :quay && "loom quay"]} id="mission">
+<% lit = @live_action in [:quay, :fleet] %>
+<div class={["shell", lit && "loom"]} id="mission">
   <loom-field
-    :if={@live_action == :quay}
+    :if={lit}
     id="room"
     phx-hook="Look"
     warmth="0.9"
@@ -171,7 +172,7 @@
       <% end %>
     </div>
     <.comms
-      :if={@live_action == :quay}
+      :if={lit}
       messages={@paused || @world.radio}
       air={@world.air}
       now={@now}
@@ -180,7 +181,7 @@
       skiffs={@world.skiffs}
     />
     <.radio
-      :if={@live_action != :quay}
+      :if={!lit}
       messages={@paused || @world.radio}
       air={@world.air}
       now={@now}

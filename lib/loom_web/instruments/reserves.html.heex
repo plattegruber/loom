@@ -1,7 +1,7 @@
 <% capacity = Loom.Tank.capacity_kg(@world.argosy.tank) %>
 <% full = @world.argosy.gauge.fuel_kg == capacity %>
 <section class="reserves" aria-label="Quay totals">
-  <div class="l-panel fill" data-rank="lead">
+  <div class="l-panel fill tank" data-rank="lead">
     <loom-level
       id="propellant"
       label={"Propellant · #{@world.argosy.tank.id}"}

@@ -14,7 +14,7 @@ defmodule LoomWeb.Layout do
         <link rel="icon" href="/art/mark.svg" />
         <link rel="stylesheet" href="/mission.css" />
         <link rel="stylesheet" href="/ui/loom-ui.css" />
-        <link rel="stylesheet" href="/quay.css" />
+        <link rel="stylesheet" href="/look.css" />
         <script defer src="/vendor/phoenix.min.js">
         </script>
         <script defer src="/vendor/phoenix_live_view.min.js">

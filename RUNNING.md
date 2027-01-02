@@ -8,7 +8,7 @@ With LOOM_FLIGHT_KEY set, this same watch runs ActorSync for the eight Skiffs. D
 
 The UE count is the number of active physics grants. A ship needs a matching docking or lane-clear report and a recent pose before a visit advances. An interrupted ship waits at its last checkpoint. Confirmed pumps can continue without a renderer. Forecast projects these transfers and assumes no future thrust or physical arrivals.
 
-On Fleet, select an on-route ship and confirm **Test · Set to 5 kg** to trigger a request. This shared sandbox control is available while Unreal is connected. It removes simulated fuel from the chosen ship only. The live gauge, tank and reservations stay in kilograms. New mail legs request a berth at or below 90 kg, favoring the last bay and its side when available. A latched request lasts through release. Even a dry Skiff can maneuver under the emergency rule.
+On Fleet, select an on-route ship and hold **Test · Set to 5 kg** until its rail fills to trigger a request. This shared sandbox control is available while Unreal is connected. It removes simulated fuel from the chosen ship only. The live gauge, tank and reservations stay in kilograms. New mail legs request a berth at or below 90 kg, favoring the last bay and its side when available. A latched request lasts through release. Even a dry Skiff can maneuver under the emergency rule.
 
 Each Skiff carries 200 kg of combined liquid hydrogen and oxygen and has a dry mass of 10,800 kg. JetSelect reports actual mass flow at the configured effective exhaust speed of 4,200 m/s. The watch reads each ship's cumulative meter twice a second, accounts to the gram, and ignores repeats. Each connected pump transfers up to 2 kg per second until full. A dry tank pauses that berth. This first model treats propellant as one inventory with a fixed mixture and a fixed centre of mass.
 
@@ -61,7 +61,7 @@ The files in `priv/static/ui` are the built output of that library.
 
 ### The look
 
-The Quay uses the [loom-ui](https://github.com/plattegruber/loom-ui) components. Its page rules are in `priv/static/quay.css`. The other pages still use `priv/static/mission.css`. To update the components, run `npm run build` in loom-ui and copy its `dist` scripts, `loom-ui.css`, font and license files into `priv/static/ui`.
+The Quay and Fleet use the [loom-ui](https://github.com/plattegruber/loom-ui) components. Their page rules are in `priv/static/look.css`. The other pages still use `priv/static/mission.css`. To update the components, run `npm run build` in loom-ui and copy its `dist` scripts, `loom-ui.css`, font and license files into `priv/static/ui`.
 
 Use `mix run --no-halt` for a server without an interactive shell. Set `LOOM_HEADLESS=1` to disable HTTP entirely. Set `PORT` to change the local port. The HTTP listener accepts loopback connections only.
 

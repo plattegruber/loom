@@ -18,7 +18,7 @@ defmodule LoomWeb.Endpoint do
   plug Plug.Static,
     at: "/",
     from: :loom,
-    only: ~w(mission.css quay.css mission.js chart.js art ui)
+    only: ~w(mission.css look.css mission.js chart.js art ui)
 
   # Only the named models. Their folder sits next to the private snapshot.
   plug Plug.Static,

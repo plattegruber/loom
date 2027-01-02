@@ -116,6 +116,21 @@ defmodule LoomWeb.Instruments do
   defp next_event(:approaching), do: "Docking"
   defp next_event(:fueling), do: "Transfer"
   defp next_event(:departing), do: "Lane clear"
+  # Without a flight link the watch knows a ship's phase, but not its next stop.
+  defp duty(%{activity: %{phase: :on_route}} = ship, flight) when is_integer(flight),
+    do: Loom.Post.task(ship)
+
+  defp duty(ship, _), do: phase(ship.activity.phase)
+
+  defp place(ship, flight) do
+    case Loom.Skiff.berth(ship) do
+      nil -> if flight, do: Loom.Post.stop(ship), else: "—"
+      berth -> "H#{pad(berth)}"
+    end
+  end
+
+  defp hail(:calling), do: "Calling Argosy"
+  defp hail({:held, _}), do: "Awaiting readback"
   defp transmissions(messages, nil), do: messages
   defp transmissions(messages, id), do: Enum.filter(messages, &(&1.skiff_id == id))
   defp voice(%{from: "Watch"}), do: "Argosy watch"

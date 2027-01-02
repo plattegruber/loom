@@ -49,7 +49,7 @@ strong { font-weight: 520 }
   text-transform: uppercase;
 }
 .shell { width: min(1460px,94%); margin: auto }
-.mast, .brand, nav, nav a, .system, .connection, h2, .actions, .legend, .back, .viewhead, .caption,
+.mast, .brand, nav, nav a, .system, .connection, h2, .actions, .legend, .back,
 .radio-controls, .radio-bottom, article > div, .metric, .state, footer,
 .forecast-head, .scrubber label, .axis { display: flex; align-items: center; gap: 10px }
 .mast { height: 75px; gap: 20px; border-bottom: 1px solid var(--edge) }
@@ -70,7 +70,7 @@ i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; backgrou
 .phx-loading .connection, .phx-error .connection, .warn { color: var(--amber) }
 main { display: grid; grid-template-columns: minmax(0, 2.3fr) minmax(320px,1fr); align-items: start; gap: var(--gap); margin: var(--gap) 0 }
 .deck { display: grid; gap: var(--gap); min-width: 0 }
-.panel, .viewer { border: 1px solid var(--edge); border-radius: 10px; background: var(--panel); min-width: 0; overflow: hidden }
+.panel { border: 1px solid var(--edge); border-radius: 10px; background: var(--panel); min-width: 0; overflow: hidden }
 h2 { font-size: 16px; line-height: 1.3; font-weight: 540; letter-spacing: -.02em }
 h2 > .icon { color: var(--amber) }
 h2 > span, .actions { margin-left: auto }
@@ -78,51 +78,29 @@ h2 > span, footer, .metric, .radio-bottom, .scale, .axis { color: var(--dim) }
 h2 > span { font-size: 11px }
 footer { justify-content: space-between; padding: 3px 0 24px; font-size: 11px }
 
-/* Field guide plates */
-.viewer { isolation: isolate; position: relative; height: clamp(266px,25.6vw,410px); background: #06080b; display: flex; flex-direction: column; justify-content: space-between }
-.plate { position: absolute; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: center 48%; animation: reveal .45s ease-out }
+/* Page titles */
 @keyframes reveal { from { opacity: .25 } to { opacity: 1 } }
-.viewer::before { content:""; position: absolute; z-index: -1; inset: 0; background: linear-gradient(0deg, #030609db, transparent 42%),linear-gradient(90deg, #05070bcc, transparent 45%),linear-gradient(180deg, #0008, transparent 24%) }
-.viewhead, .caption { justify-content: space-between; padding: 16px var(--pad); text-shadow: 0 1px 6px #000 }
-.viewhead .mono { display: flex; align-items: center; gap: 12px; font-size: 11px; letter-spacing: .11em }
-.viewhead .icon-btn, .back { border: 1px solid #ffffff40; background: #080c11a6; color: var(--text) }
-.viewhead .icon-btn:hover, .back:hover { background: #161a20; border-color: var(--amber) }
-.focus-mark { width: 16px; height: 12px; border: 1px solid currentColor; mask: linear-gradient(to right, #000 22%, transparent 22% 78%, #000 78%), linear-gradient(#000 32%, transparent 32% 68%,#000 68%); mask-composite: intersect }
-.caption { align-items: end; padding: var(--pad) clamp(20px,2vw,32px) }
+.back { border: 1px solid #ffffff40; background: #080c11a6; color: var(--text) }
+.back:hover { background: #161a20; border-color: var(--amber) }
 .eyebrow { font-size: 11px; letter-spacing: .13em; color: var(--amber) }
 h1 { font: 400 clamp(54px,5vw,82px)/1.03 Georgia,serif; letter-spacing: -.048em; margin-top: 5px }
 
-/* The live vessel. Its panel grows to hold the readings below the model. */
-.viewer.live { height: auto; background: radial-gradient(90% 75% at 50% 46%, #1d252e, #0b0f14 72%) }
-.viewer.live::before { display: none }
-.viewhead .look { margin-left: auto; margin-right: 10px; min-height: 33px; padding: 0 12px; border: 1px solid #ffffff40; border-radius: 5px; color: var(--soft); font-size: 13px; white-space: nowrap }
-.viewhead .look:hover { color: var(--text); background: #ffffff12 }
-.viewhead .look[aria-pressed=true] { color: var(--amber); border-color: currentColor }
-loom-model { display: block; padding: 0 var(--pad); --loom-stage: clamp(260px,27vw,440px) }
-/* Pages still in the old look lend the model their own type and colour. */
-.ship-view loom-model {
-  --loom-font: Inter, sans-serif; --loom-name: 14px; --loom-reading: 28px; --loom-reading-weight: 400;
-  --loom-ink: var(--text); --loom-soft: var(--soft); --loom-cabin: 17 21 27; --loom-active: var(--blue);
-}
 .back { padding: 8px 12px; border-radius: 5px; font-size: 13px; white-space: nowrap }
 
 /* Instruments */
-.ship-readings, .projected { display:grid; grid-template-columns: 1.45fr 1fr .9fr; padding: var(--pad) 0 }
-.ship-readings > div, .projected > div { padding: 0 var(--pad) }
-.ship-readings > div + div, .projected > div + div { border-left: 1px solid var(--edge) }
+.projected { display:grid; grid-template-columns: 1.45fr 1fr .9fr; padding: var(--pad) 0 }
+.projected > div { padding: 0 var(--pad) }
+.projected > div + div { border-left: 1px solid var(--edge) }
 .metric { gap: 7px; font-size: 11px; letter-spacing: .10em }
 .metric .icon { width: 15px; height: 15px; color: var(--amber) }
 .metric span { margin-left: auto; letter-spacing: .03em }
-.roster, .outlook { padding: var(--pad) }
+.outlook { padding: var(--pad) }
 .state { color: var(--tone); gap: 7px; font-size: 12px; margin-top: 3px }
 .approaching { --tone: var(--blue) }
 .departing { --tone: #c4abfb }
 .fueling { --tone: var(--mint) }
 .on_route { --tone: #a1aab8 }
 .waiting { --tone: var(--amber) }
-.roster a { display: grid; grid-template-columns: 34px 1fr 80px 80px 20px; align-items: center; gap: 8px; border-top: 1px solid var(--edge); padding: 13px 5px; color: var(--soft); font-size: 13px }
-.roster a:first-of-type { margin-top: 16px }
-.roster a:hover { color: var(--amber); background: #ffffff05 }
 
 /* Receiver */
 .radio { display:flex; flex-direction: column; position:sticky; top:16px; height: clamp(490px, calc(100dvh - 117px), 1020px) }
@@ -147,13 +125,8 @@ article:first-child p { color:var(--text) }
 .no-messages { padding-top: 15px; color: var(--dim) }
 .radio-bottom { padding: 12px var(--pad); font-size: 10px; letter-spacing: .1em; border-top: 1px solid var(--edge); justify-content: space-between }
 
-/* Fleet and traffic forecast */
-.ship-readings { grid-template-columns: .85fr 1fr 1.35fr }
-.ship-readings strong, .projected strong { font-size:clamp(15px,1.3vw,20px); margin-top:6px; display:block }
-.ship-readings i { margin-right: 8px; vertical-align: middle }
-.roster a { grid-template-columns: 1fr 1fr .6fr .5fr 20px; padding: 13px; border-radius: 3px }
-.roster .state { margin: 0 }
-.roster a[aria-current=page] { color: var(--text); background: #f4bf8310; box-shadow: inset 2px 0 var(--amber) }
+/* Traffic forecast */
+.projected strong { font-size:clamp(15px,1.3vw,20px); margin-top:6px; display:block }
 .forecast-head, .scrubber label { justify-content:space-between }
 .forecast-head h1 { font-size:clamp(34px,3.5vw,55px) }
 .scrubber { margin: 24px 0 12px }
@@ -190,11 +163,9 @@ article:first-child p { color:var(--text) }
 @media (max-width: 940px) {
   main { grid-template-columns: minmax(0,1fr) }
   .radio { position:relative; top:0; height:520px }
-  .viewer { height:clamp(250px,38vw,360px) }
   .system { gap:14px }
   nav { gap:18px }
   .mast { gap:12px }
-  .ship-readings strong { font-size:16px }
 }
 @media (max-width: 735px) {
   .mast { height:auto; flex-wrap:wrap; gap: 0; padding-top:14px }
@@ -205,14 +176,8 @@ article:first-child p { color:var(--text) }
   .connection { font-size:11px }
   nav { order:3; height:50px; width:100%; justify-content:space-evenly; padding-top: 3px }
   nav a { font-size:13px }
-  .caption { padding:16px }
-  .viewhead .mono { font-size:10px; gap:7px }
   .eyebrow { font-size:10px }
   h1 { font-size:46px }
-  .ship-readings { grid-template-columns: 1fr 1fr }
-  .ship-readings > div:last-child { grid-column:1/-1; margin-top:14px; border:0 }
-  .roster a { padding:12px 4px; grid-template-columns: 1fr 1.1fr .6fr .75fr }
-  .roster a svg { display:none }
   .projected { grid-template-columns: repeat(2,1fr); row-gap:16px }
   .projected > div:nth-child(3) { border:0 }
   .forecast-head { align-items:start; flex-direction:column }
@@ -222,47 +187,16 @@ article:first-child p { color:var(--text) }
   .back { font-size:12px; padding:7px 9px }
 }
 @media (max-width: 480px) {
-  .caption { align-items:start; flex-direction:column; gap:14px }
-  .viewer { height:285px }
-  .viewer .plate { object-position: 55% center }
-  .viewer::before { background: linear-gradient(0deg, #05070bee, #05070b87 40%, transparent 68%, #05070b88) }
-  .ship-view .caption { gap:6px }
-  .ship-readings strong { font-size:14px }
-  .ship-readings .metric { font-size:10px }
   h2 { font-size:15px; gap:7px }
   h2 > span { font-size:10px }
   .state { font-size:11px; gap:4px }
   .legend { gap:6px 10px; font-size:11px }
-  .roster a { font-size:12px; gap:4px }
   .system { gap:8px }
   .system time span { display:none }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation:none !important; transition:none !important }
 }
-
-.propellant {padding:var(--pad)}
-.propellant header,.fuel-caption {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.propellant .back {color:var(--amber)}
-.propellant button:disabled {color:var(--soft);opacity:.58;cursor:default}
-.fuel-strip {height:8px;background:#283343;margin:20px 0 10px;position:relative;border-radius:2px;overflow:hidden}
-.fuel-strip:after {content:"";position:absolute;left:45%;top:0;bottom:0;width:2px;background:#fdb566}
-.fuel-strip div {height:100%;background:#6bddbe}
-.fuel-strip div.low {background:var(--amber)}
-.fuel-caption {font:13px "IBM Plex Mono",monospace}
-.propellant p {color:var(--soft);font-size:13px;margin:13px 0 0}
-.roster a span:last-of-type {white-space:nowrap}
-@media(max-width:600px){.roster a {grid-template-columns:1fr 1.15fr .45fr 76px}}
-
-.dispatch{padding:var(--pad)}
-.dispatch header,.dispatch .receipt,.post-route{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.dispatch header span,.dispatch .current{color:var(--amber)}
-.dispatch p{margin:12px 0 14px;font-size:14px;line-height:1.5;color:var(--soft)}
-.dispatch .receipt{font:12px Plex,monospace;color:var(--dim);border-top:1px solid var(--edge);padding-top:12px}
-.post-route{margin-top:18px;font:13px Plex,monospace;color:var(--dim)}
-.post-route .rail{height:2px;background:var(--edge);flex:1;position:relative}
-.post-route .rail span{position:absolute;left:0;top:-3px;height:8px;width:8px;background:var(--amber);transform:rotate(45deg)}
-.post-route .rail .carrying{left:calc(100% - 8px)}
 
 /* Local traffic. Geometry uses metres, with constant-size call signs. */
 .maplink { display:inline-flex; align-items:center; gap:7px; color:var(--amber); font-weight:550 }
