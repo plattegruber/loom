@@ -57,6 +57,15 @@ defmodule LoomWeb.RingPanel do
     "9" => "Verifying locks"
   }
 
+  @doc "The whole site in a few words, for pages that only link here."
+  @spec work(map() | nil) :: String.t()
+  def work(%{line: %{crews: crews, online: online}}) when map_size(crews) > 0 do
+    count = if map_size(crews) == 1, do: "1 crew", else: "#{map_size(crews)} crews"
+    if online, do: "#{count} at work", else: "Work on hold · #{count}"
+  end
+
+  def work(ring), do: label(ring)
+
   @spec label(map() | nil) :: String.t()
   def label(nil), do: "Watch unavailable"
 

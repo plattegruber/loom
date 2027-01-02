@@ -143,6 +143,10 @@ defmodule Loom.RingProduction do
   defp phase(k, {_, _, stage, _, _, _}) when k in [0, 1, 6, 11] and stage < 9, do: name(k)
   defp phase(_, {_, _, stage, _, _, _}), do: Enum.at(@stages, stage)
 
+  # Braking at the receiver, closing the joint or letting go of it.
+  defp joining?(k, {_, _, stage, _, _, _}) when k not in [0, 1, 6, 11], do: stage in 6..8
+  defp joining?(_, _), do: false
+
   defp visiting?(v, i, k) when is_binary(v) and k in [-1, 5] do
     case String.split(v, ",") do
       ["V", slot, id, _, _] -> slot == to_string(i) and String.starts_with?(id, "817") == (k == 5)
@@ -240,6 +244,7 @@ defmodule Loom.RingProduction do
            op: k,
            name: name(k),
            site: site(k),
+           joining: joining?(k, result),
            stage:
              cond do
                visiting?(visit, i, k) ->

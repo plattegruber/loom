@@ -1,0 +1,112 @@
+<% held = @flight == 0 %>
+<% lead = @view.lead %>
+<% aim = lead || @view.first %>
+<% {stopped, last_call} = stopped(@world, @now) %>
+<section class="now-showing" aria-label="Now">
+  <div class="headline">
+    <div>
+      <p class="line">
+        <span
+          class="l-state track-state"
+          data-state={if held, do: "attention", else: @flight && "active"}
+        >{cond do
+          held -> "Flight is held"
+          @flight -> "Flying"
+          true -> "Running on the clock"
+        end}</span>
+        <span class="l-state lost" data-state="critical">Link lost · last known</span>
+      </p>
+      <%= if lead do %>
+        <h1>{title(lead)}</h1>
+        <p class="more">{detail(lead)}</p>
+      <% else %>
+        <h1>{if held, do: stopped, else: "Nothing is due"}</h1>
+        <p :if={held} class="more">{last_call}Open Fly-Loom.cmd to carry on.</p>
+      <% end %>
+      <p :if={aim} class="aim">
+        <%= if @flight do %>
+          <% {key, site} = key(aim) %>
+          <span>{cond do
+            lead -> "In Unreal, at #{site}, press"
+            true -> "First up: #{title(aim)}. Press"
+          end}</span><kbd>{key}</kbd>
+          <span :if={match?({:inbound, _}, aim.subject)}>until you reach it</span>
+        <% end %>
+        <% {path, label} = page(aim) %>
+        <.link patch={path}>{label}</.link>
+      </p>
+    </div>
+    <p :if={lead && lead.measure != :later} class="measure">
+      <% {amount, meaning} = measure(lead, @flight) %>
+      <b>{amount}</b>
+      <span>{meaning}</span>
+    </p>
+  </div>
+  <div
+    id="watch-chart"
+    phx-hook="RouteChart"
+    data-id={@hull}
+    data-at={@now}
+    data-far={Jason.encode!(@view.far)}
+    data-state={Jason.encode!(@survey)}
+    data-trail={Jason.encode!(@trail)}
+  >
+    <div id="watch-surface" phx-update="ignore">
+      <loom-hologram label="Argosy and the Skiffs. Drag or use arrows to turn it. Press a Skiff to watch it.">
+      </loom-hologram>
+      <div class="l-choice" role="radiogroup" aria-label="View">
+        <label :for={{view, name} <- [orbit: "Orbit", post: "Post", follow: "Follow"]}>
+          <input type="radio" name="view" value={view} checked={view == :orbit} /><span>{name}</span>
+        </label>
+      </div>
+    </div>
+  </div>
+</section>
+<aside class="ahead">
+  <section class="l-panel" data-rank="lead">
+    <h2 class="l-heading">{if held, do: "When flight resumes", else: "Next"}</h2>
+    <p :if={@view.rows == []} class="l-label">Nothing in sight.</p>
+    <ul class="moments l-glide">
+      <li :for={m <- @view.rows} id={"moment-#{m.id}"}>
+        <button
+          type="button"
+          phx-click="watch"
+          phx-value-id={m.id}
+          aria-pressed={to_string(m.id == @view.picked)}
+          data-lead={aim && m.id == aim.id}
+        >
+          <span class="n">{elem(measure(m, @flight), 0)}</span>
+          <span><b class={m.rare && "rare"}>{title(m)}</b><small :if={detail(m) != ""}>{detail(m)}</small></span>
+          <kbd :if={@flight} title={"Press #{elem(key(m), 0)} in Unreal, at #{elem(key(m), 1)}"}>{elem(
+            key(m),
+            0
+          )}</kbd>
+        </button>
+      </li>
+    </ul>
+  </section>
+  <% lines = if held, do: @view.carries_on, else: @view.held_up %>
+  <section class="l-panel" id="held-up">
+    <h2 class="l-name">{if held, do: "Carries on without Unreal", else: "Held up"}</h2>
+    <p :if={lines == []} class="l-label">
+      {if held, do: "Nothing.", else: "Nothing is waiting."}
+    </p>
+    <ul class="troubles">
+      <li :for={line <- Enum.take(lines, 3)}>
+        <% {what, why, path} = trouble(line, @now) %>
+        <.link patch={path}><b>{what}</b><small :if={why != ""}>{why}</small></.link>
+      </li>
+    </ul>
+    <p :if={length(lines) > 3} class="l-label">{length(lines) - 3} more</p>
+  </section>
+</aside>
+<p class="last-call">
+  <% call = List.first(@world.radio) %>
+  <%= if call do %>
+    <time>{LoomWeb.Instruments.utc(call.at)}</time>
+    <span id={"call-#{call.at}-#{:erlang.phash2(call)}"}><b>{voice(call)}</b> {call.text}</span>
+  <% else %>
+    <span>No radio calls yet.</span>
+  <% end %>
+  <.link patch="/radio">Open receiver</.link>
+</p>

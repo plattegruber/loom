@@ -151,6 +151,7 @@ defmodule LoomWeb.Instruments do
 
   @paths %{
     "map" => "M3 7l9-5 9 5-9 5zM3 12l9 5 9-5M3 17l9 5 9-5",
+    "watch" => "M2 12q10-13 20 0q-10 13-20 0z M12 9a3 3 0 1 0 .01 0",
     "plus" => "M12 4v16M4 12h16",
     "check" => "M4 12l5 5L20 6",
     "quay" => "M3 4h7v7H3z M14 4h7v7h-7z M3 15h7v5H3z M14 15h7v5h-7z",

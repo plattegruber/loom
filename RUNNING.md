@@ -38,6 +38,7 @@ In Windows PowerShell use `iex.bat -S mix` for the last command. PowerShell rese
 
 Open [Mission Control](http://localhost:4000). The watch runs independently of every browser.
 
+- **Watch** at `/watch` is a second screen beside Unreal. It leads with the next thing worth seeing and the key that frames it. A countdown is a known deadline and a distance is a measurement. Loom never turns one into the other. Press a moment, or a Skiff in the picture, to stay with it. Press it again to let go. **Held up** names who is waiting and why. With flight held, the page says when it stopped, what comes first when it resumes and what carries on without it.
 - **Quay** shows the current tank reading, fuel promised, berth assignments and queue. Select a still or use the arrow keys while the viewer has focus. The expand button opens the selected field guide image. Hold **Refill** until its rail fills. A tap does nothing.
 - **Live view** opens first in the observation deck when the 3D model of Argosy is present. Its spheres share the pooled gauge. Its hangars, array and intake read the same watch as the panels below. A hangar shows a level only once Unreal has metered fuel into the craft. Without the model the deck shows its stills.
 - **Refill** beside Propellant lets any visitor fill Argosy to 60,000 kg for the shared watch. The watch settles due transfers, records one refinery batch on the radio and clears waiting ships in order. The button reads **Full** until fuel moves out of the tank. This is a temporary supply control until the refinery runs on its own.
@@ -53,15 +54,15 @@ Keep the models out of Git. Put them in a `models` folder beside the snapshot: `
 
 | File | Page | Prepare it in [loom-ui](https://github.com/plattegruber/loom-ui) |
 | --- | --- | --- |
-| `argosy.glb` | Quay | `npm run model` with `tools/argosy.json` |
-| `skiff-fleet.glb` | Fleet | `npm run model` with `--without "Skiff pennant"`, because one model stands for all eight hulls |
+| `argosy.glb` | Watch, Quay, Map | `npm run model` with `tools/argosy.json` |
+| `skiff-fleet.glb` | Watch, Fleet, Map | `npm run model` with `--without "Skiff pennant"`, because one model stands for all eight hulls |
 | `dispatch-pod.glb` | Fleet | `npm run model` |
 
 The files in `priv/static/ui` are the built output of that library.
 
 ### The look
 
-The Quay, Fleet and Map use the [loom-ui](https://github.com/plattegruber/loom-ui) components. Their page rules are in `priv/static/look.css`. The other pages still use `priv/static/mission.css`. To update the components, run `npm run build` in loom-ui and copy its `dist` scripts, `loom-ui.css`, font and license files into `priv/static/ui`.
+Watch, the Quay, Fleet and Map use the [loom-ui](https://github.com/plattegruber/loom-ui) components. Their page rules are in `priv/static/look.css`. The other pages still use `priv/static/mission.css`. To update the components, run `npm run build` in loom-ui and copy its `dist` scripts, `loom-ui.css`, font and license files into `priv/static/ui`.
 
 Use `mix run --no-halt` for a server without an interactive shell. Set `LOOM_HEADLESS=1` to disable HTTP entirely. Set `PORT` to change the local port. The HTTP listener accepts loopback connections only.
 

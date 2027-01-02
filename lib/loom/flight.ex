@@ -150,6 +150,15 @@ defmodule Loom.Flight do
     ActorSync.start_link(Keyword.put(opts, :host, Loom.UniverseHost))
   end
 
+  @doc """
+  Remember when Unreal last held any body. Only a flight this watch has seen can end.
+  Until then the time stays unknown.
+  """
+  @spec witness(Loom.Universe.t(), boolean(), integer()) :: Loom.Universe.t()
+  def witness(world, true, _), do: %{world | flight: :flying}
+  def witness(%{flight: :flying} = world, false, now), do: %{world | flight: {:held, now}}
+  def witness(world, false, _), do: world
+
   def hold(world) do
     ships =
       Enum.map(world.skiffs, fn
@@ -417,6 +426,7 @@ defmodule Loom.Flight do
       (
         Process.send_after(self(), :arrival_draw, Loom.Inbound.interval())
         Loom.Chart.start()
+        Loom.Pace.start()
 
         :ok = GenServer.call(Watch, :close_proof_rack)
         send(self(), :publish)
@@ -436,9 +446,11 @@ defmodule Loom.Flight do
   def handle_info(:publish, last) do
     state = ActorSync.status(Loom.Sync)
     Loom.Chart.sample(state, System.system_time(:second))
+    :ok = GenServer.call(Watch, {:flying, linked(state) > 0})
     :ok = GenServer.call(Watch, {:works_meters, state.entities})
     :ok = GenServer.call(Watch, readings(state.entities))
     w = Watch.read()
+    Loom.Pace.sample(w, state, System.system_time(:second))
 
     if w.argosy.stern do
       case Loom.Return.survey(state) do

@@ -285,7 +285,7 @@ article:first-child p { color:var(--text) }
 @media(max-width:1420px){.mast-title{display:none}nav{gap:14px}}
 @media(max-width:1080px){nav a .icon{display:none}nav{gap:10px}}
 @media(max-width:880px){.mast{height:auto;flex-wrap:wrap;gap:0;padding-top:14px}.system{margin-left:auto}nav{order:3;height:50px;width:100%;justify-content:space-evenly;padding-top:3px}}
-@media(max-width:550px){nav{display:grid;grid-template-columns:repeat(4,1fr);height:auto;gap:0}nav a{padding:9px 0;justify-content:center;font-size:12px}}
+@media(max-width:550px){nav{display:grid;grid-template-columns:repeat(5,1fr);height:auto;gap:0}nav a{padding:9px 0;justify-content:center;font-size:12px}}
 
 .crew-grid{display:grid;gap:var(--gap);grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr))}
 @media(min-width:1140px){.crew-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

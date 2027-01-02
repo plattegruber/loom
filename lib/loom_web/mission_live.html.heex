@@ -1,11 +1,15 @@
-<% lit = @live_action in [:quay, :fleet, :map] %>
-<div class={["shell", lit && "loom"]} id="mission">
+<% lit = @live_action in [:watch, :quay, :fleet, :map] %>
+<div class={["shell", lit && "loom", @live_action == :watch && "on-watch"]} id="mission">
   <loom-field
     :if={lit}
     id="room"
     phx-hook="Look"
     warmth="0.9"
-    unrest={if @hold == "Awaiting refinery supply", do: 1, else: 0}
+    unrest={
+      if @hold == "Awaiting refinery supply" or (@live_action == :watch and @flight == 0),
+        do: 1,
+        else: 0
+    }
   >
   </loom-field>
   <header class="mast">
@@ -14,6 +18,7 @@
     </a>
     <span class="mast-title">Mission Control</span>
     <nav aria-label="Stations">
+      <.link patch="/watch" aria-current={@live_action == :watch && "page"}><.icon name="watch" />Watch</.link>
       <.link patch="/" aria-current={@live_action == :quay && "page"}><.icon name="quay" />Quay</.link>
       <.link patch={"/fleet/#{@selected || 1}"} aria-current={@live_action == :fleet && "page"}><.icon name="ship" />Fleet</.link>
       <.link patch={"/map/#{@selected || 1}"} aria-current={@live_action == :map && "page"}><.icon name="map" />Map</.link>
@@ -48,7 +53,18 @@
       freight={@freight}
     />
   </main>
-  <main :if={@live_action != :ashgrove}>
+  <main :if={@live_action == :watch} id="watch">
+    <LoomWeb.Lookout.watch
+      view={@view}
+      world={@world}
+      survey={@survey}
+      trail={@trail}
+      hull={@hull}
+      flight={@flight}
+      now={@now}
+    />
+  </main>
+  <main :if={@live_action not in [:ashgrove, :watch]}>
     <div class="deck">
       <section
         :if={@live_action == :returns}
@@ -117,7 +133,7 @@
           <.reserves world={@world} promised={@promised} />
           <div class="l-glide elsewhere">
             <.link id="ring-link" patch="/ashgrove" class="l-notice">
-              <b>Ashgrove · Ring Eight</b><span>{LoomWeb.RingPanel.label(@ring)}</span>
+              <b>Ashgrove · Ring Eight</b><span>{LoomWeb.RingPanel.work(@ring)}</span>
             </.link>
             <.link
               :if={map_size(@world.argosy.raw_ice) > 0}
@@ -194,7 +210,7 @@
   <footer :if={@live_action == :ashgrove}>
     <span>LOOM &nbsp; / &nbsp; ASHGROVE</span><span>Outer ring &nbsp; · &nbsp; Front A</span>
   </footer>
-  <footer :if={@live_action != :ashgrove}>
+  <footer :if={@live_action not in [:ashgrove, :watch]}>
     <span>LOOM &nbsp; / &nbsp; {if @flight,
       do: "ACTOR SYNC · #{@flight}/#{@grants} IN UNREAL",
       else: "V0.0.1"}</span><span>Argosy &nbsp; · &nbsp; Fuel works</span>

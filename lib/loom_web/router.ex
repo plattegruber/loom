@@ -17,6 +17,7 @@ defmodule LoomWeb.Router do
   scope "/" do
     pipe_through :browser
     live "/", LoomWeb.MissionLive, :quay
+    live "/watch", LoomWeb.MissionLive, :watch
     live "/fleet/:id", LoomWeb.MissionLive, :fleet
     live "/radio", LoomWeb.MissionLive, :radio
     live "/map", LoomWeb.MissionLive, :map

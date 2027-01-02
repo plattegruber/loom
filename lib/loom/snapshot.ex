@@ -44,6 +44,7 @@ defmodule Loom.Snapshot do
     %{
       at: w.at,
       radio: w.radio,
+      flight: encode_flight(w.flight),
       air: w.air,
       expedition: w.expedition,
       skiffs: Enum.map(w.skiffs, &encode_ship/1),
@@ -66,6 +67,10 @@ defmodule Loom.Snapshot do
       }
     }
   end
+
+  defp encode_flight({:held, at}), do: at
+  defp encode_flight(:flying), do: "flying"
+  defp encode_flight(nil), do: nil
 
   defp encode_ship(s) do
     transfer = Map.get(s.activity, :transfer)
@@ -132,6 +137,7 @@ defmodule Loom.Snapshot do
       at: Map.fetch!(w, "at"),
       argosy: a,
       expedition: Map.get(w, "expedition", %{}),
+      flight: decode_flight(w["flight"]),
       post_a: trays(w["post_a"] || %{}, &payload/1),
       post_b: trays_b,
       skiffs: Enum.map(w["skiffs"], &decode_ship(&1, trays_b)),
@@ -148,6 +154,11 @@ defmodule Loom.Snapshot do
   end
 
   defp decode!(_), do: raise(ArgumentError, "unsupported Loom snapshot format")
+
+  # Older watches never recorded when flight stopped. Keep that unknown.
+  defp decode_flight(nil), do: nil
+  defp decode_flight("flying"), do: :flying
+  defp decode_flight(at) when is_integer(at), do: {:held, at}
 
   # A missing legacy counter can have a default. Never repair a corrupt ledger by rounding or clamping it.
   defp count!(row, key) do

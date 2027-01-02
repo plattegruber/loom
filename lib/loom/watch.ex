@@ -230,6 +230,10 @@ defmodule Loom.Watch do
     end
   end
 
+  def handle_call({:flying, flying}, _, %{physical: true} = state) do
+    {:reply, :ok, commit(state, Loom.Flight.witness(state.world, flying, state.clock.()))}
+  end
+
   def handle_call({:beam, tug, owner}, _, state) do
     w = Loom.Beam.observe(state.world, tug, owner, state.clock.())
     {:reply, w, commit(state, w)}

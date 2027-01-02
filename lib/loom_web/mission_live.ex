@@ -31,7 +31,10 @@ defmodule LoomWeb.MissionLive do
        station: -1,
        band: "both",
        arrival_note: nil,
-       drill: nil
+       drill: nil,
+       watching: nil,
+       hull: nil,
+       trail: []
      )
      |> observe()}
   end
@@ -60,6 +63,9 @@ defmodule LoomWeb.MissionLive do
 
       :quay ->
         {:noreply, assign(socket, selected: nil, projection: nil)}
+
+      :watch ->
+        {:noreply, socket |> assign(selected: nil, projection: nil, hull: nil) |> observe()}
 
       :fleet ->
         case find_ship(socket.assigns.world, params["id"]) do
@@ -104,6 +110,14 @@ defmodule LoomWeb.MissionLive do
   end
 
   @impl true
+  def handle_event("watch", %{"id" => id}, %{assigns: %{live_action: :watch}} = socket) do
+    # Pressing the same one again lets the page lead with whatever comes next.
+    watching = if socket.assigns.watching != id, do: id
+    {:noreply, socket |> assign(watching: watching) |> observe()}
+  end
+
+  def handle_event("watch", _, socket), do: {:noreply, socket}
+
   def handle_event("pop_dredger", _, %{assigns: %{live_action: action}} = socket)
       when action in [:quay, :returns] do
     result = if Process.whereis(Loom.Flight), do: Loom.Flight.pop_dredger(), else: :offline
@@ -220,7 +234,8 @@ defmodule LoomWeb.MissionLive do
     queue = BerthRegister.queue(customers)
     sync = Loom.Flight.status()
 
-    assign(socket,
+    socket
+    |> assign(
       world: world,
       ring: Loom.RingWatch.read(),
       flight: Loom.Flight.linked(sync),
@@ -228,14 +243,41 @@ defmodule LoomWeb.MissionLive do
       tug: Loom.Return.survey(sync),
       incoming: Loom.Inbound.list(sync),
       grants: if(sync, do: map_size(sync.entities), else: 0),
-      survey: if(socket.assigns.live_action == :map, do: Loom.Chart.snapshot(world, sync)),
+      survey:
+        if(socket.assigns.live_action in [:map, :watch], do: Loom.Chart.snapshot(world, sync)),
       queue: queue,
       now: System.system_time(:second),
       lanes: Map.new(Enum.filter(customers, & &1.hangar_id), &{&1.hangar_id, &1}),
       promised: BerthRegister.promised_kg(customers),
       hold: hold_reason(world, queue)
     )
+    |> look_out(customers)
   end
+
+  defp look_out(%{assigns: %{live_action: :watch} = now} = socket, customers) do
+    sight = %{
+      world: now.world,
+      ships: now.survey.ships,
+      customers: customers,
+      queue: now.queue,
+      tug: now.tug,
+      incoming: now.incoming,
+      line: now.ring && now.ring.line,
+      pace: Loom.Pace.read(),
+      flight: now.flight,
+      now: now.now
+    }
+
+    view = LoomWeb.Lookout.view(sight, now.watching)
+    hull = LoomWeb.Lookout.hull(view)
+    # The picture keeps its own trail. It needs the past only when it turns to another Skiff.
+    trail =
+      if hull == now.hull, do: now.trail, else: if(hull, do: Loom.Chart.track(hull), else: [])
+
+    assign(socket, view: view, hull: hull, trail: trail)
+  end
+
+  defp look_out(socket, _), do: socket
 
   defp hold_reason(_, []), do: "No pending requests"
 

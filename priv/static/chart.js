@@ -53,8 +53,17 @@ function afterwards(ship, racks) {
   return Array.from({length: 17}, (_, i) => racks.A.map((n, k) => n + (racks.B[k]-n)*i/16 + (k === 2 ? 16*Math.sin(Math.PI*i/16) : 0)))
 }
 
-function picture(scene, id, trail, steady) {
-  const ship = scene.ships.find(s => s.id === id), racks = scene.racks[id-1], last = scene.racks.length-1
+// A Dredger can be 60 km out. Its mark stands at the edge of the picture, in its true direction.
+function beyond({ id, name, p }) {
+  const [x, y, z] = p, far = Math.hypot(x+91, y+208, z-55)
+  const reach = Math.hypot(x+91, y+310), k = Math.min(1, 860/reach)
+  return { id, at: place([-91+(x+91)*k, -310+(y+310)*k, Math.max(-90, Math.min(200, 55+(z-55)*k))]), size: 7,
+    name: name+" · "+(far < 1000 ? Math.round(far)+" m" : (far/1000).toFixed(far < 1e4 ? 1 : 0)+" km") }
+}
+
+function picture(scene, id, trail, steady, far = []) {
+  // Without a chosen ship the picture shows the whole quay and no route.
+  const ship = scene.ships.find(s => s.id === id) || {}, racks = scene.racks[(id || 1)-1], last = scene.racks.length-1
   const station = (key, word) => [
     ...scene.racks.map((r, i) => ({ id: key+i, at: place(r[key]), size: 3 })),
     { id: key, at: place(racks[key]), size: 7, lit: true, name: key+" · "+word, short: key }
@@ -67,7 +76,7 @@ function picture(scene, id, trail, steady) {
       at: s.p && place(s.p), turn: s.q && facing(s.q), live: s.live, loaded: s.cargo, steady
     })),
     marks: [
-      ...station("A","Pickup"), ...station("B","Delivery"),
+      ...station("A","Pickup"), ...station("B","Delivery"), ...far.map(beyond),
       { id: "argosy", at: [-91, 150, -560], size: 0, name: "Argosy", place: true },
       ...scene.bays.map((bay, i) => ({ id: hull(i+1), at: place(bay), name: hull(i+1), faces: [i < 3 ? 1 : -1, 0, 0], size: ship.bay === i+1 ? 8 : 4,
         lit: ship.bay === i+1, state: ship.bay === i+1 && ship.phase === "fueling" ? "active" : null }))
@@ -92,7 +101,9 @@ window.RouteChart = {
     choices.addEventListener("change", e => this.look(e.target.value))
     this.el.querySelectorAll("[data-zoom]").forEach(b => b.onclick = () => b.dataset.zoom === "fit" ? this.look("orbit") : this.image.zoom(Number(b.dataset.zoom)))
     this.el.addEventListener("loom-view", e => this.choose(e.detail.view))
-    this.el.addEventListener("loom-pick", e => this.el.closest(".deck").querySelector(`.choose a[href="/map/${e.detail.id}"]`)?.click())
+    // The map follows its own links. Watch asks the page to stay with that ship.
+    this.el.addEventListener("loom-pick", e => this.el.dataset.far ? this.pushEvent("watch", { id: "skiff-"+e.detail.id })
+      : this.el.closest(".deck").querySelector(`.choose a[href="/map/${e.detail.id}"]`)?.click())
     this.sync()
     this.image.look("orbit", true)
   },
@@ -101,7 +112,7 @@ window.RouteChart = {
   sync() {
     if (!this.image) return
     if (this.lost) { this.id = undefined; this.lost = false }
-    const scene = JSON.parse(this.el.dataset.state), id = Number(this.el.dataset.id), now = Number(this.el.dataset.at)
+    const scene = JSON.parse(this.el.dataset.state), id = Number(this.el.dataset.id) || null, now = Number(this.el.dataset.at)
     const ship = scene.ships.find(s => s.id === id)
     // Glide only between neighbouring samples from a live link.
     const steady = this.stamp && now > this.stamp && now-this.stamp <= 2
@@ -111,14 +122,14 @@ window.RouteChart = {
       this.stamp = this.trail.at(-1)?.[0] || 0
     }
     if (now-this.stamp > 3) this.trail.push([now, null])
-    if (now !== this.stamp) this.trail.push([now, ship.live ? ship.p : null])
+    if (now !== this.stamp) this.trail.push([now, ship?.live ? ship.p : null])
     this.stamp = now
     this.trail = this.trail.filter(([t]) => now-t < 300)
     const follow = this.el.querySelector(".l-choice input[value=follow]")
-    follow.disabled = !ship.p
-    if (follow.checked && !ship.p) this.look("orbit")
+    follow.disabled = !ship?.p
+    if (follow.checked && !ship?.p) this.look("orbit")
     for (const s of scene.ships) s.live = s.live && !!s.p
-    this.image.show(picture(scene, id, this.trail, steady))
+    this.image.show(picture(scene, id, this.trail, steady, JSON.parse(this.el.dataset.far || "[]")))
   },
   updated() { this.sync() },
   disconnected() { this.lost = true; this.image?.toggleAttribute("weak", true) },

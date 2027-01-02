@@ -256,3 +256,7 @@ When we agree on a consequential boundary, add the next numbered entry here in t
 ## Ring Eight crew relief
 
 **First truss crew, 1 January 2027.** The carrier pilot owns the locked flight. Each DT-01 can seek fuel once the frame is safely home. Argosy controls approach through radio clearance. Only physical connection can initiate transfer. A return requires the same physical mount. Other lanes can keep working while a crew waits. [Division of authority and evidence](plans/7b-drone-relief.md#commissioned-crew).
+
+## Watch names the next thing worth seeing
+
+**Proposed 2027-01-02.** The Director keeps Unreal on one screen and [Watch](../lib/loom/lookout.ex) on the other. It lists moments with a known deadline or a measured distance, and orders them by an estimate it never shows. The keys are those of the unified Unreal window. The watch now records when the last physics grant ended, because ActorSync moves the time on a held pose forward whenever it is read. A watch that has seen no flight leaves that time unknown. [Pace](../lib/loom/pace.ex) compares a leg with recent ones like it, counts only time in flight and forgets on restart. No rule may read either. [Tests](../test/lookout_test.exs).
