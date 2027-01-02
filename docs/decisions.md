@@ -32,7 +32,8 @@ Start here when a change crosses Loom, ActorSync, Unreal or a flight library. Th
 | Who chooses Dredger arrivals? | Loom's expedition pool and Argosy | Independent arrivals, separate holds, one reserved stern. See 020 and 021. |
 | Who advances the line? | Loom commissions cargo from its own factory. Unreal flies the load and operates the receiver. | Only the outer ring accepts jobs. A truss receipt, a finished bay and an operating ring are three separate facts. See decisions 017 and 018. |
 | Who clears a magnet for pickup? | The foreman, magnet works and carrier on the common Old Town radio | Keep the carrier until home. Track the pin receipt independently. See 027. |
-| Who owns the DT-01 tanker? | Argosy | Old Town requests service. Argosy controls the tanker assignment and its stock. See 028. |
+| Who owns the DT-01 tankers? | Argosy | Argosy allocates inventory and assigns Keel and Fork. Each tanker pilot chooses a safe place to park and requests a refill bay when empty. See 028 and 029. |
+| Where does a DT-01 refuel? | Its pilot | Compare heard offers with waiting and direct H02 service. Each provider controls admission. See 029. |
 
 ## Accepted decisions
 
@@ -233,6 +234,12 @@ Reserve enough for the next route as well as the 40 kg service reserve. Bed 14 n
 ### 028 · Argosy owns the DT-01 tanker
 
 **Accepted 2027-01-01.** Old Town knows which carriers are home and which pilots need fuel. Argosy owns the tanker, decides whether to send it and accounts for the fuel it loads. Where the ship waits between calls does not change ownership. A future tanker pilot handles its own flight and Unreal confirms physical contact. Keep propulsion fuel, deliverable cargo and station stock separate. A quote moves no fuel and cannot override an existing H02 grant. Revisit dispatch ownership if an independent operator takes over supply. [Capacity study](plans/7c-tender.md) · [Quote and dispatch tests](../test/tender_test.exs)
+
+### 029 · Each DT-01 chooses its own fuel stop
+
+**Accepted direction 2027-01-01.** This refines 028. Old Town can report demand. The drone asks by radio and chooses whether to fly to a parked tanker, seek direct Argosy service or wait. Argosy owns both tankers and the inventory. Each tanker pilot parks near likely customers, honours accepted rendezvous and goes back to an assigned Argosy bay to replenish an empty delivery tank. The tanker retains separate propulsion fuel.
+
+**Proposed first decision rule.** Compare when the drone can be back at its own mount ready for the next duty, using its own fuel readings, route estimates and recent replies. Test the reasoning under different observations. The pilot has no privileged view of remote queues. [Choice and service protocol](plans/7c-tender.md#choosing-a-fuel-stop). Live service still uses H02.
 
 ## Maintaining this record
 
