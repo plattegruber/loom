@@ -104,7 +104,7 @@
   <% call = List.first(@world.radio) %>
   <%= if call do %>
     <time>{LoomWeb.Instruments.utc(call.at)}</time>
-    <span id={"call-#{call.at}-#{:erlang.phash2(call)}"}><b>{voice(call)}</b> {call.text}</span>
+    <span id={"call-#{call.at}-#{:erlang.phash2(call)}"}><b>{LoomWeb.Instruments.voice(call)}</b> {call.text}</span>
   <% else %>
     <span>No radio calls yet.</span>
   <% end %>

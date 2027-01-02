@@ -45,21 +45,12 @@ defmodule LoomWeb.Lookout do
     Enum.filter(moments, &(&1 in shown))
   end
 
-  # Dredgers fly far outside the picture. It marks their direction at its edge.
+  # Dredgers fly far outside the picture, each from its own side. Every one has its own mark at the edge.
   defp far(sight) do
     tug =
       if sight.tug, do: [%{id: "dredger", name: "Dredger 07", p: sight.tug.position}], else: []
 
-    case Enum.sort_by(sight.incoming, & &1.range) do
-      [] ->
-        tug
-
-      [one] ->
-        tug ++ [%{id: "inbound", name: one.visit, p: one.position}]
-
-      [near | _] = all ->
-        tug ++ [%{id: "inbound", name: "#{length(all)} Dredgers", p: near.position}]
-    end
+    tug ++ for d <- sight.incoming, do: %{id: d.visit, name: d.visit, p: d.position}
   end
 
   @doc "What is about to happen, as a sentence without its full stop."
@@ -191,11 +182,6 @@ defmodule LoomWeb.Lookout do
   defp because(:occupied), do: "Every hangar it can use is taken."
   defp because(:insufficient_fuel), do: "Argosy cannot promise enough fuel."
   defp because({:behind, id}), do: "Behind #{customer(id)}."
-
-  @doc "The sender, under the name every page uses."
-  @spec voice(map()) :: String.t()
-  def voice(%{from: "Watch"}), do: "Argosy watch"
-  def voice(%{from: from}), do: from
 
   @doc "When flight stopped, in words. Loom knows it only for a flight this watch has seen."
   @spec stopped(Loom.Universe.t(), integer()) :: {String.t(), String.t()}
