@@ -1,12 +1,14 @@
 <% vessel = Enum.find(@survey.ships, &(&1.id == @ship.id)) %>
-<section class="panel orbital" aria-label="Local space">
-  <header>
-    <h2>Flight map</h2>
-    <span class={"mono track-state #{vessel.live && "tracking"}"}>{cond do
+<% order = @ship.current_delivery.directive %>
+<section class="l-panel flight-map" aria-labelledby="chart-title">
+  <header class="line">
+    <h2 class="l-heading" id="chart-title">Flight map</h2>
+    <span class="l-state track-state" data-state={vessel.live && "active"}>{cond do
       vessel.live -> "Tracking · 1 Hz"
       vessel.p -> "Last known position"
       true -> "Awaiting telemetry"
     end}</span>
+    <span class="l-state lost" data-state="critical">Link lost · last known positions</span>
   </header>
   <div
     id="flight-chart"
@@ -17,50 +19,70 @@
     data-trail={Jason.encode!(@trail)}
   >
     <div id="chart-surface" phx-update="ignore">
-      <canvas
-        tabindex="0"
-        aria-label="3D route. Drag or use arrows to rotate. Use plus and minus to zoom."
-      ></canvas>
-      <div class="views">
-        <button data-view="orbit">Orbit</button><button data-view="plan">Top</button><button data-view="post">Post</button><button data-view="follow">Follow</button>
+      <loom-hologram label="3D route. Drag or use arrows to turn it. Use plus and minus to zoom.">
+      </loom-hologram>
+      <div class="l-choice" role="radiogroup" aria-label="View">
+        <label :for={
+          {view, name} <- [orbit: "Orbit", plan: "Top", post: "Post", follow: "Follow"]
+        }>
+          <input type="radio" name="view" value={view} checked={view == :orbit} /><span>{name}</span>
+        </label>
       </div>
       <div class="magnify">
-        <button data-view="in" aria-label="Zoom in">+</button>
-        <button data-view="out" aria-label="Zoom out">−</button>
-        <button data-view="fit" aria-label="Reset view"><.icon name="expand" /></button>
+        <button type="button" class="l-key quiet icon-btn" data-zoom="0.35" aria-label="Zoom in">+</button>
+        <button type="button" class="l-key quiet icon-btn" data-zoom="-0.35" aria-label="Zoom out">−</button>
+        <button type="button" class="l-key quiet icon-btn" data-zoom="fit" aria-label="Reset view"><.icon name="expand" /></button>
       </div>
     </div>
   </div>
-  <div class="key">
-    <span>Flown · 5 min</span><span>Next stops</span><span>Tap a skiff · Drag to orbit</span>
+  <div class="line key l-label">
+    <span class="flown">Flown · 5 min</span><span class="ahead">Next stops</span><span>Tap a skiff · Drag to orbit</span>
   </div>
 </section>
-<section class="panel navigator" aria-label="Flight plan">
+<section class="l-panel navigator" aria-label="Flight plan">
   <div class="choose">
     <.link
       :for={s <- @desk.skiffs}
       patch={"/map/#{s.id}"}
+      class="l-key quiet"
       aria-label={"Track Skiff #{pad(s.id)}"}
       aria-current={s.id == @ship.id && "true"}
     >{pad(s.id)}</.link>
   </div>
-  <header>
-    <.link class="maplink" patch={"/fleet/#{@ship.id}"}>Skiff {pad(@ship.id)} ↗</.link>
-    <span class="mono">{phase(@ship.activity.phase)}</span>
+  <header class="line">
+    <h2 class="l-heading"><.link patch={"/fleet/#{@ship.id}"}>Skiff {pad(@ship.id)}</.link></h2>
+    <span class="l-state" data-state={@ship.activity.phase == :fueling && "active"}>{phase(
+      @ship.activity.phase
+    )}</span>
   </header>
-  <div :if={@ship.current_delivery.directive} class="legs">
-    <span :if={@ship.activity.phase == :waiting}>Hold for berth</span>
-    <span :if={Loom.Skiff.berth(@ship)}>Argosy · H{pad(Loom.Skiff.berth(@ship))}</span>
-    <span :if={!@ship.cargo.payload}>A · Pickup</span><span>B · Delivery</span>
-  </div>
-  <p :if={@ship.current_delivery.directive}>
+  <ol :if={order} class="legs">
+    <li :if={@ship.activity.phase == :waiting}>Hold for berth</li>
+    <li :if={Loom.Skiff.berth(@ship)}>Argosy · H{pad(Loom.Skiff.berth(@ship))}</li>
+    <li :if={!@ship.cargo.payload}>A · Pickup</li><li>B · Delivery</li>
+  </ol>
+  <p :if={order} class="l-label">
     {Loom.Post.label(@ship)} · {Loom.Mass.to_kg(Loom.Post.parcel(@desk, @ship).mass)} kg {if @ship.cargo.payload,
       do: "aboard",
       else: "at A"} · {Loom.Propellant.label(fuel_kg(@ship.vehicle))} kg fuel
   </p>
   <div :if={vessel.p} class="coords">
-    <span :for={{axis, v} <- Enum.zip(~w(X Y Z), vessel.p)}>{axis} <b>{Float.round(v, 1)} m</b></span>
-    <span :if={vessel.live}>V
-    <b>{Float.round(:math.sqrt(Enum.sum(Enum.map(vessel.v, &(&1 * &1)))), 2)} m/s</b></span>
+    <loom-readout
+      :for={{axis, v} <- Enum.zip(~w(X Y Z), vessel.p)}
+      id={"at-#{axis}"}
+      label={axis}
+      value={Float.round(v / 1, 1)}
+      places="1"
+      unit="m"
+    >
+    </loom-readout>
+    <loom-readout
+      :if={vessel.live}
+      id="speed"
+      label="V"
+      value={Float.round(:math.sqrt(Enum.sum(Enum.map(vessel.v, &(&1 * &1)))), 2)}
+      places="2"
+      unit="m/s"
+    >
+    </loom-readout>
   </div>
 </section>

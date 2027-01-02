@@ -19,8 +19,11 @@
 .loom .l-log time { font-size: 15px; line-height: 1.6 }
 .loom .connection { color: var(--loom-soft) }
 .loom .connection i { width: 11px; height: 11px; background: var(--loom-active); box-shadow: none }
+/* Unreal is linked but flying nothing. */
+.loom .connection.warn { color: var(--loom-attention); font-weight: 600 }
+.loom .connection.warn i { width: 13px; height: 12px; border-radius: 0; background: currentColor; clip-path: polygon(50% 0,100% 100%,0 100%) }
 :is(.phx-loading, .phx-error) .loom .connection { color: var(--loom-critical); font-weight: 600 }
-:is(.phx-loading, .phx-error) .loom .connection i { border-radius: 1px; rotate: 45deg; background: currentColor }
+:is(.phx-loading, .phx-error) .loom .connection i { clip-path: none; width: 11px; height: 11px; border-radius: 1px; rotate: 45deg; background: currentColor }
 .loom .system time span { color: var(--loom-soft) }
 .loom > footer { font: 400 15px var(--loom-font); letter-spacing: 0; text-transform: none; color: var(--loom-soft) }
 
@@ -71,6 +74,27 @@
 .loom .leg::after { content: ""; position: absolute; top: 2px; left: 0; width: 34px; height: 11px; border-radius: 6px; background: var(--loom-ink); box-shadow: 0 0 18px rgb(255 226 188/.7); transition: left 1.1s var(--loom-settle) }
 .loom .leg.carrying::after { left: calc(100% - 34px) }
 .loom .leg [aria-current=step] { color: var(--loom-ink); font-weight: 500 }
+
+/* The map. The image fills its panel, and the words stand around it. */
+.loom .flight-map > header { justify-content: space-between }
+.loom .lost, :is(.phx-loading, .phx-error) .loom .track-state { display: none }
+:is(.phx-loading, .phx-error) .loom .lost { display: inline-flex }
+.loom #chart-surface { position: relative; margin: 0 calc(-1*clamp(18px,2vw,26px)); --loom-stage: clamp(420px,62vh,800px) }
+.loom #chart-surface .l-choice { position: absolute; top: 14px; left: clamp(18px,2vw,26px); background: rgb(var(--loom-cabin)/.82) }
+.loom .magnify { position: absolute; top: 14px; right: clamp(18px,2vw,26px); display: grid; gap: var(--loom-2) }
+.loom .magnify .l-key { font-size: 24px; font-weight: 400; background-color: rgb(var(--loom-cabin)/.7) }
+.loom .key span:last-child { margin-left: auto }
+.loom .key :is(.flown, .ahead)::before { content: ""; display: inline-block; vertical-align: middle; width: 30px; height: 2px; margin-right: 10px; background: linear-gradient(90deg,transparent,var(--loom-ink)) }
+.loom .key .ahead::before { background: repeating-linear-gradient(90deg,var(--loom-ink) 0 6px,transparent 6px 10px) }
+.loom .navigator { display: grid; gap: var(--loom-4) }
+.loom .navigator header .l-state { margin-left: auto }
+.loom .choose { display: grid; grid-template-columns: repeat(8,minmax(0,1fr)); gap: var(--loom-2) }
+.loom .choose a { padding: 0 }
+.loom .choose a[aria-current] { color: var(--loom-dark); background: var(--loom-ink) }
+.loom .legs { display: flex; flex-wrap: wrap; gap: var(--loom-2) var(--loom-3); margin: 0; padding: 0; list-style: none; font-size: 17px; color: var(--loom-soft) }
+.loom .legs li:first-child { font-weight: 500; color: var(--loom-ink) }
+.loom .legs li + li::before { content: "→"; margin-right: var(--loom-3) }
+.loom .coords { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: var(--loom-4); padding-top: var(--loom-4); border-top: 1px solid var(--loom-line); --loom-reading: 24px; --loom-reading-weight: 400 }
 
 /* Lines of news that lead somewhere. */
 .loom a.l-notice { position: relative; padding-right: 52px; transition: background-color .45s var(--loom-settle) }
@@ -130,6 +154,13 @@
   .loom .ship-readings { grid-template-columns: repeat(2,minmax(0,1fr)) }
   .loom .ship-readings > :last-child { grid-column: 1/-1 }
   .loom .roster :is(th, td) { padding-right: 8px }
+}
+@media (max-width: 600px) {
+  .loom .key span:last-child { margin-left: 0; flex-basis: 100% }
+  .loom #chart-surface { --loom-stage: 380px }
+  .loom #chart-surface .l-choice span { padding: 0 11px }
+  .loom .choose { grid-template-columns: repeat(4,minmax(0,1fr)) }
+  .loom .coords { grid-template-columns: repeat(2,minmax(0,1fr)) }
 }
 @media (max-width: 480px) {
   .loom .berths { grid-template-columns: minmax(0,1fr) }

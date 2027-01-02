@@ -61,7 +61,7 @@ The files in `priv/static/ui` are the built output of that library.
 
 ### The look
 
-The Quay and Fleet use the [loom-ui](https://github.com/plattegruber/loom-ui) components. Their page rules are in `priv/static/look.css`. The other pages still use `priv/static/mission.css`. To update the components, run `npm run build` in loom-ui and copy its `dist` scripts, `loom-ui.css`, font and license files into `priv/static/ui`.
+The Quay, Fleet and Map use the [loom-ui](https://github.com/plattegruber/loom-ui) components. Their page rules are in `priv/static/look.css`. The other pages still use `priv/static/mission.css`. To update the components, run `npm run build` in loom-ui and copy its `dist` scripts, `loom-ui.css`, font and license files into `priv/static/ui`.
 
 Use `mix run --no-halt` for a server without an interactive shell. Set `LOOM_HEADLESS=1` to disable HTTP entirely. Set `PORT` to change the local port. The HTTP listener accepts loopback connections only.
 
@@ -117,6 +117,6 @@ Run `mix check` before committing. It verifies formatting, compiles with warning
 
 ## Local flight chart
 
-Open `/map/1` or select View route on a courier. Orbit, Top, Post and Follow share one local XYZ frame in metres. Drag or use arrow keys to rotate. Zoom with the wheel, buttons or +/−. Home restores the overview. Hull numbers select a vessel without issuing it commands.
+Open `/map/1` or select View route on a courier. Orbit, Top, Post and Follow share one local XYZ frame in metres. Drag or use arrow keys to rotate. Zoom with the wheel, buttons or +/−. Home restores the overview. Hull numbers select a vessel without issuing it commands. Argosy and the Skiffs are drawn from the same model files as the Quay and Fleet. Without those files, or until they load, plain shapes stand in.
 
 ActorSync supplies the eight poses. The renderer draws lightweight schematic hulls and enlarged markers for legibility. Post and berth coordinates use the contact rules. Amber dashes show intended stops and approximate lane corners. They do not instruct the pilot. Mint shows sampled motion. Only the last five minutes are retained in memory. Restarting Loom clears the trails. Losing flight authority leaves the last position and breaks the trail. No fallback flight runs in the browser.

@@ -198,42 +198,8 @@ article:first-child p { color:var(--text) }
   *, *::before, *::after { animation:none !important; transition:none !important }
 }
 
-/* Local traffic. Geometry uses metres, with constant-size call signs. */
-.maplink { display:inline-flex; align-items:center; gap:7px; color:var(--amber); font-weight:550 }
-.maplink:hover { text-decoration:underline }
-.orbital, .navigator { overflow:hidden }
-.orbital header,.navigator header,.orbital .key,.coords,.legs,.choose { display:flex; align-items:center; gap:12px; flex-wrap:wrap }
-.orbital header,.navigator header { justify-content:space-between; padding:14px var(--pad) }
-.orbital .track-state,.navigator header span {font-size:11px; color:var(--soft)}
-.orbital .tracking { color:#8adcc2 }
-.chart-stale canvas { opacity:.45 }
-.chart-stale .track-state { display:none }
-.chart-stale header::after { content:"Link lost · last known positions"; color:var(--amber); font-size:12px }
-#chart-surface button:disabled { opacity:.55; cursor:default }
-#chart-surface { position:relative; background:radial-gradient(ellipse at 48% 46%,#152632,#081017 68%); border-block:1px solid var(--edge) }
-#chart-surface canvas { width:100%; height:clamp(420px,58vh,770px); display:block; cursor:grab; touch-action:none }
-#chart-surface canvas:active { cursor:grabbing }
-.views,.magnify {display:flex; position:absolute; gap:1px; background:#35404a; border:1px solid #35404a; border-radius:6px; overflow:hidden}
-.views {top:13px;left:13px}
-.magnify {bottom:13px;right:13px;flex-direction:column}
-.views button,.magnify button {min-height:34px;background:#111b24;color:#bccbd6;font-size:12px;padding:0 13px}
-.magnify button {font-size:20px;width:36px;padding:0;display:grid;place-items:center}
-.views button[aria-pressed=true],.views button:hover,.magnify button:hover {color:var(--amber); background:#322a21}
-.orbital .key,.coords,.navigator p { padding:13px var(--pad); font-size:12px; color:var(--soft) }
-.orbital .key span:nth-child(-n+2)::before {content:"";display:inline-block;vertical-align:middle;width:24px;border-top:2px solid #7fe1d2;margin-right:6px}
-.orbital .key span:nth-child(2)::before {border-top:dashed 2px #fbc173}
-.orbital .key span:last-child {margin-left:auto;color:var(--dim)}
-.choose {padding:12px var(--pad);gap:5px;flex-wrap:nowrap;border-bottom:1px solid var(--edge)}
-.choose a {font:13px var(--mono);flex:1;text-align:center;padding:9px 0;border:1px solid #35404a;border-radius:4px;color:var(--soft)}
-.choose a[aria-current],.choose a:hover {color:var(--amber);border-color:var(--amber);background:#2b251f}
-.navigator .maplink {font-size:19px}
-.legs {padding:0 var(--pad);gap:7px;font-size:14px}
-.legs span:first-child {color:var(--amber)}
-.legs span+span:before {content:"→";margin-right:7px;color:var(--dim)}
-.coords {border-top:1px solid var(--edge);font-family:var(--mono);justify-content:space-between}
-.coords b {color:var(--text);font-weight:400}
 @media(max-width:840px) { nav {gap:10px} nav a {gap:5px} }
-@media(max-width:520px) { nav {gap:5px} nav a .icon {display:none} .orbital .key span:last-child{width:100%;font-size:11px} .views button{padding:0 10px}.coords{display:grid;grid-template-columns:1fr 1fr} }
+@media(max-width:520px) { nav {gap:5px} nav a .icon {display:none} }
 
 /* A single inbound lane, in the same frame as the quay. */
 .returns {overflow:hidden}

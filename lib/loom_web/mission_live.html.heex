@@ -1,4 +1,4 @@
-<% lit = @live_action in [:quay, :fleet] %>
+<% lit = @live_action in [:quay, :fleet, :map] %>
 <div class={["shell", lit && "loom"]} id="mission">
   <loom-field
     :if={lit}
@@ -33,7 +33,7 @@
         @ring.owner == :physics -> "UE connected"
         true -> "UE offline"
       end}</span><span class="offline">Link lost</span></span>
-      <span :if={@live_action != :ashgrove} class="connection"><i></i><span class="online">{if @flight,
+      <span :if={@live_action != :ashgrove} class={["connection", @flight == 0 && "warn"]}><i></i><span class="online">{if @flight,
         do: "UE · #{@flight}/#{@grants}",
         else: "Live · 1×"}</span><span class="offline">Link lost</span></span>
       <time>{utc(@now)} <span>UTC</span></time>
