@@ -52,6 +52,7 @@ defmodule Loom.Snapshot do
       post_b: trays(w.post_b, &encode_payload/1),
       relief: Loom.RimVisit.encode(w.relief),
       fuel_net: if(w.fuel_net, do: Loom.FuelNet.encode(w.fuel_net)),
+      tanker_clearance: Loom.TankerClearance.encode(w.tanker_clearance),
       tankers: Enum.map(Enum.sort(w.tankers), fn {_, s} -> Loom.Tanker.encode(s) end),
       rim_drones: Map.new(w.rim_drones, fn {id, d} -> {id, Loom.RimDrone.encode(d)} end),
       maintenance: trays(w.maintenance, &encode_worker/1),
@@ -145,6 +146,7 @@ defmodule Loom.Snapshot do
       skiffs: Enum.map(w["skiffs"], &decode_ship(&1, trays_b)),
       relief: Loom.RimVisit.restore(w["relief"]),
       fuel_net: if(w["fuel_net"], do: Loom.FuelNet.restore(w["fuel_net"])),
+      tanker_clearance: Loom.TankerClearance.restore(w["tanker_clearance"]),
       tankers: restore_fleet(w),
       air: Loom.Radio.restore(Map.get(w, "air", %{})),
       radio: Enum.map(w["radio"], &fields!(&1, [:at, :from, :skiff_id, :text])),
@@ -154,6 +156,7 @@ defmodule Loom.Snapshot do
         end),
       maintenance: trays(w["maintenance"] || %{}, &decode_worker/1)
     }
+    |> Loom.TankerClearance.validate!()
     |> Post.dispatch()
   end
 

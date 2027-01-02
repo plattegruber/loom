@@ -18,7 +18,24 @@ The watch pays whole seconds of measured connection at 2 kg/s and clips the fina
 
 We restarted both applications from a Fork checkpoint after the first five paid seconds. The docked pilot resumed at leg 8. The uninterrupted and restarted sessions finished with exactly 3,934,492 g of cargo in Fork and 94,877 g aboard the drone. A separate migration trial finished the H02 trip already issued on the old watch before calling for fresh offers.
 
-**Limits.** There is one departure corridor. Both stations use surveyed points near Old Town. The provisional speed and burn allowances guide the choice and the engine meters settle it. Below a 40 kg useful remainder, a released tanker heads to the H01 exterior hold. Empty Keel and Fork consumed 324.098 and 357.194 kg on the return in the trial. The H01 head interferes with the present closed loading cap by 19 mm. The tanker stays outside, with zero loading and no H01 occupancy. A compatible fitting, a cleared bay approach and a tested outbound trip are outstanding. Neither vessel can replenish itself yet.
+**Limits.** There is one departure corridor. Both stations use surveyed points near Old Town. The provisional speed and burn allowances guide the choice and the engine meters settle it. Below 40 kg of cargo, a released tanker heads to the H01 exterior hold. Both pilots now complete the return to Old Town.
+
+## Loading at H01
+
+Keel and Fork share H01 with the rest of the berth register. A call from the outside hold begins a request, clearance and readback. Argosy reserves the missing cargo and flight fuel plus up to 300 kg of approach margin. The physical grants are exclusive through withdrawal. H02 can serve a drone independently.
+
+A handle stood 19 mm proud of each inlet. Both tankers now carry the existing B2 cartridge at the cargo inlet. Fork uses the upper boss. The Unreal survey sampled 580 door poses and 1,741 arm poses. Tests with the shutter closed and an obstruction in the arm path both detected contact.
+
+Loom requires a stopped tanker, the open door, full arm extension, a gap no larger than 2 mm, and an initial contact report at zero elapsed seconds. Cumulative coupled seconds pay one pump at 2 kg/s. The pilot reserve fills first. Duplicate seconds and time spent disconnected earn nothing. The extended I record carries contact evidence in the ActorSync field. L1 identifies a capable client.
+
+Both pilots started the accelerated rehearsal at their Old Town stations with empty cargo and full flight tanks. These are measurements from the isolated watch. They do not predict the rate of demand on a normal shift.
+
+| Pilot | Burn to hold | Further burn to seat | Cargo filled | Argosy debit | Flight fuel back on station |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Keel | 324.098 kg | 36.462 kg | 2,000 kg | 2,360.560 kg | 3,620.955 kg |
+| Fork | 357.194 kg | 68.004 kg | 4,000 kg | 4,425.198 kg | 3,535.255 kg |
+
+A restart at 60 paid seconds on Keel recovered Fork's waiting order and matched both uninterrupted final meters to the gram. A simultaneous H02 customer had a different amount of wall time at the pump. Compare customers individually in the [actor journal](../../RUNNING.md#actor-journal). The isolated test does not establish long-run throughput or autonomous station selection.
 
 ## Original sizing study
 
@@ -76,11 +93,11 @@ Mission Control should expose the observations and their ages, predicted time ba
 ## First physical trial
 
 1. Give each tanker a persistent vessel, pilot, separately metered flight tank and cargo tank that contributes to mass. Measure loaded and empty legs with JetSelect.
-2. Survey safe parking away from the freight lane and a compatible reload bay at Argosy. H01 is a candidate pending clearance tests. Keep H02 for direct DT-01 visits. Use radio offers and one accepted rendezvous per drone.
+2. Survey safe parking away from the freight lane and a compatible reload bay at Argosy. H01 passed the isolated two-vessel test. Keep H02 for direct DT-01 visits. Use radio offers and one accepted rendezvous per drone.
 3. Use one DT-01 inlet for Keel, Fork and H02. Prove the shoe carries the load before the dispenser travels, verify connection and withdrawal before release, then check the larger tanker-to-Argosy loading interface separately. Use Loom Asset Studio for every new part.
 4. Require a physical coupling receipt from Unreal for each transfer. Loom debits the source as the receiver is credited, caps by elapsed pump time and remaining space, and persists the connection and cumulative quantity. Duplicate or stale receipts must move zero extra grams. On disconnect hold progress until physical authority returns.
 5. Recheck the crew through ordinary dispatch. Measure time to the next actual pickup, subsequent duty burn and total delay to other customers. Keep direct H02 service available.
 
 ## Reproduce
 
-Run `mix test test/tender_test.exs` for the checked-in replay. For other saved watches use `MIX_ENV=test mix run --no-start scripts/tender_trial.exs /path/to/argosy.json` with one or more existing snapshots. No live watch is started. The two pump columns above sum whole seconds per individual connection and exclude tanker loading, connection time and travel.
+Run `mix test test/reload_test.exs test/tanker_clearance_test.exs test/mobile_service_test.exs` for the operational checks. Run `mix test test/tender_test.exs` for the checked-in replay. For other saved watches use `MIX_ENV=test mix run --no-start scripts/tender_trial.exs /path/to/argosy.json` with one or more existing snapshots. No live watch is started. The two pump columns above sum whole seconds per individual connection and exclude tanker loading, connection time and travel.

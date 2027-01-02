@@ -34,6 +34,7 @@ defmodule Loom.Watch do
     equipped = if opts[:tank_bank], do: Loom.Tank.commission(loaded), else: loaded
     world = equipped |> Loom.Refinery.book() |> step(now, physical)
     Snapshot.save!(path, world)
+    Loom.ActorLog.record(path, loaded, world, now)
     if Keyword.get(opts, :automatic, true), do: schedule()
     {:ok, %{world: world, path: path, clock: clock, physical: physical}}
   end
@@ -192,7 +193,7 @@ defmodule Loom.Watch do
   end
 
   def handle_call({:tanker_receipts, text}, _, state) do
-    world = Loom.MobileService.observe(state.world, text)
+    world = Loom.MobileService.observe(state.world, text, state.clock.())
     {:reply, :ok, commit(state, world)}
   end
 
@@ -263,6 +264,12 @@ defmodule Loom.Watch do
   defp step(world, now, true), do: Loom.Flight.advance(world, now)
   defp step(world, now, false), do: Loom.Timetable.advance(world, now)
   @impl true
+  def handle_cast({:installed, receipts}, state) do
+    Loom.ActorLog.installed(state.path, receipts)
+    {:noreply, state}
+  end
+
+  @impl true
   def handle_info(:tick, state) do
     next = advance(state)
     schedule()
@@ -275,6 +282,7 @@ defmodule Loom.Watch do
 
   defp commit(state, world) do
     Snapshot.save!(state.path, world)
+    Loom.ActorLog.record(state.path, state.world, world, state.clock.())
     %{state | world: world}
   end
 end

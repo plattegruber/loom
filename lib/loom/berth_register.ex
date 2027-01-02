@@ -8,7 +8,7 @@ defmodule Loom.BerthRegister do
     defstruct [:kind, :id, :phase, :lanes, :amount, :requested_at, :hangar_id, :due_at]
 
     @type t :: %__MODULE__{
-            kind: :courier | :maintenance | :dredger | :rim_drone,
+            kind: :courier | :maintenance | :dredger | :rim_drone | :tanker,
             id: pos_integer() | :dredger | String.t(),
             phase: Skiff.phase() | :reserved,
             lanes: [1..6],
@@ -53,7 +53,11 @@ defmodule Loom.BerthRegister do
         end
       end)
 
-    couriers ++ Loom.Service.customer(w) ++ Loom.Maintenance.customers(w) ++ drone_visits(w)
+    couriers ++
+      Loom.Service.customer(w) ++
+      Loom.Maintenance.customers(w) ++
+      drone_visits(w) ++
+      Loom.TankerClearance.customers(w)
   end
 
   defp drone_visits(w) do

@@ -6,7 +6,9 @@ defmodule Loom.MobileService do
   """
   alias Loom.{Argosy, FuelNet, FuelTank, Mass, Propellant, Pump, Radio, Tanker, Universe, Vehicle}
 
-  def observe(w, text) do
+  def observe(w, text), do: observe(w, text, w.at)
+
+  def observe(w, text, t) do
     rows = String.split(text, ";")
 
     if "B2" in rows do
@@ -20,10 +22,11 @@ defmodule Loom.MobileService do
           with [id | _] = fields <- String.split(receipt, ",") |> Enum.map(&Integer.parse/1),
                {provider, ""} when provider in 1..2 <- id,
                true <- Enum.all?(fields, &match?({_, ""}, &1)) do
-            update_in(
-              acc.tankers[provider],
-              &Tanker.observe(&1, Enum.map(fields, fn {v, _} -> v end))
-            )
+            values = Enum.map(fields, fn {v, _} -> v end)
+            s = Tanker.observe(acc.tankers[provider], values)
+            {s, paid} = Tanker.settle(s, values, acc.argosy.tank.contents.remaining)
+            acc = put_in(acc.tankers[provider], s)
+            if Mass.to_grams(paid) > 0, do: Argosy.dispense(acc, paid, t), else: acc
           else
             _ -> acc
           end
@@ -31,6 +34,7 @@ defmodule Loom.MobileService do
         _, acc ->
           acc
       end)
+      |> then(fn acc -> if "L1" in rows, do: Loom.TankerClearance.advance(acc, t), else: acc end)
     else
       w
     end
@@ -105,8 +109,9 @@ defmodule Loom.MobileService do
 
           %{
             id: k,
-            available: s.cargo.remaining,
-            wait_s: if(s.mode == :parked, do: 0, else: :unknown),
+            available:
+              if(Loom.TankerClearance.available?(s), do: s.cargo.remaining, else: Mass.grams(0)),
+            wait_s: if(Loom.TankerClearance.available?(s), do: 0, else: :unknown),
             distance_m: distance(from, Tanker.station(k)),
             hold_s: 86400
           }

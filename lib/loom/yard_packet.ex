@@ -83,7 +83,14 @@ defmodule Loom.YardPacket do
     Enum.join(["J", id, cycle, l, d, v - 131_072, burn, contact], ",")
   end
 
-  defp row(<<tag, _::binary>>) when tag in [?C, ?X, ?Y, ?G, ?H], do: raise(ArgumentError)
+  defp row(<<"I", fields::binary-size(30)>>) do
+    [id, cycle, l, d, v, burn, contact, arm, gap, door, seconds] =
+      unpack(fields, [1, 4, 1, 5, 3, 5, 1, 3, 3, 1, 3])
+
+    Enum.join(["J", id, cycle, l, d, v - 131_072, burn, contact, arm, gap, door, seconds], ",")
+  end
+
+  defp row(<<tag, _::binary>>) when tag in [?C, ?X, ?Y, ?G, ?H, ?I], do: raise(ArgumentError)
   defp row(other), do: other
 
   defp unpack(<<>>, []), do: []

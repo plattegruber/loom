@@ -67,6 +67,18 @@ defmodule LoomWeb.RingPanel do
             kg: Loom.Mass.to_kg(s.cargo.remaining),
             status:
               cond do
+                s.mode == :approaching ->
+                  "Docking at H01"
+
+                s.mode == :loading ->
+                  "Loading at H01"
+
+                s.mode == :departing ->
+                  "Clearing H01"
+
+                s.mode == :outbound ->
+                  "Returning to Old Town"
+
                 s.leg == 4 ->
                   "Holding outside H01"
 

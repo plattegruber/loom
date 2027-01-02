@@ -161,6 +161,13 @@ defmodule Loom.Argosy do
       {:ok, _} when customer.kind == :maintenance ->
         {:cont, Loom.Maintenance.assign(world, customer.id)}
 
+      {:ok, 1} when customer.kind == :tanker ->
+        {:cont, Loom.TankerClearance.grant(world, customer)}
+
+      # A large reload waiting for H01 or refinery stock must not block H02.
+      {:error, _} when customer.kind == :tanker ->
+        {:cont, world}
+
       {:error, :occupied} when customer.kind in [:maintenance, :rim_drone] ->
         {:cont, world}
 

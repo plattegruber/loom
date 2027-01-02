@@ -93,9 +93,11 @@ defmodule LoomWeb.Instruments do
 
   defp catch_name(l), do: l["name"] || String.replace(l["variant"], ~r/([a-z])([A-Z])/, "\\1 \\2")
   defp destination(:dredger), do: "/returns"
+  defp destination("tanker-" <> _), do: "/ashgrove#yard-fuel"
   defp destination(k) when is_binary(k), do: "/works"
   defp destination(n), do: "/fleet/#{n}"
   defp customer(:dredger), do: "Dredger 07"
+  defp customer("tanker-" <> _ = id), do: Loom.TankerClearance.name(id)
   defp customer(k) when is_binary(k), do: Loom.Maintenance.name(k)
   defp customer(n), do: "Skiff #{pad(n)}"
   defp pad(id), do: String.pad_leading(to_string(id), 2, "0")

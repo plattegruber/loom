@@ -117,17 +117,19 @@ defmodule Loom.MobileServiceTest do
   test "a full front fits the ActorSync field with two trips and a mobile checkpoint" do
     g = "GVe1_oG0QsmVVzE0OsF80UDyCW02SG3q90Fe3Qm7582GEZKfG__V4PJO1YxGEPEV4PJO16ZdU010000c9P_vG4"
     h = "H1000125NKg0YxW01ENh0"
+    i = "I20001800000W0001dpk17FI00010Yi"
 
     head =
-      "F2|D,6;D,7;D,8;B2;" <>
+      "F2|D,6;D,7;D,8;B2;L1;" <>
         String.duplicate("C10a0B0DurpzdW99y00iEq;", 27) <>
         String.duplicate("X10a01KFY34qM4qM4qM4qM6FB6FC6FY6FZ;", 6) <>
         "Y0a" <> String.duplicate("001", 8) <> ";"
 
-    packet = head <> h <> ";" <> h <> ";" <> g
+    packet = head <> h <> ";" <> i <> ";" <> g
     assert byte_size(packet) <= 1024
     decoded = Loom.YardPacket.expand(packet)
     assert decoded =~ "J,1,1,2,90000000,12000,321003,0"
+    assert decoded =~ "J,2,1,8,0,0,425198,1,29650,0,1,2220"
 
     expected =
       "R,2000,8178,16,110000,-8400000,-120000000,-29900000,10000,1000000,1000,14000:29000:2/16/999999999999/-999999999/3141592654/-999999999/110000000"

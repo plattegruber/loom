@@ -145,7 +145,15 @@ defmodule Loom.RingWatch do
         else: prior.pickup
 
     next = %{ring: ring, pickup: pickup, line: line}
-    if next != prior, do: Flight.save(path, next)
+
+    if next != prior do
+      Flight.save(path, next)
+
+      if sync == Loom.Sync && line[:receipts] && line.receipts != prior.line[:receipts] do
+        added = Map.drop(line.receipts, Map.keys(prior.line[:receipts] || %{}))
+        if map_size(added) > 0, do: GenServer.cast(Loom.Watch, {:installed, added})
+      end
+    end
 
     view =
       Map.merge(row, %{pickup: pickup, log: ring.log, pending: ring.pending, line: projection})

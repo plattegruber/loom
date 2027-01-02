@@ -121,3 +121,19 @@ Run `mix check` before committing. It verifies formatting, compiles with warning
 Open `/map/1` or select View route on a courier. Orbit, Top, Post and Follow share one local XYZ frame in metres. Drag or use arrow keys to rotate. Zoom with the wheel, buttons or +/−. Home restores the overview. Hull numbers select a vessel without issuing it commands. Argosy and the Skiffs are drawn from the same model files as the Quay and Fleet. Without those files, or until they load, plain shapes stand in.
 
 ActorSync supplies the eight poses. The renderer draws lightweight schematic hulls and enlarged markers for legibility. Post and berth coordinates use the contact rules. Amber dashes show intended stops and approximate lane corners. They do not instruct the pilot. Mint shows sampled motion. Only the last five minutes are retained in memory. Restarting Loom clears the trails. Losing flight authority leaves the last position and breaks the trail. No fallback flight runs in the browser.
+
+## Actor journal
+
+The host appends one JSON object per line to `<LOOM_SNAPSHOT>.actors.jsonl` when something happens. On Fly this is `/data/argosy.json.actors.jsonl`. Rotation keeps the current file and one older `.1` at about 8 MiB each. Checkpoints remain authoritative. If logging fails the watch continues and warns at most once a minute. A crash between checkpoint and append may leave a gap.
+
+From the running release's private console, run `Loom.ActorLog.tail("tanker-1", 30)`. This includes messages and transfers from other actors involving Keel. Use `tanker-2` for Fork, `argosy` for the station, `dt-8171` for that pilot, `skiff-01` for a courier or `r8-front-a` for installation receipts. The read limit is 1 to 500 records. To read the same files locally in PowerShell, use
+
+```powershell
+$log = "data/argosy.json.actors.jsonl"
+Get-Content "$log.1",$log -ErrorAction SilentlyContinue |
+  ConvertFrom-Json |
+  Where-Object { $_.actor_id -eq "tanker-1" -or $_.peer_id -eq "tanker-1" } |
+  Select-Object -Last 30
+```
+
+`at` is the watch time in Unix seconds, or the reported finish time for a transmission or installation. `recorded_at` is UTC at append. Filter radio by net and sequence, service by ticket and pilot, and H01 by tanker and cycle. A transfer lists the supplier first. Sum `amount_g` once per transfer. On H01, `pilot_g` and `cargo_g` are its two parts. The journal covers skiff activities, relief decisions, radio calls, worker duties, tanker legs, tanker and drone transfers, stern visits, ice processing and ring receipts. It omits continuous flight telemetry.

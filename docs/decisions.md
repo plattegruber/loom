@@ -264,3 +264,11 @@ When we agree on a consequential boundary, add the next numbered entry here in t
 ### 030 · The first operating fuel exchange
 
 **Accepted 2027-01-02.** Argosy operates Keel, Fork and the direct H02 service. A free pilot asks each provider on a separate service net using the existing radio scheduler. The pilot can reason about heard offers, its own fuel and duty, and an estimated return. A provider owns its stock and rechecks the grant. Unreal owns the measured burn, coupling, elapsed contact and clearance. Loom owns the ticket and the atomic transfer. One free-flight corridor limits simultaneous departures from the works. It does not require a process per vehicle. [Evidence and current limits](plans/7c-tender.md#first-operating-watch)
+
+### 031 · Reload from a measured connection
+
+**Accepted 2027-01-02.** Argosy owns a single H01 reservation through readback, contact and physical clearance. Each tanker retains its identity and lifetime burn across cycles. Unreal reports contact time, motion and burn. Loom credits the flight reserve before the cargo hold and debits the same mass from Argosy in that checkpoint. [Rehearsals and limits](plans/7c-tender.md#loading-at-h01).
+
+### 032 · Trace the participants in a decision
+
+**Accepted 2027-01-02.** Use stable actor IDs for messages, decisions and physical handoffs. The host writes a bounded, private journal after successful checkpoints. Only the checkpoint is authoritative for restart. Trace both participants, the ticket or cycle, and quantities in explicit units where applicable. The journal omits raw packets, credentials and message bodies. [Reading a trace](../RUNNING.md#actor-journal).

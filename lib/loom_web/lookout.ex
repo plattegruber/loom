@@ -245,6 +245,7 @@ defmodule LoomWeb.Lookout do
   defp who({:inbound, visit}), do: visit
   defp who(:dredger), do: "Dredger 07"
   defp customer(:dredger), do: "Dredger 07"
+  defp customer("tanker-" <> _ = id), do: Loom.TankerClearance.name(id)
   defp customer(id) when is_binary(id), do: Loom.Maintenance.name(id)
   defp customer(id) when id > 8000, do: "DT-01 #{id}"
   defp customer(id), do: who({:skiff, id})

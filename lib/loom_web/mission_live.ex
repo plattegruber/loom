@@ -293,7 +293,7 @@ defmodule LoomWeb.MissionLive do
       {:error, :occupied} when first.id == :dredger ->
         "H03 occupied · waiting for clearance"
 
-      {:error, :occupied} when first.kind == :maintenance ->
+      {:error, :occupied} when first.kind in [:maintenance, :tanker] ->
         "H0#{hd(first.lanes)} occupied · waiting for clearance"
 
       {:error, :occupied} ->
