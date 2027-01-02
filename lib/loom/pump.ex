@@ -5,6 +5,11 @@ defmodule Loom.Pump do
   defstruct [:per_second]
   @opaque t :: %__MODULE__{per_second: Mass.t()}
 
+  @spec rate(t()) :: Mass.t()
+  def rate(t), do: t.per_second
+  @spec standard() :: t()
+  def standard, do: new(Mass.kg(2))
+
   @spec new(Mass.t()) :: t()
   def new(rate) do
     if Mass.to_grams(rate) == 0, do: raise(ArgumentError, "pump rate must be positive")

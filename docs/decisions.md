@@ -32,8 +32,8 @@ Start here when a change crosses Loom, ActorSync, Unreal or a flight library. Th
 | Who chooses Dredger arrivals? | Loom's expedition pool and Argosy | Independent arrivals, separate holds, one reserved stern. See 020 and 021. |
 | Who advances the line? | Loom commissions cargo from its own factory. Unreal flies the load and operates the receiver. | Only the outer ring accepts jobs. A truss receipt, a finished bay and an operating ring are three separate facts. See decisions 017 and 018. |
 | Who clears a magnet for pickup? | The foreman, magnet works and carrier on the common Old Town radio | Keep the carrier until home. Track the pin receipt independently. See 027. |
-| Who owns the DT-01 tankers? | Argosy | Argosy allocates inventory and assigns Keel and Fork. Each tanker pilot chooses a safe place to park and requests a refill bay when empty. See 028 and 029. |
-| Where does a DT-01 refuel? | Its pilot | Compare heard offers with waiting and direct H02 service. Each provider controls admission. See 029. |
+| Who owns the DT-01 tankers? | Argosy | Argosy allocates inventory and assigns Keel and Fork. Each tanker pilot chooses a safe place to park and requests a refill bay when empty. See 028, 029 and 030. |
+| Where does a DT-01 refuel? | Its pilot | Compare heard offers with waiting and direct H02 service. Each provider controls admission. See 029 and 030. |
 
 ## Accepted decisions
 
@@ -260,3 +260,7 @@ When we agree on a consequential boundary, add the next numbered entry here in t
 ## Watch names the next thing worth seeing
 
 **Proposed 2027-01-02.** The Director keeps Unreal on one screen and [Watch](../lib/loom/lookout.ex) on the other. It lists moments with a known deadline or a measured distance, and orders them by an estimate it never shows. The keys are those of the unified Unreal window. The watch now records when the last physics grant ended, because ActorSync moves the time on a held pose forward whenever it is read. A watch that has seen no flight leaves that time unknown. [Pace](../lib/loom/pace.ex) compares a leg with recent ones like it, counts only time in flight and forgets on restart. No rule may read either. [Tests](../test/lookout_test.exs).
+
+### 030 · The first operating fuel exchange
+
+**Accepted 2027-01-02.** Argosy operates Keel, Fork and the direct H02 service. A free pilot asks each provider on a separate service net using the existing radio scheduler. The pilot can reason about heard offers, its own fuel and duty, and an estimated return. A provider owns its stock and rechecks the grant. Unreal owns the measured burn, coupling, elapsed contact and clearance. Loom owns the ticket and the atomic transfer. One free-flight corridor limits simultaneous departures from the works. It does not require a process per vehicle. [Evidence and current limits](plans/7c-tender.md#first-operating-watch)

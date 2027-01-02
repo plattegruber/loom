@@ -88,7 +88,7 @@ defmodule Loom.RingProduction do
     work = Enum.map_join(Enum.sort(line.runs), ";", fn {lane, {i, k}} -> "#{lane},#{i},#{k}" end)
     extra = if line[:visit], do: ";" <> line.visit, else: ""
 
-    "F2|#{line.first}|#{slots}|#{work}#{extra}#{TrussDispatch.order(line)}#{TrussTraffic.order(line)}"
+    "F2|#{line.first}|#{slots}|#{work}#{extra}#{TrussDispatch.order(line)}#{TrussTraffic.order(line)}#{line[:suppliers]}"
   end
 
   defp samples("F2|" <> text) do
@@ -161,10 +161,11 @@ defmodule Loom.RingProduction do
       ["V", _, id, mode, _] ->
         task =
           case mode do
+            "quoting" -> "Listening for fuel offers"
             "seeking" -> "Approaching the Argosy holding point"
             "calling" -> "Waiting for H02 clearance"
             "approaching" -> "Approaching the fuel arm"
-            "fueling" -> "Taking propellant at H02"
+            "fueling" -> "Taking propellant"
             "departing" -> "Clearing the berth"
             "returning" -> "Returning to the carrier"
             _ -> "On propellant duty"

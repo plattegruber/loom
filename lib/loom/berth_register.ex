@@ -58,6 +58,7 @@ defmodule Loom.BerthRegister do
 
   defp drone_visits(w) do
     for {id, d} <- w.rim_drones,
+        not Loom.MobileService.mobile?(w, id),
         d.state in [:calling, :approaching, :fueling, :departing],
         commitment <- [Loom.Radio.commitment(w.air, id)],
         commitment != :calling do

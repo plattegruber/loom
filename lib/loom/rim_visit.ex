@@ -1,11 +1,11 @@
 defmodule Loom.RimVisit do
   @moduledoc """
   Each carrier hands back eight meters at its home stop. One free-flight
-  corridor connects the crew to H02. Only the Watch can dispense propellant.
+  corridor connects the crew to a tanker or H02. Only the Watch dispenses fuel.
   """
   alias Loom.{Argosy, Mass, Vehicle, Propellant, Pump, QuayRadio, Radio, RimDrone, Universe}
   @enforce_keys [:pitch]
-  defstruct [:pitch, :bed, :active, :pump_at, meter: 0, visits: 0]
+  defstruct [:pitch, :bed, :active, :pump_at, meter: 0, visits: 0, paid_s: 0]
 
   @type t :: %__MODULE__{
           pitch: integer(),
@@ -13,9 +13,10 @@ defmodule Loom.RimVisit do
           active: nil | 8111..8178,
           pump_at: nil | integer(),
           meter: non_neg_integer(),
+          paid_s: non_neg_integer(),
           visits: non_neg_integer()
         }
-  alias Loom.TrussBeds
+  alias Loom.{TrussBeds, MobileService}
   defp ids({:magnet, _}), do: 8171..8178
   defp ids(nil), do: 8111..8118
   defp ids(bed), do: TrussBeds.ids(bed)
@@ -28,9 +29,9 @@ defmodule Loom.RimVisit do
       when p in -23..2000 and ((id in 8111..8178 and rem(id, 10) in 1..8) or is_nil(id)) and
              (is_integer(t) or is_nil(t)) and
              is_integer(g) and g >= 0 and is_integer(n) and n >= 0,
-      do: checked_restore(Map.get(row, "bed"), p, id, t, g, n)
+      do: checked_restore(Map.get(row, "bed"), p, id, t, g, n, Map.get(row, "paid_s", 0))
 
-  defp checked_restore(b, p, id, t, g, n) do
+  defp checked_restore(b, p, id, t, g, n, s) when s in 0..240 do
     b =
       case b do
         %{"magnet" => n} when is_integer(n) and n in 1..2024 -> {:magnet, n}
@@ -38,7 +39,7 @@ defmodule Loom.RimVisit do
       end
 
     true = is_nil(id) or id in ids(b)
-    %__MODULE__{bed: b, pitch: p, active: id, pump_at: t, meter: g, visits: n}
+    %__MODULE__{bed: b, pitch: p, active: id, pump_at: t, meter: g, visits: n, paid_s: s}
   end
 
   # M records carry cumulative per-engine grams, except on the handover
@@ -91,6 +92,19 @@ defmodule Loom.RimVisit do
 
       _ ->
         nil
+    end
+  end
+
+  defp report(fields) when length(fields) == 15 do
+    {raw, [provider, ref, ms]} = Enum.split(fields, 12)
+
+    with %{id: _} = r <- report(raw),
+         {k, ""} when k in 1..2 <- Integer.parse(provider),
+         {ticket, ""} when ticket > 0 <- Integer.parse(ref),
+         {elapsed, ""} when elapsed in 0..240_000 <- Integer.parse(ms) do
+      Map.merge(r, %{provider: k, ref: ticket, ms: elapsed})
+    else
+      _ -> nil
     end
   end
 
@@ -174,7 +188,13 @@ defmodule Loom.RimVisit do
 
   defp process_at_home(w, i, report, t) do
     if w.relief.pitch == i do
-      w = w |> process(report, t) |> choose()
+      w = w |> process(report, t) |> choose(t)
+
+      w =
+        if MobileService.quoting?(w, w.relief.active),
+          do: MobileService.decide(w, t, mount(w.relief, w.relief.active)),
+          else: w
+
       v = w.relief
       d = w.rim_drones[v.active]
 
@@ -182,7 +202,10 @@ defmodule Loom.RimVisit do
         if d do
           # At start of each leg the pilot subtracts its local cumulative fuel meter.
           allowance = Mass.to_grams(Vehicle.fuel(d.vehicle)) + v.meter
-          "V,#{i},#{v.active},#{d.state},#{allowance}"
+
+          if MobileService.quoting?(w, v.active),
+            do: "V,#{i},#{v.active},quoting,0",
+            else: "V,#{i},#{v.active},#{d.state},#{allowance}"
         end
 
       {w, tag}
@@ -239,22 +262,18 @@ defmodule Loom.RimVisit do
   defp allowance({:magnet, _}), do: RimDrone.allowance(:magnet)
   defp allowance(b), do: RimDrone.allowance(b)
 
-  defp choose(%{relief: %{active: nil}} = w) do
+  defp choose(%{relief: %{active: nil}} = w, t) do
     case Enum.find(ids(w.relief.bed), &(w.rim_drones[&1].state == :seeking)) do
       nil ->
         w
 
       id ->
         put_in(w.relief.active, id)
-        |> Universe.transmit(
-          nil,
-          Radio.name(id),
-          "Carrier home at Old Town. Leaving for propellant."
-        )
+        |> MobileService.start(id, t)
     end
   end
 
-  defp choose(w), do: w
+  defp choose(w, _), do: w
 
   @spec home_seat(integer(), 8111..8118) :: [float()]
   def home_seat(pitch, id) when id in 8111..8118 do
@@ -297,7 +316,13 @@ defmodule Loom.RimVisit do
     ]
   end
 
-  defp process(%{relief: %{active: id, meter: prev}} = w, %{id: id, burn: burn} = r, t)
+  defp process(w, %{id: id} = r, t) do
+    if MobileService.accepts?(w, id, r), do: account(w, r, t), else: w
+  end
+
+  defp process(w, _, _), do: w
+
+  defp account(%{relief: %{active: id, meter: prev}} = w, %{id: id, burn: burn} = r, t)
        when burn >= prev do
     d = w.rim_drones[id]
     vehicle = Vehicle.meter(d.vehicle, Mass.add(d.vehicle.burned, Mass.grams(burn - prev)))
@@ -308,6 +333,16 @@ defmodule Loom.RimVisit do
         rim_drones: Map.put(w.rim_drones, id, %{d | vehicle: vehicle})
     }
 
+    if MobileService.mobile?(w, id) and r.leg != 16 do
+      MobileService.service(w, r)
+    else
+      direct_or_home(w, d, id, vehicle, r, t)
+    end
+  end
+
+  defp account(w, _, _), do: w
+
+  defp direct_or_home(w, d, id, vehicle, r, t) do
     case {d.state, r.leg} do
       {:seeking, 3} ->
         links = Radio.survey(w.air, %{0 => [0, 0, 0], id => r.pos}).links
@@ -353,12 +388,24 @@ defmodule Loom.RimVisit do
         [sx, sy, sz] = mount(w.relief, id)
 
         if abs(x - sx) < 0.03 and abs(y - sy) < 0.03 and abs(z - sz) < 0.03 do
-          ready = %{d | vehicle: vehicle, state: :ready, requested_at: nil, next_cost: nil}
+          # The quote was an estimate. Recheck a partial fill against the
+          # actual return burn before allowing the crew to take another duty.
+          returned = %{d | vehicle: vehicle, state: :ready, requested_at: nil, next_cost: nil}
+
+          ready =
+            if MobileService.mobile?(w, id) do
+              {:ok, reviewed} =
+                RimDrone.consider(returned, d.next_cost || allowance(w.relief.bed))
+
+              reviewed
+            else
+              returned
+            end
 
           %{
             w
             | rim_drones: Map.put(w.rim_drones, id, ready),
-              relief: %{w.relief | active: nil, meter: 0, visits: w.relief.visits + 1}
+              relief: %{w.relief | active: nil, meter: 0, paid_s: 0, visits: w.relief.visits + 1}
           }
           |> leave_quay(id)
           |> Universe.transmit(nil, Radio.name(id), "Back on the carrier at Old Town.")
@@ -370,8 +417,6 @@ defmodule Loom.RimVisit do
         w
     end
   end
-
-  defp process(w, _, _), do: w
 
   defp leave_quay(w, id) do
     update_in(w.air.links, fn links ->

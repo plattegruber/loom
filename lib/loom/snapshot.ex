@@ -51,6 +51,8 @@ defmodule Loom.Snapshot do
       post_a: trays(w.post_a, &encode_payload/1),
       post_b: trays(w.post_b, &encode_payload/1),
       relief: Loom.RimVisit.encode(w.relief),
+      fuel_net: if(w.fuel_net, do: Loom.FuelNet.encode(w.fuel_net)),
+      tankers: Enum.map(Enum.sort(w.tankers), fn {_, s} -> Loom.Tanker.encode(s) end),
       rim_drones: Map.new(w.rim_drones, fn {id, d} -> {id, Loom.RimDrone.encode(d)} end),
       maintenance: trays(w.maintenance, &encode_worker/1),
       stern: a.stern,
@@ -142,6 +144,8 @@ defmodule Loom.Snapshot do
       post_b: trays_b,
       skiffs: Enum.map(w["skiffs"], &decode_ship(&1, trays_b)),
       relief: Loom.RimVisit.restore(w["relief"]),
+      fuel_net: if(w["fuel_net"], do: Loom.FuelNet.restore(w["fuel_net"])),
+      tankers: restore_fleet(w),
       air: Loom.Radio.restore(Map.get(w, "air", %{})),
       radio: Enum.map(w["radio"], &fields!(&1, [:at, :from, :skiff_id, :text])),
       rim_drones:
@@ -288,4 +292,14 @@ defmodule Loom.Snapshot do
 
   defp fields!(data, keys),
     do: Map.new(keys, fn k -> {k, Map.fetch!(data, Atom.to_string(k))} end)
+
+  defp restore_fleet(%{"fuel_net" => n, "tankers" => [a, b]}) when is_map(n) do
+    [%{id: 1} = keel, %{id: 2} = fork] = Enum.map([a, b], &Loom.Tanker.restore/1)
+    %{1 => keel, 2 => fork}
+  end
+
+  defp restore_fleet(w) do
+    true = is_nil(w["fuel_net"]) and w["tankers"] in [nil, []]
+    %{}
+  end
 end

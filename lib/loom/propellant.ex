@@ -4,11 +4,10 @@ defmodule Loom.Propellant do
   meter is checkpointed alongside its pose, so replaying a sample costs nothing.
   """
   alias Loom.{Argosy, Mass, Pump, Refueling, Skiff, Vehicle}
-  @rate 2
   @spec pump() :: Pump.t()
-  def pump, do: Pump.new(Mass.kg(@rate))
+  def pump, do: Pump.standard()
   @spec rate() :: pos_integer()
-  def rate, do: @rate
+  def rate, do: Mass.to_kg(Pump.rate(pump()))
   @spec low() :: pos_integer()
   def low, do: Mass.to_kg(Skiff.reserve())
 
@@ -139,7 +138,7 @@ defmodule Loom.Propellant do
     |> Loom.Universe.transmit(
       s.id,
       "Skiff #{s.id}",
-      "Docked at H#{Skiff.berth(s)}. Line connected at #{@rate} kg/s."
+      "Docked at H#{Skiff.berth(s)}. Line connected at #{rate()} kg/s."
     )
   end
 end

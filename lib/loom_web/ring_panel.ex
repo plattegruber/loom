@@ -19,16 +19,35 @@ defmodule LoomWeb.RingPanel do
           d = roster[id],
           do: {id, Loom.Mass.to_grams(Loom.Vehicle.fuel(d.vehicle)) / 1000}
 
+    net = if world.fuel_net, do: Loom.FuelNet.report(world.fuel_net, world.at)
+    mobile = Loom.MobileService.mobile?(world, active)
+    station = if mobile, do: Loom.FuelNet.name(net.choice), else: "H02"
+
     status =
       if returning do
         case returning.state do
-          :seeking -> "Flying to Argosy"
-          :calling -> "At the holding point"
-          :approaching -> "Approaching H02"
-          :fueling -> "Taking fuel at H02"
-          :departing -> "Clearing H02"
-          :returning -> "Returning to Old Town"
-          _ -> "Awaiting pilot"
+          :seeking ->
+            if Loom.MobileService.quoting?(world, active),
+              do: "On the radio at Old Town",
+              else: "Flying to Argosy"
+
+          :calling ->
+            "At the holding point"
+
+          :approaching ->
+            "Approaching #{station}"
+
+          :fueling ->
+            "Taking fuel at #{station}"
+
+          :departing ->
+            "Clearing #{station}"
+
+          :returning ->
+            "Returning to Old Town"
+
+          _ ->
+            "Awaiting pilot"
         end
       end
 
@@ -38,7 +57,30 @@ defmodule LoomWeb.RingPanel do
       home: length(home),
       away_crew: if(active, do: Enum.count(home, &(div(&1, 10) == div(active, 10))), else: 0),
       pack_waiting: Enum.count(home, &(&1 in 8171..8178)),
-      at_arm: at_arm,
+      at_arm: if(mobile, do: 0, else: at_arm),
+      net: net,
+      tankers:
+        for(
+          {id, s} <- Enum.sort(world.tankers),
+          do: %{
+            name: Loom.FuelNet.name(id),
+            kg: Loom.Mass.to_kg(s.cargo.remaining),
+            status:
+              cond do
+                s.leg == 4 ->
+                  "Holding outside H01"
+
+                s.mode == :returning ->
+                  "Inbound to Argosy"
+
+                mobile and net.choice == id and returning.state != :returning ->
+                  "Serving #{active}"
+
+                true ->
+                  "On station"
+              end
+          }
+        ),
       quotes: [{"Next duty", study.next_duty}, {"Fill to capacity", study.full}],
       study: study,
       packs: packs

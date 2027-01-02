@@ -120,7 +120,17 @@ defmodule Loom.RingWatch do
     {line, projection} =
       if Map.has_key?(prior.line, :first) do
         visit = service(prior.line, status, sync)
-        Loom.RingProduction.observe(prior.line, status, visit, &ready?(sync, &1, &2))
+
+        {line, view} =
+          Loom.RingProduction.observe(prior.line, status, visit, &ready?(sync, &1, &2))
+
+        if sync == Loom.Sync and Map.has_key?(line, :traffic) do
+          world = Loom.Watch.read()
+          orders = Loom.MobileService.order(world)
+          if orders == "", do: {line, view}, else: {Map.put(line, :suppliers, orders), view}
+        else
+          {line, view}
+        end
       else
         {legacy, view} = Loom.OldTown.observe(prior.line, status, clear)
 
@@ -191,6 +201,11 @@ defmodule Loom.RingWatch do
     with :physics <- status.owners[id],
          true <- fields["order"] == Loom.RingProduction.order(line),
          text when is_binary(text) <- Loom.YardPacket.expand(fields["progress"]),
+         :ok <-
+           if(String.contains?(text, ";B2"),
+             do: GenServer.call(Loom.Watch, {:tanker_receipts, text}),
+             else: :ok
+           ),
          homes when homes != [] <-
            Loom.TrussTraffic.home_reports(line, text) ++ Loom.MagnetWorks.home_reports(line, text) do
       reports =

@@ -46,6 +46,50 @@ defmodule Loom.YardPacket do
     "N,#{n(p) - 24}," <> Enum.join(meters, ",")
   end
 
-  defp row(<<tag, _::binary>>) when tag in [?C, ?X, ?Y], do: raise(ArgumentError)
+  # RingFreight.ServiceRow stores the resume token losslessly. There are
+  # 19 values on direct flights and three more on mobile service.
+  @relief [2, 3, 1, 4, 5, 5, 5, 4, 4, 2, 3, 3, 1, 1, 7, 6, 6, 6, 5, 1, 8, 3]
+  defp row(<<"G", fields::binary>>) when byte_size(fields) in [73, 85] do
+    widths = if byte_size(fields) == 73, do: Enum.take(@relief, 19), else: @relief
+
+    [i, id, l, g, x, y, z, v, tip, door, free, arm, version, stage, d, s, a, w, burn | extra] =
+      unpack(fields, widths)
+
+    half = 34_359_738_368
+    pos = 536_870_912
+    pilot = Enum.join([version, stage, d, s - half, a - half, w - half, burn], "/")
+
+    Enum.join(
+      [
+        "R",
+        i - 24,
+        id,
+        l,
+        g,
+        x - pos,
+        y - pos,
+        z - pos,
+        v,
+        tip,
+        door,
+        "#{free}:#{arm}:#{pilot}" | extra
+      ],
+      ","
+    )
+  end
+
+  defp row(<<"H", fields::binary-size(20)>>) do
+    [id, cycle, l, d, v, burn, contact] = unpack(fields, [1, 4, 1, 5, 3, 5, 1])
+    Enum.join(["J", id, cycle, l, d, v - 131_072, burn, contact], ",")
+  end
+
+  defp row(<<tag, _::binary>>) when tag in [?C, ?X, ?Y, ?G, ?H], do: raise(ArgumentError)
   defp row(other), do: other
+
+  defp unpack(<<>>, []), do: []
+
+  defp unpack(bytes, [width | rest]) do
+    <<field::binary-size(width), tail::binary>> = bytes
+    [n(field) | unpack(tail, rest)]
+  end
 end

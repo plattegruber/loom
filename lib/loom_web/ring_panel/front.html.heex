@@ -21,7 +21,44 @@
       <p :if={fuel.home > 0}>
         Truss crews {fuel.home - fuel.pack_waiting} · Magnet crew {fuel.pack_waiting}
       </p>
-      <details id="tender-estimate">
+      <div :if={fuel.net} id="fuel-suppliers" class="yard-order">
+        <div :for={s <- fuel.tankers}>
+          <span>{s.name} · {s.status}</span>
+          <b>{s.kg} kg</b>
+        </div>
+      </div>
+      <details :if={fuel.net && fuel.net.id} id="fuel-exchange">
+        <summary>
+          DT-01 {fuel.net.id} · {if fuel.net.choice,
+            do: Loom.FuelNet.name(fuel.net.choice),
+            else: fuel.net.phase}
+        </summary>
+        <p :if={fuel.net.reason == :earliest_ready}>
+          Earliest estimated return with fuel for the next duty and reserve.
+        </p>
+        <p :if={fuel.net.reason == :emergency}>
+          Below the planned outbound allowance. Reserve rules allow a relief flight.
+        </p>
+        <p :if={fuel.net.reason in [:no_usable_offer, :declined]}>
+          Holding at home until the next radio check.
+        </p>
+        <p :for={q <- fuel.net.offers}>
+          <strong>{q.name}</strong>
+          · {q.available_g / 1000} kg offered · {q.age_s} s ago <br />
+          {case q.status do
+            :unknown_wait -> "No confirmed service time"
+            :expired -> "Rendezvous ends too soon"
+            :short_supply -> "Too little fuel for the next duty"
+            :declined -> "Grant declined"
+            nil -> "Listening for replies"
+            _ -> "Estimated return #{utc(q.ready_at)} · #{q.remaining_g / 1000} kg on return"
+          end}
+        </p>
+        <p :for={tx <- Enum.filter(fuel.net.calls, &(&1.ref == fuel.net.ref))}>
+          <b>{tx.from}</b> · {tx.words}
+        </p>
+      </details>
+      <details :if={!fuel.net} id="tender-estimate">
         <summary>Argosy · DT-01 tanker study</summary>
         <p>
           {Loom.Mass.to_kg(fuel.study.capacity)} kg trial hold · {Loom.Mass.to_kg(

@@ -1,4 +1,26 @@
-# Old Town | DT-01 tanker study
+# Old Town | DT-01 fuel service
+
+## First operating watch
+
+**2 January 2027.** With the B2 receiver available in Unreal, open [Ashgrove in Mission Control](https://control.loom.voyage/ashgrove#yard-fuel). The supplier rows show the tankers’ current loads. Expand the radio exchange to compare what the pilot heard, its estimated return and the grant. Estimated fuel and actual meter readings can differ. Earlier builds retain the previous H02 route. A pilot already flying there completes its visit.
+
+DT-01 8171 started from the magnet carrier with 58.781 kg in three isolated, accelerated Unreal sessions. All three returned to the same mount. The only deliberate change was which tanker loads were available.
+
+| Available | Pilot chose | Outbound burn | Transferred | Total burn | Home |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Both tankers and H02 | Keel | 14.433 kg | 65.652 kg | 28.988 kg | 95.445 kg |
+| Fork and H02 | Fork | 14.289 kg | 65.508 kg | 29.412 kg | 94.877 kg |
+| H02 | Argosy | 30.512 kg | 81.731 kg | 60.283 kg | 80.229 kg |
+
+Each new hull arrives once with opening inventory. We assume 35 and 39 tonnes dry, 4 tonnes of flight propellant apiece, and 2 and 4 tonnes of deliverable cargo. A single pilot uses the existing Radio scheduler on a dedicated service net. Departure requires a completed readback. The H02 holding point still requires its local berth clearance. A mobile provider stays on station through release. An unknown wait cannot win an offer. If none qualifies, the drone holds at home and calls again after 60 seconds.
+
+The watch pays whole seconds of measured connection at 2 kg/s and clips the final payment to tank capacity or cargo remaining. A mobile receipt must match the provider, request, pilot, position, seated head, open valve and speed. The journal keeps the paid-through second. Wall time alone cannot move fuel. Flight checkpoint records G and H expand to the original R and J rows before the receipt checks.
+
+We restarted both applications from a Fork checkpoint after the first five paid seconds. The docked pilot resumed at leg 8. The uninterrupted and restarted sessions finished with exactly 3,934,492 g of cargo in Fork and 94,877 g aboard the drone. A separate migration trial finished the H02 trip already issued on the old watch before calling for fresh offers.
+
+**Limits.** There is one departure corridor. Both stations use surveyed points near Old Town. The provisional speed and burn allowances guide the choice and the engine meters settle it. Below a 40 kg useful remainder, a released tanker heads to the H01 exterior hold. Empty Keel and Fork consumed 324.098 and 357.194 kg on the return in the trial. The H01 head interferes with the present closed loading cap by 19 mm. The tanker stays outside, with zero loading and no H01 occupancy. A compatible fitting, a cleared bay approach and a tested outbound trip are outstanding. Neither vessel can replenish itself yet.
+
+## Original sizing study
 
 **Proposal, 1 January 2027.** Try 2,000 kg of deliverable cargo, with a separate flight tank. This is a size to test. The calculation in [Mission Control](https://control.loom.voyage/ashgrove#yard-fuel) cannot reserve a berth, change an order, move a drone or dispense fuel. H02 remains the physical service route. Skiff traffic and both craft capacities stay as they are.
 

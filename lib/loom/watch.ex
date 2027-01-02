@@ -191,6 +191,11 @@ defmodule Loom.Watch do
     end
   end
 
+  def handle_call({:tanker_receipts, text}, _, state) do
+    world = Loom.MobileService.observe(state.world, text)
+    {:reply, :ok, commit(state, world)}
+  end
+
   def handle_call({:rim_arrivals, reports}, _from, state) do
     {w, result} = Loom.RimVisit.arrivals(state.world, reports, state.clock.())
     {:reply, result, commit(state, w)}
