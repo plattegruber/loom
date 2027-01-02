@@ -1,15 +1,26 @@
-<section class="viewer ship-view" aria-label="Selected Skiff">
+<section class={["viewer ship-view", @modelled && "live"]} aria-label="Selected Skiff">
   <img
+    :if={!@modelled}
     class="plate"
     src={"/art/skiff-#{pad(@ship.id)}.webp"}
     alt={"Postal Skiff #{pad(@ship.id)} above Jupiter"}
   />
   <div class="viewhead">
-    <span class="mono"><span class="focus-mark"></span> Still &nbsp; / &nbsp; Mail courier</span><.link
+    <span class="mono"><span class="focus-mark"></span> {if @modelled, do: "Live", else: "Still"} &nbsp; / &nbsp; Mail courier</span>
+    <button
+      :if={@modelled}
+      type="button"
+      id="finish"
+      class="look"
+      phx-click="finish"
+      aria-pressed={to_string(@finished)}
+    >Show finish</button>
+    <.link
       patch="/"
       class="back"
     >Return to quay</.link>
   </div>
+  <.courier :if={@modelled} world={@desk} ship={@ship} finished={@finished} />
   <div class="caption">
     <div>
       <div class="eyebrow">

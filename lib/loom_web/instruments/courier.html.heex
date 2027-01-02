@@ -1,0 +1,32 @@
+<% fuel = SkiffModel.propellant(@ship) %>
+<% parcel = SkiffModel.parcel(@world, @ship) %>
+<loom-model
+  id={"skiff-live-#{@ship.id}"}
+  phx-hook="Vessel"
+  src="/models/skiff-fleet.glb"
+  label={"Skiff #{pad(@ship.id)}"}
+  look={if @finished, do: "solid", else: "light"}
+>
+  <loom-part
+    id="skiff-propellant"
+    name="Pressure barrel • band 07"
+    label="Propellant"
+    value={fuel.kg}
+    max={fuel.max_kg}
+    unit="kg"
+    state={if fuel.low, do: "attention", else: "active"}
+    note={fuel.low && "Fuel reserve reached"}
+  >
+  </loom-part>
+  <loom-part
+    id="skiff-parcel"
+    name="DispatchPod"
+    src="/models/dispatch-pod.glb"
+    socket="PodSeat"
+    plug="PodFoot"
+    label={parcel.label}
+    note={parcel.note}
+    away={!parcel.aboard}
+  >
+  </loom-part>
+</loom-model>

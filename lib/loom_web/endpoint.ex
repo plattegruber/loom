@@ -16,11 +16,11 @@ defmodule LoomWeb.Endpoint do
   plug Plug.Static, at: "/vendor", from: :phoenix_live_view, only: ~w(phoenix_live_view.min.js)
   plug Plug.Static, at: "/", from: :loom, only: ~w(mission.css mission.js chart.js art ui)
 
-  # Only the model itself. Its folder sits next to the private snapshot.
+  # Only the named models. Their folder sits next to the private snapshot.
   plug Plug.Static,
     at: "/models",
-    from: {LoomWeb.ArgosyModel, :folder, []},
-    only: ~w(argosy.glb)
+    from: {LoomWeb.Models, :folder, []},
+    only: LoomWeb.Models.served()
 
   plug Plug.Session, @session
   plug LoomWeb.Router

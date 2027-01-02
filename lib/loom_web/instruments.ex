@@ -3,7 +3,7 @@ defmodule LoomWeb.Instruments do
   use Phoenix.Component
   defp fuel_kg(vehicle), do: Loom.Mass.to_kg(Loom.Vehicle.fuel(vehicle))
   alias Loom.Radio
-  alias LoomWeb.ArgosyModel
+  alias LoomWeb.{ArgosyModel, SkiffModel}
   defp tuned("calls"), do: [Radio.calls()]
   defp tuned("tower"), do: [Radio.tower()]
   defp tuned("both"), do: [Radio.calls(), Radio.tower()]

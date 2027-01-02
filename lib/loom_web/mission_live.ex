@@ -22,6 +22,7 @@ defmodule LoomWeb.MissionLive do
        stills:
          if(LoomWeb.ArgosyModel.available?(), do: [{"live", "Live"} | @stills], else: @stills),
        frame: 0,
+       skiff_model: LoomWeb.SkiffModel.available?(),
        finished: false,
        selected: nil,
        paused: nil,

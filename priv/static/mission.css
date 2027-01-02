@@ -104,7 +104,7 @@ h1 { font: 400 clamp(54px,5vw,82px)/1.03 Georgia,serif; letter-spacing: -.048em;
 .viewer.live::before { display: none }
 .stills .icon { margin: auto; color: var(--soft) }
 .stills button[aria-pressed=true] .icon { color: var(--amber) }
-.viewhead .look { margin-left: auto; margin-right: 10px; min-height: 33px; padding: 0 12px; border: 1px solid #ffffff40; border-radius: 5px; color: var(--soft) }
+.viewhead .look { margin-left: auto; margin-right: 10px; min-height: 33px; padding: 0 12px; border: 1px solid #ffffff40; border-radius: 5px; color: var(--soft); font-size: 13px; white-space: nowrap }
 .viewhead .look:hover { color: var(--text); background: #ffffff12 }
 .viewhead .look[aria-pressed=true] { color: var(--amber); border-color: currentColor }
 loom-model {

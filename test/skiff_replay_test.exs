@@ -123,6 +123,8 @@ defmodule Loom.SkiffReplayTest do
       html =
         render_component(&LoomWeb.Instruments.fleet/1,
           flight: linked,
+          modelled: false,
+          finished: false,
           skiffs: w.skiffs,
           desk: w,
           channel: nil,

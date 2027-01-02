@@ -33,19 +33,23 @@ defmodule LoomWeb.MissionLiveTest do
     refute has_element?(view, "loom-model")
   end
 
-  describe "with the model beside the snapshot" do
+  describe "with the models beside the snapshot" do
     setup %{tmp_dir: dir} do
       saved = Application.fetch_env!(:loom, :snapshot)
       on_exit(fn -> Application.put_env(:loom, :snapshot, saved) end)
       Application.put_env(:loom, :snapshot, Path.join(dir, "quay.json"))
       File.mkdir_p!(Path.join(dir, "models"))
-      File.write!(Path.join(dir, "models/argosy.glb"), "glTF")
+
+      for name <- LoomWeb.Models.served(),
+          do: File.write!(Path.join([dir, "models", name]), "glTF")
+
       File.write!(Path.join(dir, "models/other.glb"), "private")
       :ok
     end
 
-    test "only the named model is served, never its neighbours or the snapshot" do
-      assert build_conn() |> get("/models/argosy.glb") |> response(200) == "glTF"
+    test "only the named models are served, never their neighbours or the snapshot" do
+      for name <- ~w(argosy.glb skiff-fleet.glb dispatch-pod.glb),
+          do: assert(build_conn() |> get("/models/" <> name) |> response(200) == "glTF")
 
       for path <- ["/models/other.glb", "/models/quay.json", "/models/..%2fquay.json"] do
         status =
@@ -80,6 +84,38 @@ defmodule LoomWeb.MissionLiveTest do
       kg = trunc(before.argosy.gauge.fuel_kg)
       assert has_element?(view, "#live-propellant[value='#{kg}']")
       assert Loom.Watch.read() == before
+    end
+
+    test "each Skiff's page shows its own fuel and parcel, and only reads" do
+      :sys.replace_state(Loom.Watch, fn state ->
+        [first, second | rest] = state.world.skiffs
+        full = Loom.Skiff.with_fuel(first, Loom.Mass.grams(175_440))
+        low = Loom.Skiff.with_fuel(second, Loom.Mass.kg(85))
+        aboard = %Loom.CargoHold{payload: Loom.Post.parcel(state.world, full)}
+        put_in(state.world.skiffs, [%{full | cargo: aboard}, low | rest])
+      end)
+
+      before = Loom.Watch.read()
+      {:ok, view, _} = live(build_conn(), "/fleet/1")
+      assert has_element?(view, "#skiff-live-1[label='Skiff 01']")
+      assert has_element?(view, "#skiff-propellant[value='175'][max='200'][state=active]")
+      assert has_element?(view, "#skiff-parcel[label='Parcel P1-0001']:not([away])")
+
+      render_patch(view, "/fleet/2")
+      assert has_element?(view, "#skiff-live-2[label='Skiff 02']")
+      refute has_element?(view, "#skiff-live-1")
+      assert has_element?(view, "#skiff-propellant[value='85'][state=attention]")
+      assert has_element?(view, "#skiff-parcel[away]")
+      assert Loom.Watch.read() == before
+    end
+
+    test "a Skiff missing its parcel model shows the still, never an empty cradle", %{
+      tmp_dir: dir
+    } do
+      File.rm!(Path.join(dir, "models/dispatch-pod.glb"))
+      {:ok, view, _} = live(build_conn(), "/fleet/3")
+      assert has_element?(view, "img[src='/art/skiff-03.webp']")
+      refute has_element?(view, "loom-model")
     end
 
     test "the finish and the stills belong to one viewer" do

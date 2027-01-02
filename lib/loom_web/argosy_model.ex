@@ -1,29 +1,16 @@
 defmodule LoomWeb.ArgosyModel do
   @moduledoc """
   What Mission Control can show on the 3D model of Argosy, read from the watch.
-
-  The model is a private asset. It sits beside the snapshot, outside Git and the
-  release. Without it the observation deck shows its stills.
   """
   alias Loom.{Beam, BerthRegister, Mass, Service, Skiff, Tank}
 
-  @file_name "argosy.glb"
   @sphere_kg 60_000
 
   @typedoc "Propellant received in kg during this visit, and the whole order."
   @type transfer :: %{received_kg: non_neg_integer(), order_kg: pos_integer()}
 
-  @doc "The folder that may hold the model. It follows the snapshot onto the production volume."
-  @spec folder() :: String.t()
-  def folder do
-    Application.fetch_env!(:loom, :snapshot)
-    |> Path.expand()
-    |> Path.dirname()
-    |> Path.join("models")
-  end
-
   @spec available?() :: boolean()
-  def available?, do: folder() |> Path.join(@file_name) |> File.regular?()
+  def available?, do: LoomWeb.Models.present?(["argosy.glb"])
 
   @doc "Connected spheres share one gauge, so the model shows them all at the same level."
   @spec spheres(Tank.t()) :: String.t()
